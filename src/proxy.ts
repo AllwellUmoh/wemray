@@ -4,7 +4,9 @@ import { getSessionCookie } from 'better-auth/cookies';
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname.startsWith('/admin/login')) return NextResponse.next();
+  if (pathname.startsWith('/admin/login') || pathname.startsWith('/admin/invite/')) {
+    return NextResponse.next();
+  }
 
   const sessionCookie = getSessionCookie(request);
   if (!sessionCookie) {

@@ -10,6 +10,10 @@
   min-height: 100vh;
 }
 
+.admin-mobile-bar { display: none; }
+.admin-sidebar-backdrop { display: none; }
+.admin-sidebar-close { display: none; }
+
 .admin-sidebar {
   position: sticky;
   top: 0;
@@ -61,7 +65,7 @@
 .admin-nav a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
   padding: 11px 13px;
   border-radius: 10px;
@@ -69,6 +73,10 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+.admin-nav a svg { flex: 0 0 auto; color: var(--lav); }
+.admin-nav a.active svg,
+.admin-nav a:hover svg { color: #fff; }
 
 .admin-nav a:hover,
 .admin-nav a.active {
@@ -650,40 +658,190 @@
   font-weight: 700;
 }
 
+.admin-invite-eyebrow {
+  margin: 0 0 8px !important;
+  color: var(--purple) !important;
+  font-size: .68rem !important;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.admin-invite-submit { width: 100%; min-height: 48px; }
+.admin-team-invite { margin-bottom: 20px; }
+.admin-team-invite .admin-card-head { margin-bottom: 18px; }
+.admin-team-invite .admin-card-head p { margin: 7px 0 0; color: var(--mute); font-size: .84rem; line-height: 1.5; }
+.admin-team-invite-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px; max-width: 760px; }
+.admin-team-invite-form .admin-button { min-height: 44px; white-space: nowrap; }
+
 @media (max-width: 900px) {
   .admin-shell {
-    grid-template-columns: 1fr;
+    display: block;
   }
 
   .admin-sidebar {
-    position: relative;
-    height: auto;
-    flex-direction: row;
+    position: fixed;
+    z-index: 42;
+    inset: 0 auto 0 0;
+    width: min(84vw, 310px);
+    height: 100vh;
+    height: 100dvh;
+    padding: 20px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform .24s ease, visibility .24s ease;
+    box-shadow: 18px 0 50px rgba(6, 7, 43, .24);
+  }
+
+  .admin-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .admin-sidebar-close {
+    display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    padding: 16px 18px;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-left: auto;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    cursor: pointer;
   }
 
   .admin-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-left: auto;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: 4px 0;
+  }
+
+  .admin-nav a {
+    min-height: 46px;
+    padding: 12px 13px;
+    font-size: .9rem;
   }
 
   .admin-sidebar-footer {
-    flex-direction: row;
+    flex-direction: column;
     width: 100%;
-    margin-top: 0;
+    margin-top: auto;
   }
 
   .admin-sidebar-footer a,
   .admin-sidebar-footer button {
-    flex: 1;
+    min-height: 44px;
   }
 
+  .admin-mobile-bar {
+    position: sticky;
+    z-index: 30;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(10, 10, 58, .08);
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 5px 20px rgba(10, 10, 58, .045);
+    backdrop-filter: blur(12px);
+  }
+
+  .admin-mobile-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid #e3def7;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--navy);
+    cursor: pointer;
+  }
+
+  .admin-mobile-toggle:hover,
+  .admin-mobile-toggle:focus-visible {
+    border-color: var(--purple);
+    color: var(--purple);
+  }
+
+  .admin-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    color: var(--navy);
+    font-size: .78rem;
+    font-weight: 850;
+    letter-spacing: .11em;
+  }
+
+  .admin-mobile-brand img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+  }
+
+  .admin-mobile-brand small {
+    display: block;
+    margin-top: 2px;
+    color: var(--mute);
+    font-size: .58rem;
+    font-weight: 650;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  .admin-mobile-user {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    color: var(--mute);
+    font-size: .74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-sidebar-backdrop {
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(5, 6, 39, .48);
+    cursor: pointer;
+    animation: admin-backdrop-in .18s ease both;
+  }
+
+  .admin-main { padding: 24px 16px 36px; }
   .admin-detail-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@keyframes admin-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 560px) {
+  .admin-team-invite-form { grid-template-columns: 1fr; }
+  .admin-team-invite-form .admin-button { width: 100%; }
+  .admin-mobile-user { max-width: 30vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar { transition: none; }
+  .admin-sidebar-backdrop { animation: none; }
 }
 
 /* RAY SEO Analyser admin additions */

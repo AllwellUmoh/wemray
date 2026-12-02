@@ -7,13 +7,14 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({ searchParams }) {
   const session = await getAdminSession();
   if (session) redirect('/admin');
+  const params = await searchParams;
 
   return (
     <div className="admin-body admin-login-page">
-      <LoginForm />
+      <LoginForm invitationAccepted={params?.invited === '1'} />
     </div>
   );
 }

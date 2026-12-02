@@ -1,0 +1,202 @@
+'use server';
+
+import { randomBytes, randomUUID } from 'node:crypto';
+import { hashPassword } from 'better-auth/crypto';
+import { redirect } from 'next/navigation';
+import { ADMIN_EMAILS } from '@/lib/admin-emails';
+import { requireAdmin } from '@/lib/admin-auth';
+import { hashAdminInvitationToken } from '@/lib/admin-invitations';
+import { pool, query } from '@/lib/db';
+import { sendAdminInvitationEmail } from '@/lib/email';
+
+function teamRedirect(status) {
+  redirect(`/admin/team?status=${status}`);
+}
+
+function siteUrl() {
+  return (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.BETTER_AUTH_URL ||
+    'http://localhost:3000'
+  ).replace(/\/+$/, '');
+}
+
+export async function inviteAdminAction(formData) {
+  const session = await requireAdmin();
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    teamRedirect('invalid-email');
+  }
+  if (ADMIN_EMAILS.has(email)) teamRedirect('already-admin');
+
+  let inviteStatus = 'invited';
+  try {
+    const existing = await query('select 1 from admin_users where email = $1 limit 1', [email]);
+    if (existing.rows[0]) {
+      inviteStatus = 'already-admin';
+    } else {
+      const token = randomBytes(32).toString('base64url');
+      const tokenHash = hashAdminInvitationToken(token);
+      await query(
+        `insert into admin_invitations
+           (email, token_hash, invited_by_email, created_at, expires_at, accepted_at, revoked_at)
+         values ($1, $2, $3, now(), now() + interval '7 days', null, null)
+         on conflict (email) do update
+         set token_hash = excluded.token_hash,
+             invited_by_email = excluded.invited_by_email,
+             created_at = now(),
+             expires_at = excluded.expires_at,
+             accepted_at = null,
+             revoked_at = null`,
+        [email, tokenHash, session.user.email.trim().toLowerCase()],
+      );
+
+      try {
+        await sendAdminInvitationEmail({
+          email,
+          inviterName: session.user.name,
+          inviteUrl: `${siteUrl()}/admin/invite/${token}`,
+        });
+      } catch (error) {
+        await query('delete from admin_invitations where email = $1 and token_hash = $2', [email, tokenHash]).catch(() => {});
+        console.error('Admin invitation email failed', error);
+        inviteStatus = 'email-failed';
+      }
+    }
+  } catch (error) {
+    console.error('Admin invitation could not be created', error);
+    inviteStatus = 'invite-failed';
+  }
+
+  teamRedirect(inviteStatus);
+}
+
+export async function acceptAdminInvitationAction(_previousState, formData) {
+  const token = String(formData.get('token') || '');
+  const tokenHash = hashAdminInvitationToken(token);
+  const name = String(formData.get('name') || '').trim().slice(0, 100);
+  const password = String(formData.get('password') || '');
+  const passwordConfirmation = String(formData.get('password_confirmation') || '');
+
+  if (!tokenHash) return { error: 'This invitation link is invalid or has expired. Ask an administrator to send a new one.' };
+  if (name.length < 2) return { error: 'Enter your name to continue.' };
+  if (password.length < 10 || password.length > 128) return { error: 'Choose a password between 10 and 128 characters.' };
+  if (password !== passwordConfirmation) return { error: 'The passwords do not match.' };
+
+  try {
+    const activeInvitation = await query(
+      `select 1 from admin_invitations
+       where token_hash = $1 and accepted_at is null and revoked_at is null and expires_at > now()
+       limit 1`,
+      [tokenHash],
+    );
+    if (!activeInvitation.rows[0]) {
+      return { error: 'This invitation link is invalid or has expired. Ask an administrator to send a new one.' };
+    }
+  } catch (error) {
+    console.error('Could not check an admin invitation', error);
+    return { error: 'We could not check this invitation. Please try again.' };
+  }
+
+  let passwordHash;
+  try {
+    passwordHash = await hashPassword(password);
+  } catch (error) {
+    console.error('Could not hash an invited admin password', error);
+    return { error: 'We could not set up your password. Please try again.' };
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('begin');
+    const invitationResult = await client.query(
+      `select email, invited_by_email
+       from admin_invitations
+       where token_hash = $1
+         and accepted_at is null
+         and revoked_at is null
+         and expires_at > now()
+       for update`,
+      [tokenHash],
+    );
+    const invitation = invitationResult.rows[0];
+    if (!invitation) {
+      await client.query('rollback');
+      return { error: 'This invitation link is invalid or has expired. Ask an administrator to send a new one.' };
+    }
+
+    const existingMember = await client.query(
+      'select 1 from admin_users where email = $1 limit 1',
+      [invitation.email],
+    );
+    if (existingMember.rows[0]) {
+      await client.query('rollback');
+      return { error: 'This email already has administrator access. Sign in instead.' };
+    }
+
+    const existingUser = await client.query(
+      'select id from "user" where lower(email) = $1 limit 1 for update',
+      [invitation.email],
+    );
+    let userId = existingUser.rows[0]?.id;
+    if (userId) {
+      await client.query(
+        `update "user"
+         set name = $2, email = $3, "emailVerified" = true, "updatedAt" = now()
+         where id = $1`,
+        [userId, name, invitation.email],
+      );
+    } else {
+      userId = randomUUID();
+      await client.query(
+        `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+         values ($1, $2, $3, true, now(), now())`,
+        [userId, name, invitation.email],
+      );
+    }
+
+    const credentialAccount = await client.query(
+      `select id from "account"
+       where "userId" = $1 and "providerId" = 'credential'
+       order by "createdAt" asc limit 1 for update`,
+      [userId],
+    );
+    if (credentialAccount.rows[0]) {
+      await client.query(
+        `update "account"
+         set "accountId" = $2, password = $3, "updatedAt" = now()
+         where id = $1`,
+        [credentialAccount.rows[0].id, userId, passwordHash],
+      );
+    } else {
+      await client.query(
+        `insert into "account"
+           (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+         values ($1, $2, 'credential', $2, $3, now(), now())`,
+        [randomUUID(), userId, passwordHash],
+      );
+    }
+
+    await client.query('delete from "session" where "userId" = $1', [userId]);
+    await client.query(
+      `insert into admin_users (user_id, email, invited_by_email)
+       values ($1, $2, $3)`,
+      [userId, invitation.email, invitation.invited_by_email],
+    );
+    await client.query(
+      `update admin_invitations set accepted_at = now()
+       where email = $1 and token_hash = $2`,
+      [invitation.email, tokenHash],
+    );
+    await client.query('commit');
+  } catch (error) {
+    if (client) await client.query('rollback').catch(() => {});
+    console.error('Admin invitation acceptance failed', error);
+    return { error: 'We could not activate your account. Please try again or ask for a new invitation.' };
+  } finally {
+    client?.release();
+  }
+
+  redirect('/admin/login?invited=1');
+}

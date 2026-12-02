@@ -61,6 +61,7 @@ marketing site, contact enquiries, and a restricted admin area.
    ```bash
    psql "$DATABASE_URL" -f db/contact.sql
    psql "$DATABASE_URL" -f db/auth.sql
+   psql "$DATABASE_URL" -f db/admin-invitations.sql
    psql "$DATABASE_URL" -f db/seo-analyzer.sql
    psql "$DATABASE_URL" -f db/academy.sql
    psql "$DATABASE_URL" -f db/academy.seed.sql
@@ -93,7 +94,12 @@ marketing site, contact enquiries, and a restricted admin area.
 - Admin routes are protected in `src/proxy.ts` and re-checked server-side with
   `requireAdmin()`.
 - Admin sign-in uses email and password for the approved addresses in
-  `ADMIN_EMAILS`. Public signup is disabled and sign-in attempts are rate limited.
+  `ADMIN_EMAILS` and administrators added from the admin team page. Public signup
+  is disabled and sign-in attempts are rate limited. Run `db/admin-invitations.sql`
+  after `db/auth.sql` to enable invitation management.
+- Admin invitations expire after seven days and are single-use. Invitees choose
+  a password through Better Auth; only the password hash is stored in the
+  `account.password` column. Invitation tokens are stored as SHA-256 digests.
 - Provision or reset the two administrator passwords with the one-time
   `scripts/provision-admin-passwords.mjs` utility. Supply passwords through
   `WEMRAY_ADMIN_PASSWORD` and `EMMANUELLA_ADMIN_PASSWORD` environment variables;

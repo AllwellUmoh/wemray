@@ -182,6 +182,46 @@ function summaryTable(rows) {
   return `<table style="width:100%;border-collapse:collapse;margin:0 0 24px">${html}</table>`;
 }
 
+export async function sendAdminInvitationEmail({ email, inviterName, inviteUrl }) {
+  const safeInviter = escapeHtml(inviterName || 'A Wemray administrator');
+  const safeEmail = escapeHtml(email);
+  const safeUrl = escapeHtml(inviteUrl);
+
+  return sendEmail({
+    to: email,
+    subject: 'You’re invited to join the Wemray admin team',
+    text: [
+      'Hello,',
+      '',
+      `${inviterName || 'A Wemray administrator'} has invited you to join the Wemray admin team.`,
+      'Use the secure link below to choose your password and activate your account:',
+      inviteUrl,
+      '',
+      'This invitation expires in 7 days and can only be used once. If you were not expecting it, you can ignore this email.',
+      '',
+      'We’re glad to welcome you to the team.',
+      'Wemray Technology',
+    ].join('\n'),
+    html: emailShell(
+      'Wemray Admin invitation',
+      'You’re invited to join the team.',
+      `
+        <p style="margin:0 0 16px;line-height:1.65;color:#656590">
+          ${safeInviter} has invited you to help manage the Wemray admin workspace using
+          <strong>${safeEmail}</strong>. Set a password to activate your administrator account.
+        </p>
+        <p style="margin:0 0 20px">
+          <a href="${safeUrl}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:13px 21px;border-radius:10px;font-weight:700">Accept invitation</a>
+        </p>
+        <p style="margin:0 0 12px;line-height:1.6;color:#656590">
+          This secure invitation expires in <strong>7 days</strong> and can only be used once. If you weren’t expecting it, you can ignore this email.
+        </p>
+        <p style="margin:0;line-height:1.6;color:#656590">We’re glad to welcome you to the team.<br /><strong style="color:#000066">Wemray Technology</strong></p>
+      `,
+    ),
+  });
+}
+
 /**
  * Sent once the first payment lands. Covers both the full-payment case
  * and instalment 1 of 2, so the student always knows what happens next.

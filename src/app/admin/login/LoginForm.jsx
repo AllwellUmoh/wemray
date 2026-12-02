@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import Button from '@/components/ui/Button';
 import { authClient } from '@/lib/auth-client';
 
-export default function LoginForm() {
+export default function LoginForm({ invitationAccepted = false }) {
   const router = useRouter();
-  const [email, setEmail] = useState('wemraytechnology@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
@@ -45,11 +46,12 @@ export default function LoginForm() {
   return (
     <div className="admin-login-card">
       <div className="admin-login-brand">
-        <img src="/logo.png" alt="" />
+        <Image src="/logo.png" alt="" width={36} height={36} />
         WEMRAY
       </div>
       <h1>Admin sign in.</h1>
       <p>Sign in with your approved Wemray admin email and password.</p>
+      {invitationAccepted ? <p className="admin-notice ok" role="status">Your administrator account is ready. Sign in with the password you created.</p> : null}
       <form className="admin-login-form" onSubmit={submit}>
         <label>
           Email address
