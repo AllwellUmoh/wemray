@@ -53,39 +53,6 @@ async function sendEmail({ to, subject, html, text, replyTo }) {
   return data;
 }
 
-export async function sendAdminMagicLink({ email, url }) {
-  const safeUrl = escapeHtml(url);
-  const subject = 'Sign in to Wemray Admin';
-
-  return sendEmail({
-    to: email,
-    subject,
-    replyTo: ADMIN_EMAIL,
-    text: [
-      'Use the link below to sign in to the Wemray admin area.',
-      '',
-      url,
-      '',
-      'This link expires in 10 minutes and can only be used once.',
-      'If you did not request it, you can ignore this email.',
-    ].join('\n'),
-    html: `
-      <div style="background:#f7f6fd;padding:32px 16px;font-family:Raleway,Arial,sans-serif;color:#0a0a3a">
-        <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e3def7;border-radius:18px;padding:32px">
-          <p style="margin:0 0 8px;color:#5125d2;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">Wemray Admin</p>
-          <h1 style="margin:0 0 16px;font-size:26px;line-height:1.2;color:#000066">Sign in to Wemray Admin</h1>
-          <p style="margin:0 0 24px;line-height:1.6;color:#656590">Use the button below to open the admin area. This link expires in 10 minutes and can only be used once.</p>
-          <p style="margin:0 0 24px"><a href="${safeUrl}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:700">Sign in</a></p>
-          <p style="margin:0 0 8px;font-size:13px;color:#656590">If the button does not work, copy this link into your browser:</p>
-          <p style="margin:0;font-size:12px;line-height:1.6;word-break:break-all;color:#5125d2">${safeUrl}</p>
-          <hr style="border:0;border-top:1px solid #e3def7;margin:24px 0" />
-          <p style="margin:0;font-size:12px;color:#8a8aae">If you did not request this link, you can ignore this email.</p>
-        </div>
-      </div>
-    `,
-  });
-}
-
 export async function sendContactConfirmation({ enquiry }) {
   const name = escapeHtml(enquiry.name);
   const reference = escapeHtml(enquiry.reference);

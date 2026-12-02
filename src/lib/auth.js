@@ -1,10 +1,8 @@
 import { betterAuth } from 'better-auth';
 import { nextCookies } from 'better-auth/next-js';
-import { magicLink } from 'better-auth/plugins';
 import { pool } from './db';
-import { sendAdminMagicLink } from './email';
+import { ADMIN_EMAILS } from './admin-emails';
 
-const adminEmail = (process.env.ADMIN_EMAIL || 'wemraytechnology@gmail.com').trim().toLowerCase();
 function normalizeAuthOrigin(value) {
   const url = new URL(value);
   if (url.hostname === 'wemray.com' || url.hostname === 'www.wemray.com') {
@@ -49,8 +47,19 @@ export const auth = betterAuth({
   secret: authSecret || 'wemray-local-development-only-secret',
   ...(process.env.DATABASE_URL ? { database: pool } : {}),
   trustedOrigins,
+  rateLimit: {
+    enabled: true,
+    customRules: {
+      '/sign-in/email': { window: 60, max: 5 },
+    },
+  },
   emailAndPassword: {
-    enabled: false,
+    enabled: true,
+    disableSignUp: true,
+    password: {
+      minPasswordLength: 10,
+      maxPasswordLength: 128,
+    },
   },
   session: {
     expiresIn: 60 * 60 * 8,
@@ -60,21 +69,12 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          if (user.email?.trim().toLowerCase() !== adminEmail) return false;
-          return { data: { ...user, email: adminEmail } };
+          const email = user.email?.trim().toLowerCase();
+          if (!email || !ADMIN_EMAILS.has(email)) return false;
+          return { data: { ...user, email } };
         },
       },
     },
   },
-  plugins: [
-    magicLink({
-      expiresIn: 600,
-      rateLimit: { window: 60, max: 5 },
-      sendMagicLink: async ({ email, url }) => {
-        if (email.trim().toLowerCase() !== adminEmail) return;
-        await sendAdminMagicLink({ email, url });
-      },
-    }),
-    nextCookies(),
-  ],
+  plugins: [nextCookies()],
 });

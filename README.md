@@ -1,7 +1,7 @@
 # Wemray Technology Website
 
 Next.js 16 App Router website for Wemray Technology, including the public
-marketing site, contact enquiries, and a passwordless admin area.
+marketing site, contact enquiries, and a restricted admin area.
 
 ## Stack
 
@@ -38,7 +38,7 @@ marketing site, contact enquiries, and a passwordless admin area.
    ```
 
    Required production values: `DATABASE_URL`, `BETTER_AUTH_SECRET`,
-   `ADMIN_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
+   `ADMIN_EMAILS`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
    `CONTACT_NOTIFICATION_EMAIL`, `CONTACT_IP_SALT`, `NEXT_PUBLIC_SITE_URL`,
    `CONTACT_ENCRYPTION_KEY`, `PAYSTACK_SECRET_KEY`.
 
@@ -90,8 +90,13 @@ marketing site, contact enquiries, and a passwordless admin area.
   Permissions Policy) are configured in `next.config.mjs`.
 - Admin routes are protected in `src/proxy.ts` and re-checked server-side with
   `requireAdmin()`.
-- Admin sign-in is passwordless: only `ADMIN_EMAIL` is allowed, magic links
-  expire after 10 minutes, and requests are rate limited.
+- Admin sign-in uses email and password for the approved addresses in
+  `ADMIN_EMAILS`. Public signup is disabled and sign-in attempts are rate limited.
+- Provision or reset the two administrator passwords with the one-time
+  `scripts/provision-admin-passwords.mjs` utility. Supply passwords through
+  `WEMRAY_ADMIN_PASSWORD` and `EMMANUELLA_ADMIN_PASSWORD` environment variables;
+  never commit them to the repository or leave them configured as app runtime
+  variables.
 - Contact submissions are validated with Zod, origin-checked, size-limited, and
   rate limited per hashed IP.
 - `/admin` and `/api` are marked `noindex` and disallowed in `robots.txt`.

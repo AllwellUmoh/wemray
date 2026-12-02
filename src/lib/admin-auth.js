@@ -2,8 +2,7 @@
 import { redirect } from 'next/navigation';
 import { getSessionCookie } from 'better-auth/cookies';
 import { auth } from './auth';
-
-export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'wemraytechnology@gmail.com').trim().toLowerCase();
+import { ADMIN_EMAILS } from './admin-emails';
 
 export async function getAdminSession() {
   const requestHeaders = await headers();
@@ -12,7 +11,7 @@ export async function getAdminSession() {
   try {
     const session = await auth.api.getSession({ headers: requestHeaders });
     if (!session?.user?.email) return null;
-    if (session.user.email.trim().toLowerCase() !== ADMIN_EMAIL) return null;
+    if (!ADMIN_EMAILS.has(session.user.email.trim().toLowerCase())) return null;
     return session;
   } catch (error) {
     console.error('Admin session check failed', error);
