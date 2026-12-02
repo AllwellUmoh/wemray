@@ -22,7 +22,7 @@ values (
   '8 weeks', '2 classes/week · 2 hrs each', 'Certificate of completion',
   'Understand the foundations of artificial intelligence and learn to use today’s AI tools for practical work with confidence and care.',
   'Leave with a practical prompt toolkit and a documented AI-assisted workflow, plus the judgment to check outputs for accuracy, privacy and bias.',
-  18000000, 'monitor', '/images/academy-course-introduction-to-ai.jpg', 9
+  18000000, 'monitor', '/images/courses/academy-course-introduction-to-ai.jpg', 9
 )
 on conflict (slug) do update
 set number = excluded.number,

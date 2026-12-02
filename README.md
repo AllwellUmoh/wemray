@@ -64,8 +64,10 @@ marketing site, contact enquiries, and a restricted admin area.
    psql "$DATABASE_URL" -f db/seo-analyzer.sql
    psql "$DATABASE_URL" -f db/academy.sql
    psql "$DATABASE_URL" -f db/academy.seed.sql
-   psql "$DATABASE_URL" -f db/raynovation-applications.sql
    psql "$DATABASE_URL" -f db/academy.events.sql
+   psql "$DATABASE_URL" -f db/academy.admin-enhancements.sql
+   psql "$DATABASE_URL" -f db/academy.image-directories.sql
+   psql "$DATABASE_URL" -f db/raynovation-applications.sql
    ```
 
 4. Start the development server:
@@ -112,9 +114,11 @@ emails are logged to the console when `RESEND_API_KEY` is not set.
 
 Courses, modules, prices, coupons, enrolments, and event details live in
 PostgreSQL. Run the academy migrations above, then manage the catalogue and
-events from the admin area. Run `db/academy.admin-enhancements.sql` for track
-management, title-generated URL history, and persistent event flyer uploads.
-Flyer images are validated JPG, PNG, or WebP files stored in PostgreSQL (up to
-3 MB each). See
+events from the admin area. The admin-enhancements and image-directories
+migrations provide track management, title-generated URL history, and persistent image uploads. Course
+photos are organized in `public/images/courses`; uploaded course and event
+images are served under `/images/courses/uploads/` and `/images/events/uploads/`.
+Uploads are validated JPG, PNG, or WebP files stored in PostgreSQL (up to 3 MB
+each). See
 `docs/RAY_ACADEMY.md` for the payment flow, coupon, instalment and webhook details, and
 `docs/plan-completion/BUILD-LOG.md` for the current build status.

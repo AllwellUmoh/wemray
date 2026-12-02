@@ -22,7 +22,8 @@ modules, prices and coupons.
 - `delivery`: one or more of `Weekday`, `Weekend`.
 - `classes`: defaults to `3 classes/week · 2 hrs each`.
 - `price_kobo`: integer amount in kobo (`₦1 = 100 kobo`).
-- `image_url`: course-card image path or URL; seeded cards use images in `public/images`.
+- `image_url`: course-card image path. Seeded photos live in `public/images/courses`;
+  uploaded course photos are stored in Postgres and served under `/images/courses/uploads/`.
 - `is_active`: hides a course from the public site without deleting it.
 
 ## Setup
@@ -30,6 +31,9 @@ modules, prices and coupons.
 ```bash
 psql "$DATABASE_URL" -f db/academy.sql
 psql "$DATABASE_URL" -f db/academy.seed.sql
+psql "$DATABASE_URL" -f db/academy.events.sql
+psql "$DATABASE_URL" -f db/academy.admin-enhancements.sql
+psql "$DATABASE_URL" -f db/academy.image-directories.sql
 ```
 
 The seed is idempotent: courses/modules are upserted, and coupon redemption
@@ -41,6 +45,11 @@ For an existing database, add and populate only the course image field with:
 ```bash
 psql "$DATABASE_URL" -f db/academy.course-images.sql
 ```
+
+Event flyers remain in Postgres for persistence across serverless deployments and
+are served from `/images/events/uploads/`. The image-directory migration changes
+existing flyer URLs to that path, moves existing course image paths to the new
+directory, creates persistent course-upload storage, and is safe to rerun.
 
 To add or refresh the Introduction to AI course on an existing database, run:
 

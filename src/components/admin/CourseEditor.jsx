@@ -2,12 +2,17 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { createTrackInlineAction } from '@/app/admin/(protected)/tracks/actions';
 import { saveCourseAction } from '@/app/admin/(protected)/courses/actions';
 import { slugify } from '@/lib/slugify';
 
 const FORMATS = ['Online', 'Onsite', 'Hybrid'];
 const DELIVERY = ['Weekday', 'Weekend'];
+
+function normalizeCourseImageUrl(value) {
+  return String(value || '').replace(/^\/images\/academy-course-/, '/images/courses/academy-course-');
+}
 
 function moneyValue(priceKobo) {
   const amount = Number(priceKobo || 0) / 100;
@@ -33,6 +38,8 @@ export default function CourseEditor({ course = null, tracks = [] }) {
   const [trackState, setTrackState] = useState(null);
   const [trackPending, startTrackTransition] = useTransition();
   const trackDialogRef = useRef(null);
+  const imagePreviewUrlRef = useRef(null);
+  const [imagePreview, setImagePreview] = useState(normalizeCourseImageUrl(course?.image_url));
   const selectedFormats = course?.formats || ['Online'];
   const selectedDelivery = course?.delivery || ['Weekday'];
   const slug = course?.title === title ? course.slug : slugify(title, title ? 'course' : '');
@@ -43,6 +50,17 @@ export default function CourseEditor({ course = null, tracks = [] }) {
     if (trackDialogOpen && !dialog.open) dialog.showModal();
     if (!trackDialogOpen && dialog.open) dialog.close();
   }, [trackDialogOpen]);
+
+  useEffect(() => () => {
+    if (imagePreviewUrlRef.current) URL.revokeObjectURL(imagePreviewUrlRef.current);
+  }, []);
+
+  function chooseCourseImage(event) {
+    const file = event.target.files?.[0] || null;
+    if (imagePreviewUrlRef.current) URL.revokeObjectURL(imagePreviewUrlRef.current);
+    imagePreviewUrlRef.current = file ? URL.createObjectURL(file) : null;
+    setImagePreview(imagePreviewUrlRef.current || normalizeCourseImageUrl(course?.image_url));
+  }
 
   function addTrack(event) {
     event.preventDefault();
@@ -84,7 +102,7 @@ export default function CourseEditor({ course = null, tracks = [] }) {
 
   return (
     <>
-    <form action={formAction} className="admin-form admin-editor-form">
+    <form action={formAction} className="admin-form admin-editor-form" encType="multipart/form-data">
       {course ? <input type="hidden" name="course_id" value={course.id} /> : null}
       <input type="hidden" name="modules_json" value={JSON.stringify(modules)} />
 
@@ -160,9 +178,15 @@ export default function CourseEditor({ course = null, tracks = [] }) {
             Certificate
             <input name="certificate" defaultValue={course?.certificate || 'Certificate of completion'} maxLength={200} required />
           </label>
-          <label className="admin-field">
-            Card image URL
-            <input name="image_url" type="text" defaultValue={course?.image_url || ''} maxLength={2000} placeholder="https://… or /images/course.jpg" />
+          <label className="admin-field admin-field-wide">
+            Card image
+            <input
+              name="image_file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={chooseCourseImage}
+            />
+            <small>Upload a JPG, PNG, or WebP image up to 3 MB. Leave empty to keep the current image.</small>
           </label>
           <label className="admin-field">
             Icon key
@@ -177,6 +201,13 @@ export default function CourseEditor({ course = null, tracks = [] }) {
             <textarea name="outcome" defaultValue={course?.outcome || ''} maxLength={5000} rows={4} />
           </label>
         </div>
+
+        {imagePreview ? (
+          <div className="admin-course-image-preview">
+            <span>Card image preview</span>
+            <Image unoptimized src={imagePreview} alt={`${title || 'Course'} card image preview`} width={640} height={360} />
+          </div>
+        ) : null}
 
         <div className="admin-editor-options">
           <fieldset className="admin-option-set">

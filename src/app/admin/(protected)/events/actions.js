@@ -9,6 +9,11 @@ import { slugify } from '@/lib/slugify';
 const EVENT_STATUSES = new Set(['draft', 'published', 'cancelled', 'archived']);
 const MAX_FLYER_BYTES = 3 * 1024 * 1024;
 const ALLOWED_FLYER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const FLYER_EXTENSIONS = new Map([
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+]);
 
 function text(formData, key, maxLength = 2000) {
   return String(formData.get(key) || '').trim().slice(0, maxLength);
@@ -191,7 +196,7 @@ export async function saveEventAction(_previousState, formData) {
       savedEvent = result.rows[0];
     }
     if (flyerUpload.file) {
-      const uploadedUrl = `/api/events/flyers/${savedEvent.id}?v=${Date.now()}`;
+      const uploadedUrl = `/images/events/uploads/event-${savedEvent.id}.${FLYER_EXTENSIONS.get(flyerUpload.file.type)}?v=${Date.now()}`;
       await client.query(
         `insert into academy_event_flyers (event_id, content_type, file_data, updated_at)
          values ($1, $2, $3, now())
@@ -216,7 +221,9 @@ export async function saveEventAction(_previousState, formData) {
   revalidatePath('/events');
   revalidatePath(`/events/${previousSlug}`);
   revalidatePath(`/events/${savedEvent.slug}`);
-  if (savedEvent.flyer_url.startsWith('/api/events/flyers/')) {
+  if (savedEvent.flyer_url.startsWith('/images/events/uploads/')) {
+    revalidatePath(savedEvent.flyer_url.split('?')[0]);
+  } else if (savedEvent.flyer_url.startsWith('/api/events/flyers/')) {
     revalidatePath(savedEvent.flyer_url.split('?')[0]);
   }
   revalidatePath('/sitemap.xml');

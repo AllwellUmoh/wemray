@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
@@ -8,6 +9,12 @@ import { slugify } from '@/lib/slugify';
 
 const ALLOWED_FORMATS = new Set(['Hybrid', 'Online', 'Onsite']);
 const ALLOWED_DELIVERY = new Set(['Weekday', 'Weekend']);
+const MAX_COURSE_IMAGE_BYTES = 3 * 1024 * 1024;
+const COURSE_IMAGE_TYPES = new Map([
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+  ['image/webp', 'webp'],
+]);
 
 function readText(formData, name, maxLength = 5000) {
   return String(formData.get(name) || '').trim().slice(0, maxLength);
@@ -19,15 +26,25 @@ function parsePriceKobo(value) {
   return (BigInt(match[1]) * 100n + BigInt((match[2] || '').padEnd(2, '0') || '0')).toString();
 }
 
-function validateImageUrl(value) {
-  if (!value) return '';
-  if (value.startsWith('/') && !value.startsWith('//')) return value;
-  try {
-    const url = new URL(value);
-    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : null;
-  } catch {
-    return null;
+function matchesImageSignature(data, type) {
+  if (type === 'image/jpeg') return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  if (type === 'image/png') return data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (type === 'image/webp') return data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP';
+  return false;
+}
+
+async function readCourseImage(value) {
+  if (!value || typeof value !== 'object' || typeof value.arrayBuffer !== 'function' || Number(value.size) === 0) {
+    return { file: null };
   }
+  if (Number(value.size) > MAX_COURSE_IMAGE_BYTES) return { error: 'Choose a course image up to 3 MB.' };
+
+  const type = String(value.type || '').toLowerCase();
+  if (!COURSE_IMAGE_TYPES.has(type)) return { error: 'Upload a JPG, PNG, or WebP image.' };
+
+  const data = Buffer.from(await value.arrayBuffer());
+  if (!matchesImageSignature(data, type)) return { error: 'The selected file does not appear to be a valid image.' };
+  return { file: { data, type, extension: COURSE_IMAGE_TYPES.get(type) } };
 }
 
 function parseModules(value) {
@@ -100,7 +117,7 @@ export async function saveCourseAction(_previousState, formData) {
   const outcome = readText(formData, 'outcome', 5000);
   const priceKobo = parsePriceKobo(readText(formData, 'price_naira', 20));
   const icon = readText(formData, 'icon', 60) || 'monitor';
-  const imageUrl = validateImageUrl(readText(formData, 'image_url', 2000));
+  const imageUpload = await readCourseImage(formData.get('image_file'));
   const isActive = formData.get('is_active') === 'on';
   const parsedModules = parseModules(readText(formData, 'modules_json', 200000));
 
@@ -114,18 +131,19 @@ export async function saveCourseAction(_previousState, formData) {
     return { error: 'Choose a track, at least one format and schedule, and complete the course details.' };
   }
   if (priceKobo === null) return { error: 'Enter a valid course fee in naira, such as 180000 or 180000.50.' };
-  if (imageUrl === null) return { error: 'The image must be a public http(s) URL or a site path starting with /.' };
+  if (imageUpload.error) return { error: imageUpload.error };
   if (parsedModules.error) return { error: parsedModules.error };
 
   const client = await pool.connect();
   let savedCourse;
   let previousSlug = '';
   let number = '';
+  let imageUrl = '';
   try {
     await client.query('begin');
     if (numericId) {
       const existing = await client.query(
-        'select id, slug, number from academy_courses where id = $1 for update',
+        'select id, slug, number, image_url from academy_courses where id = $1 for update',
         [numericId],
       );
       if (!existing.rows[0]) {
@@ -134,6 +152,7 @@ export async function saveCourseAction(_previousState, formData) {
       }
       previousSlug = existing.rows[0].slug;
       number = existing.rows[0].number;
+      imageUrl = existing.rows[0].image_url || '';
     } else {
       await client.query('select pg_advisory_xact_lock(7411290137::bigint)');
       const nextNumber = await client.query(
@@ -185,6 +204,20 @@ export async function saveCourseAction(_previousState, formData) {
           description, outcome, priceKobo, icon, imageUrl, isActive],
       );
       savedCourse = result.rows[0];
+    }
+
+    if (imageUpload.file) {
+      const fileName = `course-${savedCourse.id}-${randomUUID()}.${imageUpload.file.extension}`;
+      imageUrl = `/images/courses/uploads/${fileName}?v=${Date.now()}`;
+      await client.query(
+        `insert into academy_course_images (course_id, file_name, content_type, file_data, updated_at)
+         values ($1, $2, $3, $4, now())
+         on conflict (course_id) do update
+         set file_name = excluded.file_name, content_type = excluded.content_type,
+             file_data = excluded.file_data, updated_at = now()`,
+        [savedCourse.id, fileName, imageUpload.file.type, imageUpload.file.data],
+      );
+      await client.query('update academy_courses set image_url = $2 where id = $1', [savedCourse.id, imageUrl]);
     }
 
     await client.query('delete from academy_course_modules where course_id = $1', [savedCourse.id]);

@@ -736,6 +736,8 @@
 .admin-field input[readonly] { color: var(--mute); background: #f0eef7; }
 .admin-field textarea { min-height: 88px; resize: vertical; }
 .admin-field small { color: var(--mute); font-size: .72rem; font-weight: 500; letter-spacing: 0; line-height: 1.45; text-transform: none; }
+.admin-course-image-preview { display: grid; grid-template-columns: 145px minmax(0, 360px); align-items: start; gap: 10px 14px; margin-top: 16px; color: var(--mute); font-size: .65rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.admin-course-image-preview img { grid-column: 2; width: 100%; max-height: 220px; border-radius: 10px; object-fit: cover; background: #f1eff9; }
 .admin-editor-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; margin-top: 20px; }
 .admin-option-set { min-width: 0; margin: 0; padding: 12px; border: 1px solid rgba(81, 37, 210, .12); border-radius: 12px; }
 .admin-option-set legend { padding: 0 6px; color: var(--mute); font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
@@ -778,6 +780,8 @@
   .admin-editor-grid,
   .admin-editor-options { grid-template-columns: 1fr; }
   .admin-field-wide { grid-column: auto; }
+  .admin-course-image-preview { grid-template-columns: 1fr; }
+  .admin-course-image-preview img { grid-column: 1; }
   .admin-editor-section-head { align-items: stretch; flex-direction: column; }
   .admin-event-property { grid-template-columns: 1fr; align-items: stretch; }
   .admin-modal { padding: 20px; }

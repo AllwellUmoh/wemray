@@ -29,7 +29,7 @@ values
     '14 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Build responsive interfaces with modern HTML, CSS, JavaScript, and component-driven workflows.',
     'Leave with three shipped interfaces, a component library you wrote yourself, and the ability to take a design file and turn it into a working, responsive site.',
-    30000000, 'monitor', '/images/academy-course-frontend.jpg', 1
+    30000000, 'monitor', '/images/courses/academy-course-frontend.jpg', 1
   ),
   (
     'backend-development', '02', 'Backend Development', 'sw',
@@ -37,7 +37,7 @@ values
     '14 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Design APIs, model data, and build the server-side foundations behind reliable applications.',
     'Leave with a documented REST API, a normalised database schema, and an understanding of authentication, deployment and how production systems fail.',
-    32000000, 'server', '/images/academy-course-backend.jpg', 2
+    32000000, 'server', '/images/courses/academy-course-backend.jpg', 2
   ),
   (
     'full-stack-development', '03', 'Full-Stack Development', 'sw',
@@ -45,7 +45,7 @@ values
     '20 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Connect frontend and backend skills to plan, build, and ship complete working products.',
     'Leave with a complete deployed product — frontend, API, database and payment flow — plus the ability to scope and estimate work for a client.',
-    48000000, 'layers', '/images/academy-course-fullstack.jpg', 3
+    48000000, 'layers', '/images/courses/academy-course-fullstack.jpg', 3
   ),
   (
     'product-design', '04', 'Product Design', 'ds',
@@ -53,7 +53,7 @@ values
     '12 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Research user needs, shape clear journeys, and create interfaces that are easy to use.',
     'Leave with a full case study: research notes, user flows, wireframes, a high-fidelity prototype and a design system you can defend in a portfolio review.',
-    28000000, 'pen', '/images/academy-course-product-design.jpg', 4
+    28000000, 'pen', '/images/courses/academy-course-product-design.jpg', 4
   ),
   (
     'corporate-branding-design', '05', 'Corporate Branding & Design', 'ds',
@@ -61,7 +61,7 @@ values
     '10 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Develop practical brand systems, visual guidelines, and corporate design assets.',
     'Leave with a complete brand identity kit — logo system, type and colour rules, stationery, templates and a brand guideline document.',
-    24000000, 'palette', '/images/academy-course-branding.jpg', 5
+    24000000, 'palette', '/images/courses/academy-course-branding.jpg', 5
   ),
   (
     'social-media-management', '06', 'Social Media Management', 'dm',
@@ -69,7 +69,7 @@ values
     '8 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Plan content, manage channels, and measure the performance of social media work.',
     'Leave with a 90-day content calendar, a channel playbook, and a reporting template tied to real business numbers rather than vanity metrics.',
-    18000000, 'share', '/images/academy-course-social-media.jpg', 6
+    18000000, 'share', '/images/courses/academy-course-social-media.jpg', 6
   ),
   (
     'wordpress', '07', 'WordPress', 'dm',
@@ -77,7 +77,7 @@ values
     '8 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Build and manage practical business websites with structured content and dependable publishing workflows.',
     'Leave with a live business website — pages, blog, forms, SEO basics, backups and a handover document so the owner can publish without you.',
-    19000000, 'globe', '/images/academy-course-wordpress.jpg', 7
+    19000000, 'globe', '/images/courses/academy-course-wordpress.jpg', 7
   ),
   (
     'data-analytics', '08', 'Data Analytics', 'da',
@@ -85,7 +85,7 @@ values
     '12 weeks', '3 classes/week · 2 hrs each', 'Certificate of completion',
     'Clean, analyse, and present data so teams can make decisions with confidence.',
     'Leave with a dashboard built from real data, a documented cleaning process, and the habit of writing findings a non-technical manager can act on.',
-    30000000, 'chart', '/images/academy-course-data-analytics.jpg', 8
+    30000000, 'chart', '/images/courses/academy-course-data-analytics.jpg', 8
   ),
   (
     'introduction-to-ai', '09', 'Introduction to AI', 'ai',
@@ -93,7 +93,7 @@ values
     '8 weeks', '2 classes/week · 2 hrs each', 'Certificate of completion',
     'Understand the foundations of artificial intelligence and learn to use today’s AI tools for practical work with confidence and care.',
     'Leave with a practical prompt toolkit and a documented AI-assisted workflow, plus the judgment to check outputs for accuracy, privacy and bias.',
-    18000000, 'monitor', '/images/academy-course-introduction-to-ai.jpg', 9
+    18000000, 'monitor', '/images/courses/academy-course-introduction-to-ai.jpg', 9
   )
 on conflict (slug) do update
   set number = excluded.number,

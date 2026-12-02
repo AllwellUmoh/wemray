@@ -17,6 +17,10 @@ const COURSE_COLUMNS = `
   c.price_kobo, c.icon, to_jsonb(c)->>'image_url' as image_url, c.is_active,
   t.label as track_label`;
 
+function normalizeCourseImageUrl(value) {
+  return String(value || '').replace(/^\/images\/academy-course-/, '/images/courses/academy-course-');
+}
+
 function mapCourse(row) {
   if (!row) return null;
 
@@ -39,7 +43,7 @@ function mapCourse(row) {
     priceKobo: Number(row.price_kobo) || 0,
     price: (Number(row.price_kobo) || 0) / 100,
     icon: row.icon,
-    imageUrl: row.image_url || '',
+    imageUrl: normalizeCourseImageUrl(row.image_url),
     isActive: row.is_active,
   };
 }
@@ -154,7 +158,7 @@ export async function listCourseSitemapEntries() {
   return result.rows.map((row) => ({
     slug: row.slug,
     lastModified: row.updated_at || undefined,
-    imageUrl: row.image_url || '',
+    imageUrl: normalizeCourseImageUrl(row.image_url),
   }));
 }
 

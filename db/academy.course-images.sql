@@ -6,14 +6,14 @@ alter table academy_courses
 
 update academy_courses
 set image_url = case slug
-  when 'frontend-development' then '/images/academy-course-frontend.jpg'
-  when 'backend-development' then '/images/academy-course-backend.jpg'
-  when 'full-stack-development' then '/images/academy-course-fullstack.jpg'
-  when 'product-design' then '/images/academy-course-product-design.jpg'
-  when 'corporate-branding-design' then '/images/academy-course-branding.jpg'
-  when 'social-media-management' then '/images/academy-course-social-media.jpg'
-  when 'wordpress' then '/images/academy-course-wordpress.jpg'
-  when 'data-analytics' then '/images/academy-course-data-analytics.jpg'
+  when 'frontend-development' then '/images/courses/academy-course-frontend.jpg'
+  when 'backend-development' then '/images/courses/academy-course-backend.jpg'
+  when 'full-stack-development' then '/images/courses/academy-course-fullstack.jpg'
+  when 'product-design' then '/images/courses/academy-course-product-design.jpg'
+  when 'corporate-branding-design' then '/images/courses/academy-course-branding.jpg'
+  when 'social-media-management' then '/images/courses/academy-course-social-media.jpg'
+  when 'wordpress' then '/images/courses/academy-course-wordpress.jpg'
+  when 'data-analytics' then '/images/courses/academy-course-data-analytics.jpg'
   else image_url
 end,
 updated_at = now()
