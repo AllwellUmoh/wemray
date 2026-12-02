@@ -402,34 +402,49 @@ export async function sendInstalmentDue({ enrolment, course, amountKobo, dueDate
 /** Receipt for a Raynovation 1.0 application. */
 export async function sendRaynovationApplicationConfirmation({ application }) {
   const firstName = escapeHtml(application.firstName);
+  const trackLabel = escapeHtml(application.trackLabel);
 
   return sendEmail({
     to: application.email,
-    subject: `Raynovation 1.0 application received - ${application.reference}`,
+    subject: `We received your Raynovation 1.0 application — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
     text: [
       `Hello ${application.firstName},`,
       '',
-      'We have received your application for Raynovation 1.0.',
+      'Thank you for trusting us with your story and your hopes for what comes next.',
+      'Your application for the Raynovation 1.0 scholarship program has safely reached our team.',
+      'We are grateful you chose to take this step with Wemray Technology and Nexab Solutions Ltd.',
       `Your application reference is ${application.reference}.`,
+      `Your selected training track is ${application.trackLabel}.`,
       '',
-      'This message confirms receipt only. We will contact you if there are updates about the program.',
+      'This email confirms that we received your application; it is not an offer of a scholarship place.',
+      'Our team will review applications with care and contact you at this email address when there is an update.',
+      'Until then, please keep your reference safe and be proud of the effort it took to apply.',
       '',
-      'Wemray Technology',
+      'With appreciation,',
+      'The Raynovation Team',
+      'Wemray Technology & Nexab Solutions Ltd',
     ].join('\n'),
     html: emailShell(
-      'Raynovation 1.0',
-      `Application received, ${firstName}.`,
+      'Your Raynovation journey',
+      `We received your application, ${firstName}.`,
       `
         <p style="margin:0 0 16px;line-height:1.6;color:#656590">
-          We have received your application for Raynovation 1.0.
+          Thank you for trusting us with your story and your hopes for what comes next. Your application for the
+          <strong>Raynovation 1.0 scholarship program</strong> has safely reached our team. We are grateful you chose
+          to take this step with Wemray Technology and Nexab Solutions Ltd.
         </p>
         ${summaryTable([
           ['Application reference', application.reference],
-          ['Training track', application.trackLabel],
+          ['Training track', trackLabel],
         ])}
+        <p style="margin:0 0 14px;line-height:1.6;color:#656590">
+          This email confirms that we received your application; it is not an offer of a scholarship place. Our team
+          will review applications with care and contact you at this email address when there is an update.
+        </p>
         <p style="margin:0;line-height:1.6;color:#656590">
-          This message confirms receipt only. We will contact you if there are updates about the program.
+          Until then, please keep your reference safe and be proud of the effort it took to apply.<br />
+          <strong style="color:#000066">With appreciation,<br />The Raynovation Team</strong>
         </p>
       `,
     ),
@@ -443,9 +458,10 @@ export async function sendRaynovationApplicationNotification({ application }) {
 
   return sendEmail({
     to: ADMIN_EMAIL,
-    subject: `New Raynovation application - ${application.reference}`,
+    subject: `A new Raynovation story is ready for review — ${application.reference}`,
     text: [
-      'A new Raynovation 1.0 application was submitted.',
+      'A new applicant has trusted the Raynovation team with their story and ambitions.',
+      'Please give this application the thoughtful review it deserves.',
       `Reference: ${application.reference}`,
       `Applicant: ${applicant}`,
       `Track: ${application.trackLabel}`,
@@ -453,7 +469,7 @@ export async function sendRaynovationApplicationNotification({ application }) {
       `Review the application: ${adminLink}`,
     ].join('\n'),
     html: emailShell(
-      'New Raynovation Application',
+      'A new application deserves a thoughtful review',
       escapeHtml(applicant),
       `
         ${summaryTable([
@@ -469,35 +485,99 @@ export async function sendRaynovationApplicationNotification({ application }) {
 /** Sent after an administrator accepts an applicant for the scholarship program. */
 export async function sendRaynovationAcceptance({ application }) {
   const firstName = escapeHtml(application.firstName);
+  const trackLabel = escapeHtml(application.trackLabel);
 
   return sendEmail({
     to: application.email,
-    subject: `You have been accepted to Raynovation 1.0 - ${application.reference}`,
+    subject: `Your Raynovation scholarship decision — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
     text: [
       `Hello ${application.firstName},`,
       '',
-      'Congratulations. Your application has been accepted for the Raynovation 1.0 scholarship program.',
+      'We are delighted to let you know that you have been accepted for the Raynovation 1.0 scholarship program.',
+      'Your curiosity, commitment, and willingness to grow have brought you to this moment. We are honoured to welcome you into the program.',
       `Application reference: ${application.reference}`,
       `Training track: ${application.trackLabel}`,
       '',
-      'The Raynovation team will send you the next steps and program information separately.',
+      'Your scholarship place is for your selected training track. The Raynovation team will be in touch with your next steps and program information.',
+      'Take a moment to celebrate what you have achieved. We look forward to learning and building with you.',
       '',
-      'Wemray Technology',
+      'Warmly,',
+      'The Raynovation Team',
+      'Wemray Technology & Nexab Solutions Ltd',
     ].join('\n'),
     html: emailShell(
-      'Raynovation 1.0 Scholarship',
-      `Congratulations, ${firstName}.`,
+      'Your scholarship place',
+      `Congratulations, ${firstName} — you are in.`,
       `
         <p style="margin:0 0 16px;line-height:1.6;color:#656590">
-          Your application has been accepted for the Raynovation 1.0 scholarship program.
+          We are delighted to let you know that you have been accepted for the
+          <strong>Raynovation 1.0 scholarship program</strong>. Your curiosity, commitment, and willingness to grow
+          have brought you to this moment. We are honoured to welcome you into the program.
         </p>
         ${summaryTable([
           ['Application reference', application.reference],
-          ['Training track', application.trackLabel],
+          ['Training track', trackLabel],
         ])}
+        <p style="margin:0 0 14px;line-height:1.6;color:#656590">
+          Your scholarship place is for your selected training track. The Raynovation team will be in touch with
+          your next steps and program information.
+        </p>
         <p style="margin:0;line-height:1.6;color:#656590">
-          The Raynovation team will send you the next steps and program information separately.
+          Take a moment to celebrate what you have achieved. We look forward to learning and building with you.<br />
+          <strong style="color:#000066">Warmly,<br />The Raynovation Team</strong>
+        </p>
+      `,
+    ),
+  });
+}
+
+/** Sent when an applicant is not offered a scholarship place in this round. */
+export async function sendRaynovationDecline({ application }) {
+  const firstName = escapeHtml(application.firstName);
+  const trackLabel = escapeHtml(application.trackLabel);
+
+  return sendEmail({
+    to: application.email,
+    subject: `An update on your Raynovation application — ${application.reference}`,
+    replyTo: ADMIN_EMAIL,
+    text: [
+      `Hello ${application.firstName},`,
+      '',
+      'Thank you for the time, care, and hope you brought to your Raynovation 1.0 scholarship application.',
+      'After reviewing your application, we are sorry to let you know that we are unable to offer you a scholarship place in this round.',
+      'We understand this may be disappointing. This decision does not define your ability, your ideas, or the contribution you can make.',
+      `Application reference: ${application.reference}`,
+      `Training track: ${application.trackLabel}`,
+      '',
+      'We are grateful you considered building with us and wish you courage and momentum in your next steps.',
+      '',
+      'With respect,',
+      'The Raynovation Team',
+      'Wemray Technology & Nexab Solutions Ltd',
+    ].join('\n'),
+    html: emailShell(
+      'An update from the Raynovation team',
+      `Thank you for applying, ${firstName}.`,
+      `
+        <p style="margin:0 0 16px;line-height:1.6;color:#656590">
+          Thank you for the time, care, and hope you brought to your Raynovation 1.0 scholarship application.
+          We are grateful you considered building with us.
+        </p>
+        <p style="margin:0 0 16px;line-height:1.6;color:#656590">
+          After reviewing your application, we are sorry to let you know that we are unable to offer you a
+          scholarship place in this round. We understand this may be disappointing.
+        </p>
+        ${summaryTable([
+          ['Application reference', application.reference],
+          ['Training track', trackLabel],
+        ])}
+        <p style="margin:0 0 14px;line-height:1.6;color:#656590">
+          This decision does not define your ability, your ideas, or the contribution you can make. We wish you
+          courage and momentum in your next steps.
+        </p>
+        <p style="margin:0;line-height:1.6;color:#656590">
+          With respect,<br /><strong style="color:#000066">The Raynovation Team</strong>
         </p>
       `,
     ),

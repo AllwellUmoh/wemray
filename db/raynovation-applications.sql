@@ -43,7 +43,9 @@ create table if not exists raynovation_applications (
 
 alter table raynovation_applications
   add column if not exists accepted_email_sent_at timestamptz,
-  add column if not exists acceptance_email_claimed_at timestamptz;
+  add column if not exists acceptance_email_claimed_at timestamptz,
+  add column if not exists declined_email_sent_at timestamptz,
+  add column if not exists decline_email_claimed_at timestamptz;
 
 alter table raynovation_applications
   drop constraint if exists raynovation_applications_status_check;

@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getRaynovationApplication } from '@/lib/raynovation/applications';
-import { acceptRaynovationApplicant } from '../actions';
+import {
+  acceptRaynovationApplicant,
+  declineRaynovationApplicant,
+  resendRaynovationApplicationEmail,
+} from '../actions';
 
 export const metadata = {
   title: 'Raynovation Application | Wemray Admin',
@@ -47,6 +51,16 @@ const NOTICES = {
   'accepted-unconfigured': { kind: 'error', text: 'Applicant is accepted, but email delivery is not configured. Configure the email service, then retry below.' },
   'already-sent': { kind: 'success', text: 'This applicant is already accepted and the acceptance email was sent.' },
   sending: { kind: 'info', text: 'The acceptance email is currently being processed.' },
+  'receipt-sent': { kind: 'success', text: 'The application receipt was sent again.' },
+  'receipt-failed': { kind: 'error', text: 'The application receipt could not be sent. Please retry.' },
+  'receipt-unconfigured': { kind: 'error', text: 'Email delivery is not configured. Configure the email service, then retry.' },
+  'declined-sent': { kind: 'success', text: 'Applicant declined. The update email was sent.' },
+  'declined-failed': { kind: 'error', text: 'The application is marked not selected, but the update email was not sent. Retry below.' },
+  'declined-unconfigured': { kind: 'error', text: 'The application is marked not selected, but email delivery is not configured. Configure the email service, then retry.' },
+  'decline-already-sent': { kind: 'success', text: 'The applicant has already been declined and notified.' },
+  'decline-sending': { kind: 'info', text: 'The decline email is currently being processed.' },
+  'decline-accepted': { kind: 'error', text: 'This applicant is accepted. Change the decision before declining them.' },
+  'decline-failed': { kind: 'error', text: 'The application could not be declined. Please refresh and try again.' },
   missing: { kind: 'error', text: 'This application could not be found.' },
   error: { kind: 'error', text: 'The application could not be updated. Please refresh and try again.' },
 };
@@ -71,6 +85,10 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
         </div>
         <div className="ra-review-actions">
           <span className={`status status-${application.status}`}>{application.status.replaceAll('_', ' ')}</span>
+          <form action={resendRaynovationApplicationEmail}>
+            <input type="hidden" name="id" value={application.id} />
+            <button className="btn line" type="submit">Resend application receipt</button>
+          </form>
           {application.status !== 'accepted' || !application.accepted_email_sent_at ? (
             <form action={acceptRaynovationApplicant}>
               <input type="hidden" name="id" value={application.id} />
@@ -81,6 +99,16 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
           ) : (
             <span className="ra-email-sent">Acceptance email sent</span>
           )}
+          {application.status !== 'accepted' && !application.declined_email_sent_at ? (
+            <form action={declineRaynovationApplicant}>
+              <input type="hidden" name="id" value={application.id} />
+              <button className="btn line ra-btn-decline" type="submit">
+                {application.status === 'not_selected' ? 'Retry decline email' : 'Decline and email applicant'}
+              </button>
+            </form>
+          ) : application.declined_email_sent_at ? (
+            <span className="ra-email-sent">Decline email sent</span>
+          ) : null}
         </div>
       </div>
 
@@ -128,7 +156,9 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
             ['Available for sessions', displayBoolean(application.available_for_sessions)],
             ['Has a guarantor', displayBoolean(application.has_guarantor)],
             ['Application details confirmed', displayBoolean(application.consent)],
+            ['Application receipt email', application.confirmation_sent_at ? `Sent ${displayDate(application.confirmation_sent_at)}` : 'Not sent'],
             ['Acceptance email', application.accepted_email_sent_at ? `Sent ${displayDate(application.accepted_email_sent_at)}` : 'Not sent'],
+            ['Decline email', application.declined_email_sent_at ? `Sent ${displayDate(application.declined_email_sent_at)}` : 'Not sent'],
           ]}
         />
         <section className="ra-detail-group ra-motivation">

@@ -48,7 +48,8 @@ export default async function RaynovationApplicationsPage() {
                   <th>Applicant</th>
                   <th>Track</th>
                   <th>Status</th>
-                  <th>Acceptance email</th>
+                  <th>Application email</th>
+                  <th>Decision email</th>
                   <th>Submitted</th>
                   <th><span className="sr-only">Review</span></th>
                 </tr>
@@ -69,10 +70,13 @@ export default async function RaynovationApplicationsPage() {
                     </td>
                     <td>{application.track_label}</td>
                     <td><span className={`status status-${application.status}`}>{application.status.replaceAll('_', ' ')}</span></td>
+                    <td>{application.confirmation_sent_at ? 'Receipt sent' : 'Receipt needs retry'}</td>
                     <td>
                       {application.status === 'accepted'
-                        ? application.accepted_email_sent_at ? 'Sent' : 'Needs retry'
-                        : '—'}
+                        ? application.accepted_email_sent_at ? 'Acceptance sent' : 'Acceptance needs retry'
+                        : application.status === 'not_selected'
+                          ? application.declined_email_sent_at ? 'Decline sent' : 'Decline needs retry'
+                          : 'Pending review'}
                     </td>
                     <td>{formatDate(application.created_at)}</td>
                     <td><Link className="admin-ref" href={`/admin/raynovation-applications/${application.id}`}>Review</Link></td>

@@ -153,6 +153,8 @@
 
 .ra-review-actions form { margin: 0; }
 .ra-review-actions .btn { white-space: nowrap; }
+.ra-review-actions .ra-btn-decline { border-color: #dfaaa5; color: #942d25; }
+.ra-review-actions .ra-btn-decline:hover { border-color: #b84a40; background: #fff4f3; }
 .ra-email-sent { color: #157347; font-size: .82rem; font-weight: 700; }
 
 .ra-notice {
