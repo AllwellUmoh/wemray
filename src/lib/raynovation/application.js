@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { RAYNOVATION_TRACKS } from '../../data/raynovation-tracks';
 
-const yesNo = z.enum(['Yes', 'No']);
+const yesNo = z.preprocess((value) => {
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value !== 'string') return value;
+
+  const normalized = value.trim().toLowerCase();
+  if (normalized === 'yes') return 'Yes';
+  if (normalized === 'no') return 'No';
+  return value;
+}, z.enum(['Yes', 'No'], { error: 'Choose Yes or No.' }));
 const phoneNumber = z
   .string()
   .trim()
