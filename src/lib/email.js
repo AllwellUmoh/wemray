@@ -605,6 +605,59 @@ export async function sendRaynovationAcceptance({ application }) {
   });
 }
 
+/** Notifies an applicant when a previously awarded scholarship is withdrawn. */
+export async function sendRaynovationScholarshipRevocation({ application }) {
+  const firstName = escapeHtml(application.firstName);
+  const trackLabel = escapeHtml(application.trackLabel);
+  const dashboardUrl = `${siteUrl()}/raynovation/student`;
+
+  return sendRaynovationEmail({
+    to: application.email,
+    subject: `An important update to your Raynovation scholarship — ${application.reference}`,
+    replyTo: ADMIN_EMAIL,
+    text: [
+      `Hello ${application.firstName},`,
+      '',
+      'We are writing with an important update about your Raynovation 1.0 scholarship.',
+      'We need to correct an earlier update to your application decision: your scholarship place is no longer active.',
+      'We understand this news may be difficult, especially after receiving an acceptance.',
+      'Your application remains part of the program record, and you can see its current status in your student dashboard.',
+      `Application reference: ${application.reference}`,
+      `Training track: ${application.trackLabel}`,
+      `Student dashboard: ${dashboardUrl}`,
+      '',
+      'If you would like to discuss this update, please reply to this email. A member of the Raynovation team will respond with care.',
+      '',
+      'With respect,',
+      'The Raynovation Team',
+      'Wemray Technology & Nexab Solutions Ltd',
+    ].join('\n'),
+    html: emailShell(
+      'An important scholarship update',
+      `Hello, ${firstName}.`,
+      `
+        <p style="margin:0 0 16px;line-height:1.65;color:#656590">
+          We are writing with an important update about your <strong>Raynovation 1.0 scholarship</strong>.
+          We need to correct an earlier update to your application decision: your scholarship place is no longer active.
+        </p>
+        <p style="margin:0 0 16px;line-height:1.65;color:#656590">
+          We understand this news may be difficult, especially after receiving an acceptance.
+          Your application remains part of the program record, and you can see its current status in your student dashboard.
+        </p>
+        ${summaryTable([
+          ['Application reference', application.reference],
+          ['Training track', trackLabel],
+        ])}
+        <p style="margin:0 0 17px"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Open your student dashboard</a></p>
+        <p style="margin:0;line-height:1.65;color:#656590">
+          If you would like to discuss this update, please reply to this email. A member of the Raynovation team will respond with care.<br />
+          <strong style="color:#000066">With respect,<br />The Raynovation Team</strong>
+        </p>
+      `,
+    ),
+  });
+}
+
 /** Sent when an applicant is not offered a scholarship place in this round. */
 export async function sendRaynovationDecline({ application }) {
   const firstName = escapeHtml(application.firstName);

@@ -6,6 +6,9 @@ function scholarshipStatus(status) {
   if (status === 'accepted' || status === 'selected') {
     return { title: 'Scholarship confirmed', detail: 'You have been selected for a scholarship place. The Raynovation team will share your next steps.', tone: 'success' };
   }
+  if (status === 'revoked') {
+    return { title: 'Scholarship place withdrawn', detail: 'Your scholarship status has changed. Please check your email for an update from the Raynovation team, or contact us if you need to discuss it.', tone: 'neutral' };
+  }
   if (status === 'not_selected') {
     return { title: 'No scholarship place this round', detail: 'Our team has completed its review. Please check your email for a personal update, and remember this decision does not define your potential.', tone: 'neutral' };
   }

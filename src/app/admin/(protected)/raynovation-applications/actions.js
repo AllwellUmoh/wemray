@@ -8,6 +8,7 @@ import {
   sendRaynovationAcceptance,
   sendRaynovationApplicationConfirmation,
   sendRaynovationDecline,
+  sendRaynovationScholarshipRevocation,
 } from '@/lib/email';
 
 function applicationDetailPath(id, notice) {
@@ -71,6 +72,7 @@ export async function acceptRaynovationApplicant(formData) {
       `update raynovation_applications
        set status = 'accepted', acceptance_email_claimed_at = now()
        where id = $1
+         and status in ('submitted', 'reviewing', 'accepted', 'selected')
          and accepted_email_sent_at is null
          and (acceptance_email_claimed_at is null
               or acceptance_email_claimed_at < now() - interval '10 minutes')
@@ -110,9 +112,13 @@ export async function acceptRaynovationApplicant(formData) {
 
     const notice = !current
       ? 'missing'
-      : current.accepted_email_sent_at
-        ? 'already-sent'
-        : 'sending';
+      : current.status === 'revoked'
+        ? 'scholarship-revoked'
+        : current.status === 'not_selected'
+          ? 'accept-not-eligible'
+          : current.accepted_email_sent_at
+            ? 'already-sent'
+            : 'sending';
     redirect(applicationDetailPath(id, notice));
   }
 
@@ -162,7 +168,7 @@ export async function declineRaynovationApplicant(formData) {
       `update raynovation_applications
        set status = 'not_selected', decline_email_claimed_at = now()
        where id = $1
-         and status <> 'accepted'
+         and status in ('submitted', 'reviewing', 'not_selected')
          and declined_email_sent_at is null
          and (decline_email_claimed_at is null
               or decline_email_claimed_at < now() - interval '10 minutes')
@@ -201,9 +207,11 @@ export async function declineRaynovationApplicant(formData) {
 
     const notice = !current
       ? 'missing'
-      : current.status === 'accepted'
+      : current.status === 'accepted' || current.status === 'selected'
         ? 'decline-accepted'
-        : current.declined_email_sent_at
+        : current.status === 'revoked'
+          ? 'decline-revoked'
+          : current.declined_email_sent_at
           ? 'decline-already-sent'
           : 'decline-sending';
     redirect(applicationDetailPath(id, notice));
@@ -241,4 +249,101 @@ export async function declineRaynovationApplicant(formData) {
   revalidatePath('/admin/raynovation-applications');
   revalidatePath(`/admin/raynovation-applications/${id}`);
   redirect(applicationDetailPath(id, `declined-${emailStatus}`));
+}
+
+export async function revokeRaynovationScholarship(formData) {
+  await requireAdmin();
+
+  const id = String(formData.get('id') || '');
+  if (!/^\d+$/.test(id)) redirect('/admin/raynovation-applications?notice=invalid');
+
+  let application;
+  try {
+    const claimed = await query(
+      `update raynovation_applications
+       set status = 'revoked', revocation_email_claimed_at = now()
+       where id = $1
+         and status in ('accepted', 'selected', 'revoked')
+         and revocation_email_sent_at is null
+         and (accepted_email_sent_at is not null
+              or acceptance_email_claimed_at is null
+              or acceptance_email_claimed_at < now() - interval '10 minutes')
+         and (revocation_email_claimed_at is null
+              or revocation_email_claimed_at < now() - interval '10 minutes')
+       returning id, reference, first_name, last_name, email, track_label`,
+      [id],
+    );
+    const row = claimed.rows[0];
+    application = row
+      ? {
+          id: row.id,
+          reference: row.reference,
+          firstName: row.first_name,
+          lastName: row.last_name,
+          email: row.email,
+          trackLabel: row.track_label,
+        }
+      : null;
+  } catch (error) {
+    console.error('Unable to revoke Raynovation scholarship', error);
+    redirect(applicationDetailPath(id, 'revocation-failed'));
+  }
+
+  if (!application) {
+    let current;
+    try {
+      const result = await query(
+        `select status, revocation_email_sent_at, revocation_email_claimed_at,
+                (accepted_email_sent_at is null and acceptance_email_claimed_at > now() - interval '10 minutes') as acceptance_in_flight
+         from raynovation_applications where id = $1`,
+        [id],
+      );
+      current = result.rows[0] || null;
+    } catch (error) {
+      console.error('Unable to check Raynovation scholarship status', error);
+      redirect(applicationDetailPath(id, 'revocation-failed'));
+    }
+
+    const notice = !current
+      ? 'missing'
+      : current.status !== 'revoked'
+        ? current.acceptance_in_flight ? 'acceptance-still-sending' : 'scholarship-not-active'
+        : current.revocation_email_sent_at
+          ? 'revocation-already-sent'
+          : 'revocation-sending';
+    redirect(applicationDetailPath(id, notice));
+  }
+
+  let emailStatus = 'failed';
+  try {
+    const result = await sendRaynovationScholarshipRevocation({ application });
+    emailStatus = result?.skipped ? 'unconfigured' : 'sent';
+  } catch (error) {
+    console.error('Raynovation scholarship revocation email failed', error);
+  }
+
+  try {
+    if (emailStatus === 'sent') {
+      await query(
+        `update raynovation_applications
+         set revocation_email_sent_at = now(), revocation_email_claimed_at = null
+         where id = $1`,
+        [id],
+      );
+    } else {
+      await query(
+        `update raynovation_applications set revocation_email_claimed_at = null
+         where id = $1 and revocation_email_sent_at is null`,
+        [id],
+      );
+    }
+  } catch (error) {
+    console.error('Raynovation scholarship revocation status could not be saved', error);
+    emailStatus = 'failed';
+  }
+
+  revalidatePath('/admin/raynovation-applications');
+  revalidatePath(`/admin/raynovation-applications/${id}`);
+  revalidatePath('/raynovation/student');
+  redirect(applicationDetailPath(id, `revocation-${emailStatus}`));
 }

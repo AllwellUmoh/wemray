@@ -77,6 +77,7 @@ marketing site, contact enquiries, and a restricted admin area.
    psql "$DATABASE_URL" -f db/academy.image-directories.sql
    psql "$DATABASE_URL" -f db/raynovation-applications.sql
    psql "$DATABASE_URL" -f db/raynovation.student-portal.sql
+   psql "$DATABASE_URL" -f db/raynovation-admin-controls.sql
    ```
 
 4. Start the development server:
@@ -108,6 +109,8 @@ marketing site, contact enquiries, and a restricted admin area.
 - Admin invitations expire after seven days and are single-use. Invitees choose
   a password through Better Auth; only the password hash is stored in the
   `account.password` column. Invitation tokens are stored as SHA-256 digests.
+- `wemraytechnology@gmail.com` is the sole super administrator. Only this
+  account can invite or remove administrators; other admins can view the team.
 - Provision or reset the two administrator passwords with the one-time
   `scripts/provision-admin-passwords.mjs` utility. Supply passwords through
   `WEMRAY_ADMIN_PASSWORD` and `EMMANUELLA_ADMIN_PASSWORD` environment variables;

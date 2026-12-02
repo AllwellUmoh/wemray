@@ -27,17 +27,20 @@ create table if not exists raynovation_applications (
   track_label text not null,
   has_laptop boolean not null,
   has_smartphone boolean not null,
+  has_internet_access boolean not null default false,
   available_for_sessions boolean not null,
   has_guarantor boolean not null,
   motivation text not null,
   consent boolean not null check (consent),
-  status text not null default 'submitted' check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected')),
+  status text not null default 'submitted' check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked')),
   ip_hash text not null,
   user_agent text not null default '',
   confirmation_sent_at timestamptz,
   notification_sent_at timestamptz,
   accepted_email_sent_at timestamptz,
   acceptance_email_claimed_at timestamptz,
+  revocation_email_sent_at timestamptz,
+  revocation_email_claimed_at timestamptz,
   created_at timestamptz not null default now()
 );
 
@@ -45,14 +48,17 @@ alter table raynovation_applications
   add column if not exists accepted_email_sent_at timestamptz,
   add column if not exists acceptance_email_claimed_at timestamptz,
   add column if not exists declined_email_sent_at timestamptz,
-  add column if not exists decline_email_claimed_at timestamptz;
+  add column if not exists decline_email_claimed_at timestamptz,
+  add column if not exists revocation_email_sent_at timestamptz,
+  add column if not exists revocation_email_claimed_at timestamptz,
+  add column if not exists has_internet_access boolean not null default false;
 
 alter table raynovation_applications
   drop constraint if exists raynovation_applications_status_check;
 
 alter table raynovation_applications
   add constraint raynovation_applications_status_check
-  check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected'));
+  check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked'));
 
 create index if not exists raynovation_applications_created_idx
   on raynovation_applications (created_at desc, id desc);

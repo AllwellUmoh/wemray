@@ -76,6 +76,7 @@ export const raynovationApplicationSchema = z
     trackKey: z.enum(trackKeys),
     hasLaptop: yesNo,
     hasSmartphone: yesNo,
+    hasInternetAccess: yesNo,
     availableForSessions: yesNo,
     hasGuarantor: yesNo,
     motivation: z

@@ -31,7 +31,7 @@ export default async function AdminInvitationPage({ params }) {
         ) : (
           <>
             <h1>Invitation unavailable.</h1>
-            <p>This link may have expired or already been used. Ask an administrator to send you a new invitation.</p>
+            <p>This link may have expired or already been used. Ask the Wemray super admin to send you a new invitation.</p>
             <p className="admin-login-note"><Link href="/admin/login">Go to admin sign in</Link></p>
           </>
         )}

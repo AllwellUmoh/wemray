@@ -510,6 +510,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* ============ HERO v4: higher, bigger cards, darker overlay, more character ============ */
 .hero{align-items:start;padding-top:118px;padding-bottom:36px;min-height:100vh;gap:3vw}
 .hero-txt{padding-top:clamp(6px,2.2vh,26px)}
+.hero-brand-line{margin:0 0 10px;color:#c4b5ff;font-size:clamp(10px,.76vw,12px);font-weight:800;letter-spacing:.16em;text-transform:uppercase}
 .hero h1{font-size:clamp(36px,5vw,92px);margin:1rem 0 clamp(34px,4.4vw,56px);line-height:1.02}
 .hero h1 .fw{background:linear-gradient(100deg,#c4b5ff 10%,#fff 55%,#c4b5ff 95%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 .circ path{stroke:#fff;stroke-width:3}

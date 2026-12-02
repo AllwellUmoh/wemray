@@ -6,6 +6,7 @@ import {
   declineRaynovationApplicant,
   resendRaynovationApplicationEmail,
 } from '../actions';
+import ScholarshipRevocationForm from './ScholarshipRevocationForm';
 
 export const metadata = {
   title: 'Raynovation Application | Wemray Admin',
@@ -51,6 +52,9 @@ const NOTICES = {
   'accepted-unconfigured': { kind: 'error', text: 'Applicant is accepted, but email delivery is not configured. Configure the email service, then retry below.' },
   'already-sent': { kind: 'success', text: 'This applicant is already accepted and the acceptance email was sent.' },
   sending: { kind: 'info', text: 'The acceptance email is currently being processed.' },
+  'scholarship-revoked': { kind: 'error', text: 'This scholarship has been revoked and cannot be accepted again from this application.' },
+  'accept-not-eligible': { kind: 'error', text: 'An application marked not selected cannot be accepted from this action.' },
+  'acceptance-still-sending': { kind: 'info', text: 'Wait for the acceptance email to finish sending before revoking this scholarship.' },
   'receipt-sent': { kind: 'success', text: 'The application receipt was sent again.' },
   'receipt-failed': { kind: 'error', text: 'The application receipt could not be sent. Please retry.' },
   'receipt-unconfigured': { kind: 'error', text: 'Email delivery is not configured. Configure the email service, then retry.' },
@@ -60,7 +64,14 @@ const NOTICES = {
   'decline-already-sent': { kind: 'success', text: 'The applicant has already been declined and notified.' },
   'decline-sending': { kind: 'info', text: 'The decline email is currently being processed.' },
   'decline-accepted': { kind: 'error', text: 'This applicant is accepted. Change the decision before declining them.' },
+  'decline-revoked': { kind: 'error', text: 'This scholarship has already been revoked. The applicant cannot be declined.' },
   'decline-failed': { kind: 'error', text: 'The application could not be declined. Please refresh and try again.' },
+  'revocation-sent': { kind: 'success', text: 'The scholarship was revoked and the applicant was notified.' },
+  'revocation-failed': { kind: 'error', text: 'The scholarship is marked revoked, but the applicant email was not sent. Retry below.' },
+  'revocation-unconfigured': { kind: 'error', text: 'The scholarship is marked revoked, but email delivery is not configured. Configure email, then retry below.' },
+  'revocation-already-sent': { kind: 'success', text: 'The scholarship is revoked and the applicant has been notified.' },
+  'revocation-sending': { kind: 'info', text: 'The scholarship update email is currently being processed.' },
+  'scholarship-not-active': { kind: 'error', text: 'This applicant does not have an active scholarship to revoke.' },
   missing: { kind: 'error', text: 'This application could not be found.' },
   error: { kind: 'error', text: 'The application could not be updated. Please refresh and try again.' },
 };
@@ -89,17 +100,17 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
             <input type="hidden" name="id" value={application.id} />
             <button className="btn line" type="submit">Resend application receipt</button>
           </form>
-          {application.status !== 'accepted' || !application.accepted_email_sent_at ? (
+          {['submitted', 'reviewing'].includes(application.status) || (['accepted', 'selected'].includes(application.status) && !application.accepted_email_sent_at) ? (
             <form action={acceptRaynovationApplicant}>
               <input type="hidden" name="id" value={application.id} />
               <button className="btn pur" type="submit">
-                {application.status === 'accepted' ? 'Retry acceptance email' : 'Accept applicant and email'}
+                {['accepted', 'selected'].includes(application.status) ? 'Retry acceptance email' : 'Accept applicant and email'}
               </button>
             </form>
           ) : (
-            <span className="ra-email-sent">Acceptance email sent</span>
+            <span className="ra-email-sent">{application.status === 'revoked' ? 'Scholarship revoked' : application.status === 'not_selected' ? 'Not selected' : 'Acceptance email sent'}</span>
           )}
-          {application.status !== 'accepted' && !application.declined_email_sent_at ? (
+          {['submitted', 'reviewing', 'not_selected'].includes(application.status) && !application.declined_email_sent_at ? (
             <form action={declineRaynovationApplicant}>
               <input type="hidden" name="id" value={application.id} />
               <button className="btn line ra-btn-decline" type="submit">
@@ -108,6 +119,11 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
             </form>
           ) : application.declined_email_sent_at ? (
             <span className="ra-email-sent">Decline email sent</span>
+          ) : null}
+          {['accepted', 'selected', 'revoked'].includes(application.status) && !application.revocation_email_sent_at ? (
+            <ScholarshipRevocationForm id={application.id} retry={application.status === 'revoked'} />
+          ) : application.revocation_email_sent_at ? (
+            <span className="ra-email-sent">Scholarship revocation email sent</span>
           ) : null}
         </div>
       </div>
@@ -153,12 +169,14 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
             ['Track', application.track_label],
             ['Working laptop', displayBoolean(application.has_laptop)],
             ['Working smartphone', displayBoolean(application.has_smartphone)],
+            ['Internet access', displayBoolean(application.has_internet_access)],
             ['Available for sessions', displayBoolean(application.available_for_sessions)],
             ['Has a guarantor', displayBoolean(application.has_guarantor)],
             ['Application details confirmed', displayBoolean(application.consent)],
             ['Application receipt email', application.confirmation_sent_at ? `Sent ${displayDate(application.confirmation_sent_at)}` : 'Not sent'],
             ['Acceptance email', application.accepted_email_sent_at ? `Sent ${displayDate(application.accepted_email_sent_at)}` : 'Not sent'],
             ['Decline email', application.declined_email_sent_at ? `Sent ${displayDate(application.declined_email_sent_at)}` : 'Not sent'],
+            ['Revocation email', application.revocation_email_sent_at ? `Sent ${displayDate(application.revocation_email_sent_at)}` : 'Not sent'],
           ]}
         />
         <section className="ra-detail-group ra-motivation">

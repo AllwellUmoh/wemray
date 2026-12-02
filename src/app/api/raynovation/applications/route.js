@@ -179,10 +179,10 @@ export async function POST(request) {
            whatsapp_same_as_phone, date_of_birth, sex, has_disability, address,
            city, state, country, occupation, qualification, work_experience,
            computer_knowledge, track_key, track_label, has_laptop, has_smartphone,
-           available_for_sessions, has_guarantor, motivation, consent, ip_hash, user_agent)
+           has_internet_access, available_for_sessions, has_guarantor, motivation, consent, ip_hash, user_agent)
          values
           ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-           $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
+           $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29)
          returning id, reference, created_at`,
         [
           reference,
@@ -207,6 +207,7 @@ export async function POST(request) {
           track.label,
           applicationBoolean(data.hasLaptop),
           applicationBoolean(data.hasSmartphone),
+          applicationBoolean(data.hasInternetAccess),
           applicationBoolean(data.availableForSessions),
           applicationBoolean(data.hasGuarantor),
           data.motivation,

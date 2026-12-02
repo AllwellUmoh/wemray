@@ -54,6 +54,7 @@ const INITIAL_VALUES = {
   trackKey: '',
   hasLaptop: '',
   hasSmartphone: '',
+  hasInternetAccess: '',
   availableForSessions: '',
   hasGuarantor: '',
   motivation: '',
@@ -81,6 +82,7 @@ const FIELD_STEPS = {
   trackKey: 3,
   hasLaptop: 4,
   hasSmartphone: 4,
+  hasInternetAccess: 4,
   availableForSessions: 4,
   hasGuarantor: 4,
   motivation: 4,
@@ -405,6 +407,7 @@ export default function RaynovationApplicationForm({ tracks = RAYNOVATION_TRACKS
             <div className="rn-form-stack">
               <ChoiceField name="hasLaptop" label="Do you have a working laptop you can use for this training?" value={values.hasLaptop} onChange={update} />
               <ChoiceField name="hasSmartphone" label="Do you have a working smartphone you can use for this training?" value={values.hasSmartphone} onChange={update} />
+              <ChoiceField name="hasInternetAccess" label="Do you have reliable access to the internet for this training?" value={values.hasInternetAccess} onChange={update} />
               <ChoiceField
                 name="availableForSessions"
                 label="If selected, are you available to attend training sessions two times per week for two months?"

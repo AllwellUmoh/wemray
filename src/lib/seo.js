@@ -28,11 +28,11 @@ export const SITE = {
     'https://linkedin.com/company/wemraytechnology',
   ],
   areasServed: ['Port Harcourt', 'Lagos', 'Nigeria', 'London', 'United Kingdom', 'Canada'],
-  defaultTitle: 'Wemray Technology | Branding, Software & AI | Port Harcourt',
+  defaultTitle: 'Wemray Technology | Digital Agency, Branding & Software in Nigeria',
   defaultDescription:
-    'Branding, web design and software company in Port Harcourt, Nigeria, serving Lagos, London, the UK and Canada. Websites, apps, AI and automation for growth.',
+    'Wemray Technology is a digital agency in Port Harcourt, Nigeria, building brands, websites, software, AI and automation for businesses in Nigeria and beyond.',
   defaultKeywords:
-    'software development company Port Harcourt, web design company Port Harcourt, branding agency Nigeria, digital agency Lagos, technology company London UK, digital agency Canada, AI automation Nigeria',
+    'Wemray Technology, Wemray Nigeria, digital agency Port Harcourt, web design Nigeria, software development Nigeria, branding agency Port Harcourt, AI automation Nigeria',
   defaultRobots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
 };
 
@@ -59,7 +59,7 @@ export function organizationSchema() {
     },
     image: SITE.image,
     description:
-      'Wemray Technology is a branding, web design, software development, AI and automation company in Port Harcourt, Nigeria, serving Lagos, London, the United Kingdom and Canada.',
+      'Wemray Technology is a digital agency in Port Harcourt, Nigeria, providing branding, web design, software development, AI and automation for businesses in Nigeria and beyond.',
     email: SITE.email,
     telephone: SITE.phone,
     priceRange: '$$',

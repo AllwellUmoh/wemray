@@ -38,6 +38,7 @@ export default function HomeHero() {
         <div className="orb o2" />
       </div>
       <div className="hero-txt">
+        <p className="hero-brand-line">Wemray Technology · Digital agency in Port Harcourt, Nigeria</p>
         <h1 id="hTitle" aria-label="Build What Moves You Forward">
           <span className="ln">
             Build What Moves
@@ -59,7 +60,7 @@ export default function HomeHero() {
           </span>
         </h1>
         <p className="sub">
-          We design and build digital products, platforms and experiences for ambitious businesses ready to grow.
+          Wemray Technology designs and builds digital products, platforms and experiences for ambitious businesses ready to grow.
         </p>
         <div className="ctas">
           <Button to="/contact" variant="lav" arrow>Start a Conversation</Button>

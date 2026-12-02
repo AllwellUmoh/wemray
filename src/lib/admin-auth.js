@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { getSessionCookie } from 'better-auth/cookies';
 import { auth } from './auth';
-import { ADMIN_EMAILS } from './admin-emails';
+import { SUPER_ADMIN_EMAIL } from './admin-emails';
 import { query } from './db';
 
 export async function getAdminSession() {
@@ -13,7 +13,7 @@ export async function getAdminSession() {
     const session = await auth.api.getSession({ headers: requestHeaders });
     if (!session?.user?.email) return null;
     const email = session.user.email.trim().toLowerCase();
-    if (!ADMIN_EMAILS.has(email)) {
+    if (email !== SUPER_ADMIN_EMAIL) {
       const membership = await query(
         'select 1 from admin_users where user_id = $1 and email = $2 limit 1',
         [session.user.id, email],
@@ -31,4 +31,16 @@ export async function requireAdmin() {
   const session = await getAdminSession();
   if (!session) redirect('/admin/login');
   return session;
+}
+
+export async function requireSuperAdmin() {
+  const session = await requireAdmin();
+  if (session.user.email?.trim().toLowerCase() !== SUPER_ADMIN_EMAIL) {
+    redirect('/admin');
+  }
+  return session;
+}
+
+export function isSuperAdmin(session) {
+  return session?.user?.email?.trim().toLowerCase() === SUPER_ADMIN_EMAIL;
 }

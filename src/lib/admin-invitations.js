@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { query } from './db';
+import { SUPER_ADMIN_EMAIL } from './admin-emails';
 
 export function hashAdminInvitationToken(token) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(String(token || ''))) return null;
@@ -17,8 +18,9 @@ export async function getActiveAdminInvitation(token) {
        and accepted_at is null
        and revoked_at is null
        and expires_at > now()
+       and invited_by_email = $2
      limit 1`,
-    [tokenHash],
+    [tokenHash, SUPER_ADMIN_EMAIL],
   );
 
   return result.rows[0] || null;

@@ -3,15 +3,15 @@ import { HomeEffects } from '../../components/site/PageEffects';
 import JsonLd from '../../components/seo/JsonLd';
 import { absoluteUrl, buildMetadata, webPageSchema } from '../../lib/seo';
 
-const title = 'Wemray Technology | Branding, Software & AI | Port Harcourt';
+const title = 'Wemray Technology | Digital Agency in Port Harcourt';
 const description =
-  'Branding, web design & software company in Port Harcourt, Nigeria, serving Lagos, London, the UK and Canada. Websites, apps, AI and automation for growth.';
+  'Wemray Technology is a digital agency in Port Harcourt, Nigeria, building brands, websites, software, AI and automation for businesses in Nigeria and beyond.';
 
 export const metadata = buildMetadata({
   title,
   description,
   keywords:
-    'software development company Port Harcourt, web design company Port Harcourt, branding agency Nigeria, digital agency Lagos, technology company London UK, digital agency Canada, AI automation Nigeria, website design Nigeria, custom software Port Harcourt',
+    'Wemray Technology, Wemray Nigeria, digital agency Port Harcourt, software development company Nigeria, web design Nigeria, branding agency Port Harcourt, AI automation Nigeria',
   path: '/',
 });
 

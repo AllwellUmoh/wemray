@@ -1,10 +1,11 @@
 'use server';
 
 import { randomBytes, randomUUID } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
 import { hashPassword } from 'better-auth/crypto';
 import { redirect } from 'next/navigation';
-import { ADMIN_EMAILS } from '@/lib/admin-emails';
-import { requireAdmin } from '@/lib/admin-auth';
+import { SUPER_ADMIN_EMAIL } from '@/lib/admin-emails';
+import { requireAdmin, requireSuperAdmin } from '@/lib/admin-auth';
 import { hashAdminInvitationToken } from '@/lib/admin-invitations';
 import { pool, query } from '@/lib/db';
 import { sendAdminInvitationEmail } from '@/lib/email';
@@ -22,12 +23,12 @@ function siteUrl() {
 }
 
 export async function inviteAdminAction(formData) {
-  const session = await requireAdmin();
+  const session = await requireSuperAdmin();
   const email = String(formData.get('email') || '').trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     teamRedirect('invalid-email');
   }
-  if (ADMIN_EMAILS.has(email)) teamRedirect('already-admin');
+  if (email === SUPER_ADMIN_EMAIL) teamRedirect('already-admin');
 
   let inviteStatus = 'invited';
   try {
@@ -71,6 +72,67 @@ export async function inviteAdminAction(formData) {
   teamRedirect(inviteStatus);
 }
 
+export async function revokeAdminAccessAction(formData) {
+  await requireSuperAdmin();
+
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email === SUPER_ADMIN_EMAIL) {
+    teamRedirect('invalid-member');
+  }
+
+  const client = await pool.connect();
+  let removed = false;
+  try {
+    await client.query('begin');
+    const member = await client.query(
+      'select user_id from admin_users where email = $1 and email <> $2 for update',
+      [email, SUPER_ADMIN_EMAIL],
+    );
+    const userId = member.rows[0]?.user_id;
+    if (userId) {
+      await client.query('delete from "session" where "userId" = $1', [userId]);
+      await client.query('delete from admin_users where user_id = $1', [userId]);
+      removed = true;
+    }
+    await client.query(
+      `update admin_invitations set revoked_at = now()
+       where email = $1 and accepted_at is null and revoked_at is null`,
+      [email],
+    );
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => {});
+    console.error('Admin access could not be revoked', error);
+    teamRedirect('remove-failed');
+  } finally {
+    client.release();
+  }
+
+  revalidatePath('/admin/team');
+  teamRedirect(removed ? 'admin-removed' : 'member-not-found');
+}
+
+export async function revokeAdminInvitationAction(formData) {
+  await requireSuperAdmin();
+  const email = String(formData.get('email') || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) teamRedirect('invalid-member');
+
+  try {
+    const result = await query(
+      `update admin_invitations set revoked_at = now()
+       where email = $1 and accepted_at is null and revoked_at is null
+       returning email`,
+      [email],
+    );
+    revalidatePath('/admin/team');
+    teamRedirect(result.rows[0] ? 'invitation-revoked' : 'invitation-not-found');
+  } catch (error) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) throw error;
+    console.error('Admin invitation could not be revoked', error);
+    teamRedirect('remove-failed');
+  }
+}
+
 export async function acceptAdminInvitationAction(_previousState, formData) {
   const token = String(formData.get('token') || '');
   const tokenHash = hashAdminInvitationToken(token);
@@ -87,8 +149,9 @@ export async function acceptAdminInvitationAction(_previousState, formData) {
     const activeInvitation = await query(
       `select 1 from admin_invitations
        where token_hash = $1 and accepted_at is null and revoked_at is null and expires_at > now()
+         and invited_by_email = $2
        limit 1`,
-      [tokenHash],
+      [tokenHash, SUPER_ADMIN_EMAIL],
     );
     if (!activeInvitation.rows[0]) {
       return { error: 'This invitation link is invalid or has expired. Ask an administrator to send a new one.' };
@@ -117,8 +180,9 @@ export async function acceptAdminInvitationAction(_previousState, formData) {
          and accepted_at is null
          and revoked_at is null
          and expires_at > now()
+         and invited_by_email = $2
        for update`,
-      [tokenHash],
+      [tokenHash, SUPER_ADMIN_EMAIL],
     );
     const invitation = invitationResult.rows[0];
     if (!invitation) {
