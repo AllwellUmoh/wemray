@@ -874,6 +874,9 @@ body{background:#e6e2f6}
 .rn-application-success>p:not(.rn-form-kicker){max-width:52ch;margin:0 auto;color:#666682;line-height:1.65}
 .rn-application-reference{margin:18px auto 24px!important;padding:12px 16px;border-radius:10px;background:#faf9ff;color:var(--navy)!important}
 .rn-application-success .btn{margin-top:20px}
+.rn-success-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.rn-success-actions .btn{margin-top:20px}
+.rn-success-return{display:inline-block;margin-top:18px;color:#666682;font-size:.82rem;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:720px){
   .rn-application-page{padding-top:calc(104px + env(safe-area-inset-top,0px))}
   .rn-stepper{gap:2px;padding-inline:12px}
@@ -889,6 +892,8 @@ body{background:#e6e2f6}
   .rn-form-navigation .btn{min-width:0;flex:1}
   .rn-choice-options{gap:8px}
   .rn-choice-options label{flex:1;justify-content:center;padding-inline:10px}
+  .rn-success-actions{flex-direction:column;align-items:stretch}
+  .rn-success-actions .btn{justify-content:center}
 }
 
 /* about redesign */

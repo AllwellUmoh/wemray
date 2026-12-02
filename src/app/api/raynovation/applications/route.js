@@ -1,6 +1,8 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { query } from '../../../../lib/db';
+import { hashPassword } from 'better-auth/crypto';
+import { ADMIN_EMAILS } from '../../../../lib/admin-emails';
+import { pool, query } from '../../../../lib/db';
 import { applicationBoolean, parseRaynovationApplication } from '../../../../lib/raynovation/application';
 import { RAYNOVATION_TRACKS } from '../../../../data/raynovation-tracks';
 import { clientIp, hashIp, isAllowedOrigin } from '../../../../lib/contact';
@@ -25,6 +27,15 @@ function json(body, init) {
 function createApplicationReference(now = new Date()) {
   const date = now.toISOString().slice(0, 10).replaceAll('-', '');
   return `RAY-${date}-${randomBytes(3).toString('hex').toUpperCase()}`;
+}
+
+function createTemporaryStudentPassword(firstName) {
+  const prefix = firstName
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/gi, '')
+    .slice(0, 8) || 'Ray';
+  return `${prefix}-${randomInt(10_000_000, 100_000_000)}`;
 }
 
 export async function POST(request) {
@@ -87,48 +98,130 @@ export async function POST(request) {
     }
 
     const reference = createApplicationReference();
-    const inserted = await query(
-      `insert into raynovation_applications
-        (reference, first_name, last_name, email, phone, whatsapp_phone,
-         whatsapp_same_as_phone, date_of_birth, sex, has_disability, address,
-         city, state, country, occupation, qualification, work_experience,
-         computer_knowledge, track_key, track_label, has_laptop, has_smartphone,
-         available_for_sessions, has_guarantor, motivation, consent, ip_hash, user_agent)
-       values
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-         $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
-       returning id, reference, created_at`,
-      [
-        reference,
-        data.firstName,
-        data.lastName,
-        data.email,
-        data.phone,
-        data.whatsappSameAsPhone ? data.phone : data.whatsappNumber,
-        data.whatsappSameAsPhone,
-        data.dateOfBirth,
-        data.sex,
-        applicationBoolean(data.hasDisability),
-        data.address,
-        data.city,
-        data.state,
-        data.country,
-        data.occupation,
-        data.qualification,
-        data.workExperience,
-        applicationBoolean(data.computerKnowledge),
-        data.trackKey,
-        track.label,
-        applicationBoolean(data.hasLaptop),
-        applicationBoolean(data.hasSmartphone),
-        applicationBoolean(data.availableForSessions),
-        applicationBoolean(data.hasGuarantor),
-        data.motivation,
-        data.consent,
-        ipHash,
-        request.headers.get('user-agent') || '',
-      ],
-    );
+    const temporaryPassword = createTemporaryStudentPassword(data.firstName);
+    const temporaryPasswordHash = await hashPassword(temporaryPassword);
+    const client = await pool.connect();
+    let inserted;
+    let studentCredentials;
+    try {
+      await client.query('begin');
+      const userResult = await client.query(
+        'select id from "user" where lower(email) = $1 limit 1 for update',
+        [data.email],
+      );
+      let userId = userResult.rows[0]?.id;
+
+      const adminMembership = userId
+        ? await client.query(
+            'select 1 from admin_users where user_id = $1 or lower(email) = $2 limit 1',
+            [userId, data.email],
+          )
+        : { rows: [] };
+      if (ADMIN_EMAILS.has(data.email) || adminMembership.rows[0]) {
+        await client.query('rollback');
+        return json({ error: 'This email is reserved for an existing administrator account.' }, { status: 409 });
+      }
+
+      if (!userId) {
+        userId = randomUUID();
+        await client.query(
+          `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+           values ($1, $2, $3, false, now(), now())`,
+          [userId, `${data.firstName} ${data.lastName}`, data.email],
+        );
+        await client.query(
+          `insert into "account"
+             (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+           values ($1, $2, 'credential', $2, $3, now(), now())`,
+          [randomUUID(), userId, temporaryPasswordHash],
+        );
+        studentCredentials = { temporaryPassword };
+      } else {
+        await client.query(
+          `update "user" set name = $2, "updatedAt" = now() where id = $1`,
+          [userId, `${data.firstName} ${data.lastName}`],
+        );
+        const accountResult = await client.query(
+          `select id from "account"
+           where "userId" = $1 and "providerId" = 'credential'
+           order by "createdAt" asc limit 1 for update`,
+          [userId],
+        );
+        if (accountResult.rows[0]) {
+          await client.query(
+            `update "account" set "accountId" = $2, password = $3, "updatedAt" = now()
+             where id = $1`,
+            [accountResult.rows[0].id, userId, temporaryPasswordHash],
+          );
+        } else {
+          await client.query(
+            `insert into "account"
+               (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+             values ($1, $2, 'credential', $2, $3, now(), now())`,
+            [randomUUID(), userId, temporaryPasswordHash],
+          );
+        }
+        await client.query('delete from "session" where "userId" = $1', [userId]);
+        studentCredentials = { temporaryPassword };
+      }
+
+      await client.query(
+        `insert into raynovation_students (user_id, email, must_change_password)
+         values ($1, $2, true)
+         on conflict (user_id) do update
+         set email = excluded.email, must_change_password = true, updated_at = now()`,
+        [userId, data.email],
+      );
+
+      inserted = await client.query(
+        `insert into raynovation_applications
+          (reference, first_name, last_name, email, phone, whatsapp_phone,
+           whatsapp_same_as_phone, date_of_birth, sex, has_disability, address,
+           city, state, country, occupation, qualification, work_experience,
+           computer_knowledge, track_key, track_label, has_laptop, has_smartphone,
+           available_for_sessions, has_guarantor, motivation, consent, ip_hash, user_agent)
+         values
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+           $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
+         returning id, reference, created_at`,
+        [
+          reference,
+          data.firstName,
+          data.lastName,
+          data.email,
+          data.phone,
+          data.whatsappSameAsPhone ? data.phone : data.whatsappNumber,
+          data.whatsappSameAsPhone,
+          data.dateOfBirth,
+          data.sex,
+          applicationBoolean(data.hasDisability),
+          data.address,
+          data.city,
+          data.state,
+          data.country,
+          data.occupation,
+          data.qualification,
+          data.workExperience,
+          applicationBoolean(data.computerKnowledge),
+          data.trackKey,
+          track.label,
+          applicationBoolean(data.hasLaptop),
+          applicationBoolean(data.hasSmartphone),
+          applicationBoolean(data.availableForSessions),
+          applicationBoolean(data.hasGuarantor),
+          data.motivation,
+          data.consent,
+          ipHash,
+          request.headers.get('user-agent') || '',
+        ],
+      );
+      await client.query('commit');
+    } catch (error) {
+      await client.query('rollback').catch(() => {});
+      throw error;
+    } finally {
+      client.release();
+    }
 
     const application = {
       ...data,
@@ -137,7 +230,7 @@ export async function POST(request) {
       trackLabel: track.label,
     };
     const [confirmation, notification] = await Promise.allSettled([
-      sendRaynovationApplicationConfirmation({ application }),
+      sendRaynovationApplicationConfirmation({ application, credentials: studentCredentials }),
       sendRaynovationApplicationNotification({ application }),
     ]);
 

@@ -21,7 +21,9 @@ marketing site, contact enquiries, and a restricted admin area.
 - `/academy/enrol/balance` — second-instalment checkout
 - `/admin` — protected enquiries dashboard
 - `/admin/enrolments`, `/admin/courses`, `/admin/events` — academy admin views
-- `/admin/login` — magic-link sign in
+- `/admin/login` — administrator email and password sign in
+- `/raynovation/student` — Raynovation applicant dashboard
+- `/raynovation/student/login` — student sign in and password recovery
 - `/api/contact` — contact form endpoint
 - `/api/academy/enrolments/initialize|verify|complete|status` — enrolment payments
 - `/api/academy/coupon` — coupon validation
@@ -41,6 +43,11 @@ marketing site, contact enquiries, and a restricted admin area.
    `ADMIN_EMAILS`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`,
    `CONTACT_NOTIFICATION_EMAIL`, `CONTACT_IP_SALT`, `NEXT_PUBLIC_SITE_URL`,
    `CONTACT_ENCRYPTION_KEY`, `PAYSTACK_SECRET_KEY`.
+
+   Raynovation application, decision, and student password emails use Brevo and
+   require `BREVO_API_KEY` and a verified `BREVO_FROM_EMAIL` sender. Other site
+   email (including contact enquiries, regular course registration, and SEO
+   analysis) continues to use Resend. `BREVO_FROM_NAME` is optional.
 
    Academy payments also read optional `PAYSTACK_CALLBACK_URL` and
    `ACADEMY_INSTALMENT_DAYS` (default 30). See `docs/RAY_ACADEMY.md`.
@@ -69,6 +76,7 @@ marketing site, contact enquiries, and a restricted admin area.
    psql "$DATABASE_URL" -f db/academy.admin-enhancements.sql
    psql "$DATABASE_URL" -f db/academy.image-directories.sql
    psql "$DATABASE_URL" -f db/raynovation-applications.sql
+   psql "$DATABASE_URL" -f db/raynovation.student-portal.sql
    ```
 
 4. Start the development server:
@@ -115,6 +123,14 @@ marketing site, contact enquiries, and a restricted admin area.
 
 `RESEND_FROM_EMAIL` must use a domain verified in Resend. In development,
 emails are logged to the console when `RESEND_API_KEY` is not set.
+
+Raynovation uses a separately verified Brevo sender configured through
+`BREVO_API_KEY`, `BREVO_FROM_EMAIL`, and optionally `BREVO_FROM_NAME`. Applicants
+receive a one-time temporary password by email and must replace it after their
+first sign in. Only the Better Auth password hash is stored. Student reset links
+are random, single-use, and expire after one hour. Run
+`db/raynovation.student-portal.sql` after the Raynovation application and auth
+migrations before enabling the student portal.
 
 ## Ray Academy
 

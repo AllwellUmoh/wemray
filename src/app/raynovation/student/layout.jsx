@@ -1,0 +1,10 @@
+import './student-portal.css';
+
+export const metadata = {
+  title: 'Raynovation Student Portal | Wemray Technology',
+  robots: { index: false, follow: false },
+};
+
+export default function RaynovationStudentLayout({ children }) {
+  return <main className="ryst-page">{children}</main>;
+}

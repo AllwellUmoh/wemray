@@ -53,6 +53,43 @@ async function sendEmail({ to, subject, html, text, replyTo }) {
   return data;
 }
 
+async function sendRaynovationEmail({ to, subject, html, text, replyTo }) {
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = process.env.BREVO_FROM_EMAIL?.trim();
+  const senderName = process.env.BREVO_FROM_NAME?.trim() || 'Wemray Technology';
+
+  if (!apiKey || !senderEmail) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('BREVO_API_KEY and BREVO_FROM_EMAIL must be configured for Raynovation email');
+    }
+    console.info(`[email:dev:brevo] ${subject} -> ${to}`);
+    return { skipped: true };
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { email: senderEmail, name: senderName },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+      ...(replyTo ? { replyTo: { email: replyTo } } : {}),
+    }),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.message || `Brevo rejected the email (${response.status})`);
+  }
+  return result;
+}
+
 export async function sendContactConfirmation({ enquiry }) {
   const name = escapeHtml(enquiry.name);
   const reference = escapeHtml(enquiry.reference);
@@ -407,11 +444,21 @@ export async function sendInstalmentDue({ enrolment, course, amountKobo, dueDate
 }
 
 /** Receipt for a Raynovation 1.0 application. */
-export async function sendRaynovationApplicationConfirmation({ application }) {
+export async function sendRaynovationApplicationConfirmation({ application, credentials = null }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
+  const dashboardUrl = `${siteUrl()}/raynovation/student`;
+  const loginUrl = `${siteUrl()}/raynovation/student/login`;
+  const temporaryPassword = credentials?.temporaryPassword
+    ? escapeHtml(credentials.temporaryPassword)
+    : '';
+  const passwordText = credentials?.temporaryPassword
+    ? `Temporary password: ${credentials.temporaryPassword}`
+    : credentials?.existingAccount
+      ? 'Use the password for your existing Wemray account to sign in.'
+      : 'If you already have a Raynovation student account, use your existing password.';
 
-  return sendEmail({
+  return sendRaynovationEmail({
     to: application.email,
     subject: `We received your Raynovation 1.0 application — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
@@ -423,6 +470,13 @@ export async function sendRaynovationApplicationConfirmation({ application }) {
       'We are grateful you chose to take this step with Wemray Technology and Nexab Solutions Ltd.',
       `Your application reference is ${application.reference}.`,
       `Your selected training track is ${application.trackLabel}.`,
+      '',
+      'Your Raynovation student dashboard is ready.',
+      `Sign-in email: ${application.email}`,
+      passwordText,
+      `Student dashboard: ${dashboardUrl}`,
+      `Student sign in: ${loginUrl}`,
+      'If this email with your login details does not arrive, open the student sign-in page and use Forgot password.',
       '',
       'This email confirms that we received your application; it is not an offer of a scholarship place.',
       'Our team will review applications with care and contact you at this email address when there is an update.',
@@ -445,6 +499,15 @@ export async function sendRaynovationApplicationConfirmation({ application }) {
           ['Application reference', application.reference],
           ['Training track', trackLabel],
         ])}
+        <div style="margin:0 0 22px;padding:18px;border:1px solid #e3def7;border-radius:12px;background:#faf9fe">
+          <p style="margin:0 0 10px;color:#000066;font-weight:700">Your student dashboard is ready</p>
+          <p style="margin:0 0 8px;line-height:1.6;color:#656590">Sign-in email: <strong>${escapeHtml(application.email)}</strong></p>
+          ${temporaryPassword
+            ? `<p style="margin:0 0 12px;line-height:1.6;color:#656590">Temporary password: <strong style="color:#000066">${temporaryPassword}</strong></p><p style="margin:0 0 14px;line-height:1.55;color:#656590">You’ll be asked to choose a new password when you first sign in.</p>`
+            : `<p style="margin:0 0 14px;line-height:1.55;color:#656590">${escapeHtml(passwordText)}</p>`}
+          <p style="margin:0"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:11px 18px;border-radius:9px;font-weight:700">Check scholarship status</a></p>
+        </div>
+        <p style="margin:0 0 14px;line-height:1.6;color:#656590">If this email with your login details does not arrive, open the <a href="${escapeHtml(loginUrl)}" style="color:#5125d2;font-weight:700">student sign-in page</a> and choose Forgot password.</p>
         <p style="margin:0 0 14px;line-height:1.6;color:#656590">
           This email confirms that we received your application; it is not an offer of a scholarship place. Our team
           will review applications with care and contact you at this email address when there is an update.
@@ -463,7 +526,7 @@ export async function sendRaynovationApplicationNotification({ application }) {
   const adminLink = `${siteUrl()}/admin/raynovation-applications/${application.id}`;
   const applicant = `${application.firstName} ${application.lastName}`;
 
-  return sendEmail({
+  return sendRaynovationEmail({
     to: ADMIN_EMAIL,
     subject: `A new Raynovation story is ready for review — ${application.reference}`,
     text: [
@@ -493,8 +556,9 @@ export async function sendRaynovationApplicationNotification({ application }) {
 export async function sendRaynovationAcceptance({ application }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
+  const dashboardUrl = `${siteUrl()}/raynovation/student`;
 
-  return sendEmail({
+  return sendRaynovationEmail({
     to: application.email,
     subject: `Your Raynovation scholarship decision — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
@@ -505,6 +569,7 @@ export async function sendRaynovationAcceptance({ application }) {
       'Your curiosity, commitment, and willingness to grow have brought you to this moment. We are honoured to welcome you into the program.',
       `Application reference: ${application.reference}`,
       `Training track: ${application.trackLabel}`,
+      `Check your scholarship status and selected track: ${dashboardUrl}`,
       '',
       'Your scholarship place is for your selected training track. The Raynovation team will be in touch with your next steps and program information.',
       'Take a moment to celebrate what you have achieved. We look forward to learning and building with you.',
@@ -526,6 +591,7 @@ export async function sendRaynovationAcceptance({ application }) {
           ['Application reference', application.reference],
           ['Training track', trackLabel],
         ])}
+        <p style="margin:0 0 16px"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Open your student dashboard</a></p>
         <p style="margin:0 0 14px;line-height:1.6;color:#656590">
           Your scholarship place is for your selected training track. The Raynovation team will be in touch with
           your next steps and program information.
@@ -543,8 +609,9 @@ export async function sendRaynovationAcceptance({ application }) {
 export async function sendRaynovationDecline({ application }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
+  const dashboardUrl = `${siteUrl()}/raynovation/student`;
 
-  return sendEmail({
+  return sendRaynovationEmail({
     to: application.email,
     subject: `An update on your Raynovation application — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
@@ -556,6 +623,7 @@ export async function sendRaynovationDecline({ application }) {
       'We understand this may be disappointing. This decision does not define your ability, your ideas, or the contribution you can make.',
       `Application reference: ${application.reference}`,
       `Training track: ${application.trackLabel}`,
+      `You can see your application status in your student dashboard: ${dashboardUrl}`,
       '',
       'We are grateful you considered building with us and wish you courage and momentum in your next steps.',
       '',
@@ -579,6 +647,7 @@ export async function sendRaynovationDecline({ application }) {
           ['Application reference', application.reference],
           ['Training track', trackLabel],
         ])}
+        <p style="margin:0 0 16px"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">View your application status</a></p>
         <p style="margin:0 0 14px;line-height:1.6;color:#656590">
           This decision does not define your ability, your ideas, or the contribution you can make. We wish you
           courage and momentum in your next steps.
@@ -586,6 +655,39 @@ export async function sendRaynovationDecline({ application }) {
         <p style="margin:0;line-height:1.6;color:#656590">
           With respect,<br /><strong style="color:#000066">The Raynovation Team</strong>
         </p>
+      `,
+    ),
+  });
+}
+
+export async function sendRaynovationStudentPasswordReset({ email, firstName, resetUrl }) {
+  const greeting = escapeHtml(firstName || 'there');
+  const safeUrl = escapeHtml(resetUrl);
+
+  return sendRaynovationEmail({
+    to: email,
+    subject: 'Reset your Raynovation student dashboard password',
+    replyTo: ADMIN_EMAIL,
+    text: [
+      `Hello ${firstName || 'there'},`,
+      '',
+      'We received a request to reset the password for your Raynovation student dashboard.',
+      'Use this secure link to choose a new password. It expires in one hour and can only be used once:',
+      resetUrl,
+      '',
+      'If you did not request this change, you can ignore this email. Your current password will continue to work.',
+      '',
+      'With care,',
+      'The Raynovation Team',
+    ].join('\n'),
+    html: emailShell(
+      'Raynovation student dashboard',
+      'Choose a new password.',
+      `
+        <p style="margin:0 0 16px;line-height:1.6;color:#656590">Hello ${greeting}, we received a request to reset the password for your Raynovation student dashboard.</p>
+        <p style="margin:0 0 20px"><a href="${safeUrl}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Reset my password</a></p>
+        <p style="margin:0 0 14px;line-height:1.6;color:#656590">This secure link expires in <strong>one hour</strong> and can only be used once.</p>
+        <p style="margin:0;line-height:1.6;color:#656590">If you did not request this change, you can ignore this email. Your current password will continue to work.<br /><strong style="color:#000066">With care,<br />The Raynovation Team</strong></p>
       `,
     ),
   });

@@ -1,0 +1,27 @@
+import Link from 'next/link';
+import StudentLogoutButton from './StudentLogoutButton';
+
+const disabledItems = ['Learning materials', 'Session schedule', 'Certificates'];
+
+export default function StudentDashboardShell({ student, children }) {
+  const firstName = student.name?.trim().split(/\s+/)[0] || 'Student';
+  return (
+    <div className="ryst-dashboard">
+      <aside className="ryst-sidebar">
+        <Link className="ryst-brand ryst-sidebar-brand" href="/raynovation"><span>R</span> RAYNOVATION <small>STUDENT PORTAL</small></Link>
+        <p className="ryst-nav-caption">STUDENT SPACE</p>
+        <nav className="ryst-nav" aria-label="Student dashboard">
+          <Link className="ryst-nav-item ryst-nav-active" href="/raynovation/student" aria-current="page"><i>01</i> Overview</Link>
+          <span className="ryst-nav-caption ryst-nav-section-title">YOUR PROGRAM</span>
+          {disabledItems.map((item) => <span key={item} className="ryst-nav-item ryst-nav-disabled" aria-disabled="true"><i>—</i>{item}<small>Coming soon</small></span>)}
+        </nav>
+        <div className="ryst-sidebar-bottom"><span className="ryst-avatar" aria-hidden="true">{firstName.charAt(0).toUpperCase()}</span><span className="ryst-sidebar-user"><strong>{firstName}</strong><small>Raynovation applicant</small></span><StudentLogoutButton /></div>
+      </aside>
+      <section className="ryst-main">
+        <header className="ryst-topbar"><div><span className="ryst-eyebrow">RAYNOVATION 1.0</span><strong>Student dashboard</strong></div><span className="ryst-topbar-name">{student.name}</span></header>
+        {children}
+        <footer className="ryst-footer">Wemray Technology <span>·</span> In partnership with Nexab Solutions Ltd</footer>
+      </section>
+    </div>
+  );
+}
