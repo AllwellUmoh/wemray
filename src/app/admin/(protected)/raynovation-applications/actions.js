@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { query } from '@/lib/db';
-import { requireAdmin } from '@/lib/admin-auth';
+import { requireAdmin, requireSuperAdmin } from '@/lib/admin-auth';
 import {
   sendRaynovationAcceptance,
   sendRaynovationApplicationConfirmation,
@@ -24,7 +24,7 @@ export async function resendRaynovationApplicationEmail(formData) {
   try {
     const result = await query(
       `select id, reference, first_name, last_name, email, track_label
-       from raynovation_applications where id = $1`,
+       from raynovation_applications where id = $1 and status <> 'deleted'`,
       [id],
     );
     const row = result.rows[0];
@@ -46,7 +46,9 @@ export async function resendRaynovationApplicationEmail(formData) {
     }
 
     await query(
-      'update raynovation_applications set confirmation_sent_at = now() where id = $1',
+      `update raynovation_applications
+       set confirmation_sent_at = now()
+       where id = $1 and status <> 'deleted'`,
       [id],
     );
   } catch (error) {
@@ -346,4 +348,62 @@ export async function revokeRaynovationScholarship(formData) {
   revalidatePath(`/admin/raynovation-applications/${id}`);
   revalidatePath('/raynovation/student');
   redirect(applicationDetailPath(id, `revocation-${emailStatus}`));
+}
+
+export async function hideRaynovationApplication(formData) {
+  await requireAdmin();
+
+  const id = String(formData.get('id') || '');
+  if (!/^\d+$/.test(id)) redirect('/admin/raynovation-applications?notice=invalid');
+
+  try {
+    const result = await query(
+      `update raynovation_applications
+       set status = 'deleted'
+       where id = $1 and status <> 'deleted'
+       returning id`,
+      [id],
+    );
+    if (!result.rows[0]) {
+      const existing = await query('select id from raynovation_applications where id = $1', [id]);
+      redirect(`/admin/raynovation-applications?notice=${existing.rows[0] ? 'already-hidden' : 'missing'}`);
+    }
+  } catch (error) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) throw error;
+    console.error('Unable to hide Raynovation application', error);
+    redirect('/admin/raynovation-applications?notice=delete-failed');
+  }
+
+  revalidatePath('/admin/raynovation-applications');
+  revalidatePath(`/admin/raynovation-applications/${id}`);
+  revalidatePath('/raynovation/student');
+  redirect('/admin/raynovation-applications?notice=application-hidden');
+}
+
+export async function permanentlyDeleteRaynovationApplication(formData) {
+  await requireSuperAdmin();
+
+  const id = String(formData.get('id') || '');
+  if (!/^\d+$/.test(id)) redirect('/admin/raynovation-applications?status=deleted&notice=invalid');
+
+  try {
+    const result = await query(
+      `delete from raynovation_applications
+       where id = $1 and status = 'deleted'
+       returning id`,
+      [id],
+    );
+    if (!result.rows[0]) {
+      redirect(`/admin/raynovation-applications?status=deleted&notice=purge-missing`);
+    }
+  } catch (error) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) throw error;
+    console.error('Unable to permanently delete Raynovation application', error);
+    redirect('/admin/raynovation-applications?status=deleted&notice=purge-failed');
+  }
+
+  revalidatePath('/admin/raynovation-applications');
+  revalidatePath(`/admin/raynovation-applications/${id}`);
+  revalidatePath('/raynovation/student');
+  redirect('/admin/raynovation-applications?status=deleted&notice=permanently-deleted');
 }

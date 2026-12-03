@@ -26,7 +26,7 @@ export async function getRaynovationStudentContext() {
        join lateral (
          select id, reference, track_key, track_label, status, created_at
          from raynovation_applications
-         where lower(email) = rs.email
+         where lower(email) = rs.email and status <> 'deleted'
          order by created_at desc, id desc
          limit 1
        ) a on true

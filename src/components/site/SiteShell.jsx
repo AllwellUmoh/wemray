@@ -7,13 +7,13 @@ import MobileMenuMarkup from '../layout/MobileMenuMarkup';
 import ScrollToTop from '../layout/ScrollToTop';
 import useSiteEffects from '../../lib/useSiteEffects';
 
-export default function SiteShell({ children, academyCourses = [], academyTracks = [] }) {
+export default function SiteShell({ children, account = null, academyCourses = [], academyTracks = [] }) {
   useSiteEffects();
 
   return (
     <>
-      <HeaderMarkup />
-      <MobileMenuMarkup />
+      <HeaderMarkup account={account} />
+      <MobileMenuMarkup account={account} />
       <ScrollToTop />
       {children}
       <FooterMarkup />

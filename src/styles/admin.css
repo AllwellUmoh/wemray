@@ -383,6 +383,10 @@
 .ra-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; padding: 18px; }
 .ra-filter-actions { display: flex; align-items: end; gap: 8px; }
 .ra-equipment-summary { display: grid; gap: 3px; color: var(--mute); font-size: .72rem; white-space: nowrap; }
+.ra-application-actions { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.ra-delete-button { white-space: nowrap; }
+.ra-deleted-applications-link { margin: -4px 0 16px; font-size: .86rem; }
+.ra-deleted-applications-link a { color: var(--purple); font-weight: 700; }
 .admin-button-danger { color: #9b2c2c; background: #fff6f5; border-color: #f1cdca; }
 .admin-button-danger:hover:not(:disabled) { color: #fff; background: #a73630; border-color: #a73630; }
 .admin-muted { color: var(--mute); font-size: .74rem; }
@@ -415,6 +419,7 @@
 .status-accepted, .status-selected { background: #e7f8ee; color: #137547; }
 .status-not_selected { background: #fff2dd; color: #915300; }
 .status-revoked { background: #fde7ee; color: #a61e4d; }
+.status-deleted { background: #eeeef3; color: #656590; }
 
 .admin-empty {
   padding: 46px 20px;

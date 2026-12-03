@@ -7,6 +7,7 @@ const STATUS_FILTERS = new Set([
   'selected',
   'not_selected',
   'revoked',
+  'deleted',
 ]);
 
 const SORTS = {
@@ -37,7 +38,7 @@ export async function listRaynovationApplications(filters = {}) {
             has_guarantor, computer_knowledge, confirmation_sent_at,
             accepted_email_sent_at, declined_email_sent_at, revocation_email_sent_at, created_at
      from raynovation_applications
-     where ($1::text is null or status = $1)
+     where (($1::text is null and status <> 'deleted') or status = $1)
        and ($2::text is null or track_key = $2)
        and ($3::boolean is null or has_laptop = $3)
        and ($4::boolean is null or has_smartphone = $4)

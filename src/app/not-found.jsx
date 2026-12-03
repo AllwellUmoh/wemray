@@ -1,5 +1,6 @@
 import SiteShell from '../components/site/SiteShell';
 import NotFoundContent from '../components/site/NotFoundContent';
+import { getSiteNavigationAccount } from '../lib/site-navigation';
 
 export const metadata = {
   title: 'Page Not Found | Wemray Technology',
@@ -8,9 +9,11 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function NotFound() {
+export default async function NotFound() {
+  const account = await getSiteNavigationAccount();
+
   return (
-    <SiteShell>
+    <SiteShell account={account}>
       <NotFoundContent />
     </SiteShell>
   );

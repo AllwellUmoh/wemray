@@ -1,6 +1,12 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { listRaynovationApplications } from '@/lib/raynovation/applications';
 import { RAYNOVATION_TRACKS } from '@/data/raynovation-tracks';
+import { isSuperAdmin, requireAdmin } from '@/lib/admin-auth';
+import {
+  HideApplicationForm,
+  PermanentlyDeleteApplicationForm,
+} from './ApplicationLifecycleForm';
 
 export const metadata = {
   title: 'Raynovation Applications | Wemray Admin',
@@ -37,6 +43,8 @@ function yesNo(value) {
 }
 
 export default async function RaynovationApplicationsPage({ searchParams }) {
+  const session = await requireAdmin();
+  const canPermanentlyDelete = isSuperAdmin(session);
   const params = await searchParams;
   const filters = {
     status: formValue(params, 'status'),
@@ -49,7 +57,22 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
     computer: formValue(params, 'computer'),
     sort: formValue(params, 'sort', 'newest'),
   };
+  if (filters.status === 'deleted' && !canPermanentlyDelete) {
+    redirect('/admin/raynovation-applications');
+  }
   const applications = await listRaynovationApplications(filters);
+  const notice = formValue(params, 'notice');
+
+  const noticeText = {
+    'application-hidden': ['success', 'Application hidden. It remains in the database.'],
+    'already-hidden': ['info', 'This application is already hidden.'],
+    'permanently-deleted': ['success', 'The hidden application was permanently deleted.'],
+    'purge-missing': ['info', 'This hidden application no longer exists.'],
+    'delete-failed': ['error', 'The application could not be hidden. Please try again.'],
+    'purge-failed': ['error', 'The application could not be permanently deleted. Please try again.'],
+    missing: ['error', 'The application could not be found.'],
+    invalid: ['error', 'The application ID is invalid.'],
+  }[notice];
 
   return (
     <>
@@ -60,6 +83,16 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
         </div>
         <span className="admin-user">{applications.length} shown</span>
       </div>
+
+      {noticeText ? <p className={`ra-notice ra-notice-${noticeText[0]}`} role="status">{noticeText[1]}</p> : null}
+
+      {canPermanentlyDelete ? (
+        <p className="ra-deleted-applications-link">
+          {filters.status === 'deleted'
+            ? <Link href="/admin/raynovation-applications">← Back to active applications</Link>
+            : <Link href="/admin/raynovation-applications?status=deleted">View hidden applications</Link>}
+        </p>
+      ) : null}
 
       <section className="admin-card ra-filter-card">
         <div className="admin-card-head">
@@ -75,6 +108,7 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
               <option value="selected">Selected</option>
               <option value="not_selected">Not selected</option>
               <option value="revoked">Scholarship revoked</option>
+              {canPermanentlyDelete ? <option value="deleted">Hidden</option> : null}
             </select>
           </label>
           <label className="admin-field">Training track
@@ -111,7 +145,12 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
       </section>
 
       <section className="admin-card">
-        <div className="admin-card-head"><h2>Applicants</h2></div>
+        <div className="admin-card-head">
+          <div>
+            <h2>{filters.status === 'deleted' ? 'Hidden applications' : 'Applicants'}</h2>
+            {filters.status === 'deleted' ? <p>These applications remain stored until a super admin permanently deletes them.</p> : null}
+          </div>
+        </div>
         {applications.length ? (
           <div className="admin-table-wrap">
             <table className="admin-table ra-applicants-table">
@@ -125,7 +164,7 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
                   <th>Application email</th>
                   <th>Decision email</th>
                   <th>Submitted</th>
-                  <th><span className="sr-only">Review</span></th>
+                  <th><span className="sr-only">Application actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -154,7 +193,16 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
                             : 'Pending review'}
                     </td>
                     <td>{formatDate(application.created_at)}</td>
-                    <td><Link className="admin-ref" href={`/admin/raynovation-applications/${application.id}`}>Review</Link></td>
+                    <td className="ra-application-actions">
+                      <Link className="admin-ref" href={`/admin/raynovation-applications/${application.id}`}>
+                        {filters.status === 'deleted' ? 'View' : 'Review'}
+                      </Link>
+                      {filters.status === 'deleted' ? (
+                        canPermanentlyDelete ? <PermanentlyDeleteApplicationForm id={application.id} compact /> : null
+                      ) : (
+                        <HideApplicationForm id={application.id} compact />
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

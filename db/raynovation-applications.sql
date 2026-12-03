@@ -32,7 +32,7 @@ create table if not exists raynovation_applications (
   has_guarantor boolean not null,
   motivation text not null,
   consent boolean not null check (consent),
-  status text not null default 'submitted' check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked')),
+  status text not null default 'submitted' check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked', 'deleted')),
   ip_hash text not null,
   user_agent text not null default '',
   confirmation_sent_at timestamptz,
@@ -58,7 +58,7 @@ alter table raynovation_applications
 
 alter table raynovation_applications
   add constraint raynovation_applications_status_check
-  check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked'));
+  check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked', 'deleted'));
 
 create index if not exists raynovation_applications_created_idx
   on raynovation_applications (created_at desc, id desc);

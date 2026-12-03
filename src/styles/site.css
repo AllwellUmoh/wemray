@@ -54,6 +54,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav ul a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--purple);transform:scaleX(0);transform-origin:left;transition:transform .3s}
 .nav ul a:hover::after,.nav ul a.cur::after{transform:scaleX(1)}
 .nav .btn{padding:1em 1.5em;font-size:.88rem}
+.nav .account-nav-btn,.mmenu .account-nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
+.nav .account-nav-btn svg,.mmenu .account-nav-btn svg{width:1.05em;height:1.05em;flex:none;transform:none}
 .burger{display:none;background:none;border:0;width:40px;height:40px;position:relative}
 .burger i{position:absolute;left:10px;right:10px;height:2px;background:var(--navy);transition:transform .3s,top .3s,opacity .3s}
 .burger i:nth-child(1){top:14px}.burger i:nth-child(2){top:19px}.burger i:nth-child(3){top:24px}

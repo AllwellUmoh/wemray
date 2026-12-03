@@ -13,7 +13,7 @@ alter table raynovation_applications
 
 alter table raynovation_applications
   add constraint raynovation_applications_status_check
-  check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked'));
+  check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked', 'deleted'));
 
 update admin_invitations
 set revoked_at = now()

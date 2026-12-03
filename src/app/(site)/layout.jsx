@@ -1,9 +1,10 @@
 import SiteShell from '../../components/site/SiteShell';
 import { listCoursesForAssistant, listTracks } from '../../lib/academy/courses';
-
-export const revalidate = 300;
+import { getSiteNavigationAccount } from '../../lib/site-navigation';
 
 export default async function SiteLayout({ children }) {
+  const account = await getSiteNavigationAccount();
+
   // The assistant needs a compact copy of the catalogue. If the academy
   // tables are not present yet, the shell still renders with an empty set.
   let academyCourses = [];
@@ -19,7 +20,7 @@ export default async function SiteLayout({ children }) {
   }
 
   return (
-    <SiteShell academyCourses={academyCourses} academyTracks={academyTracks}>
+    <SiteShell account={account} academyCourses={academyCourses} academyTracks={academyTracks}>
       {children}
     </SiteShell>
   );

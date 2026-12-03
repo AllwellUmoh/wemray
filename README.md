@@ -78,6 +78,7 @@ marketing site, contact enquiries, and a restricted admin area.
    psql "$DATABASE_URL" -f db/raynovation-applications.sql
    psql "$DATABASE_URL" -f db/raynovation.student-portal.sql
    psql "$DATABASE_URL" -f db/raynovation-admin-controls.sql
+   psql "$DATABASE_URL" -f db/raynovation-application-deletion.sql
    ```
 
 4. Start the development server:

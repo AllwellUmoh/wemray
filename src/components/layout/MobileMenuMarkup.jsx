@@ -1,5 +1,5 @@
 import AppLink from '../ui/AppLink';
-import Button from '../ui/Button';
+import NavigationAction from './NavigationAction';
 import { services } from '../../data/services';
 
 const links = [
@@ -12,7 +12,7 @@ const tail = [
   { label: 'Events', to: '/events' },
 ];
 
-export default function MobileMenuMarkup() {
+export default function MobileMenuMarkup({ account = null }) {
   return (
     <nav className="mmenu" id="mmenu" aria-label="Mobile">
       {links.map((link) => (
@@ -53,9 +53,7 @@ export default function MobileMenuMarkup() {
           <AppLink to="/raynovation">Raynovation</AppLink>
         </div>
       </details>
-      <Button to="/contact" variant="pur">
-        Start a Conversation
-      </Button>
+      <NavigationAction account={account} />
     </nav>
   );
 }

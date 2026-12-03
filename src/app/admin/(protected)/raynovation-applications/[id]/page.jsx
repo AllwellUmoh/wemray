@@ -1,12 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getRaynovationApplication } from '@/lib/raynovation/applications';
+import { isSuperAdmin, requireAdmin } from '@/lib/admin-auth';
 import {
   acceptRaynovationApplicant,
   declineRaynovationApplicant,
   resendRaynovationApplicationEmail,
 } from '../actions';
 import ScholarshipRevocationForm from './ScholarshipRevocationForm';
+import {
+  HideApplicationForm,
+  PermanentlyDeleteApplicationForm,
+} from '../ApplicationLifecycleForm';
 
 export const metadata = {
   title: 'Raynovation Application | Wemray Admin',
@@ -77,11 +82,14 @@ const NOTICES = {
 };
 
 export default async function RaynovationApplicationDetailPage({ params, searchParams }) {
+  const session = await requireAdmin();
+  const canPermanentlyDelete = isSuperAdmin(session);
   const { id } = await params;
   const queryParams = await searchParams;
   if (!/^\d+$/.test(id)) notFound();
   const application = await getRaynovationApplication(id);
   if (!application) notFound();
+  if (application.status === 'deleted' && !canPermanentlyDelete) notFound();
   const notice = typeof queryParams?.notice === 'string' ? NOTICES[queryParams.notice] : null;
 
   return (
@@ -96,37 +104,50 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
         </div>
         <div className="ra-review-actions">
           <span className={`status status-${application.status}`}>{application.status.replaceAll('_', ' ')}</span>
-          <form action={resendRaynovationApplicationEmail}>
-            <input type="hidden" name="id" value={application.id} />
-            <button className="btn line" type="submit">Resend application receipt</button>
-          </form>
-          {['submitted', 'reviewing'].includes(application.status) || (['accepted', 'selected'].includes(application.status) && !application.accepted_email_sent_at) ? (
-            <form action={acceptRaynovationApplicant}>
-              <input type="hidden" name="id" value={application.id} />
-              <button className="btn pur" type="submit">
-                {['accepted', 'selected'].includes(application.status) ? 'Retry acceptance email' : 'Accept applicant and email'}
-              </button>
-            </form>
+          {application.status === 'deleted' ? (
+            canPermanentlyDelete ? <PermanentlyDeleteApplicationForm id={application.id} /> : null
           ) : (
-            <span className="ra-email-sent">{application.status === 'revoked' ? 'Scholarship revoked' : application.status === 'not_selected' ? 'Not selected' : 'Acceptance email sent'}</span>
+            <>
+              <form action={resendRaynovationApplicationEmail}>
+                <input type="hidden" name="id" value={application.id} />
+                <button className="btn line" type="submit">Resend application receipt</button>
+              </form>
+              {['submitted', 'reviewing'].includes(application.status) || (['accepted', 'selected'].includes(application.status) && !application.accepted_email_sent_at) ? (
+                <form action={acceptRaynovationApplicant}>
+                  <input type="hidden" name="id" value={application.id} />
+                  <button className="btn pur" type="submit">
+                    {['accepted', 'selected'].includes(application.status) ? 'Retry acceptance email' : 'Accept applicant and email'}
+                  </button>
+                </form>
+              ) : (
+                <span className="ra-email-sent">{application.status === 'revoked' ? 'Scholarship revoked' : application.status === 'not_selected' ? 'Not selected' : 'Acceptance email sent'}</span>
+              )}
+              {['submitted', 'reviewing', 'not_selected'].includes(application.status) && !application.declined_email_sent_at ? (
+                <form action={declineRaynovationApplicant}>
+                  <input type="hidden" name="id" value={application.id} />
+                  <button className="btn line ra-btn-decline" type="submit">
+                    {application.status === 'not_selected' ? 'Retry decline email' : 'Decline and email applicant'}
+                  </button>
+                </form>
+              ) : application.declined_email_sent_at ? (
+                <span className="ra-email-sent">Decline email sent</span>
+              ) : null}
+              {['accepted', 'selected', 'revoked'].includes(application.status) && !application.revocation_email_sent_at ? (
+                <ScholarshipRevocationForm id={application.id} retry={application.status === 'revoked'} />
+              ) : application.revocation_email_sent_at ? (
+                <span className="ra-email-sent">Scholarship revocation email sent</span>
+              ) : null}
+              <HideApplicationForm id={application.id} />
+            </>
           )}
-          {['submitted', 'reviewing', 'not_selected'].includes(application.status) && !application.declined_email_sent_at ? (
-            <form action={declineRaynovationApplicant}>
-              <input type="hidden" name="id" value={application.id} />
-              <button className="btn line ra-btn-decline" type="submit">
-                {application.status === 'not_selected' ? 'Retry decline email' : 'Decline and email applicant'}
-              </button>
-            </form>
-          ) : application.declined_email_sent_at ? (
-            <span className="ra-email-sent">Decline email sent</span>
-          ) : null}
-          {['accepted', 'selected', 'revoked'].includes(application.status) && !application.revocation_email_sent_at ? (
-            <ScholarshipRevocationForm id={application.id} retry={application.status === 'revoked'} />
-          ) : application.revocation_email_sent_at ? (
-            <span className="ra-email-sent">Scholarship revocation email sent</span>
-          ) : null}
         </div>
       </div>
+
+      {application.status === 'deleted' ? (
+        <p className="ra-notice ra-notice-info" role="status">
+          This application is hidden from normal applicant lists and student dashboards. It is retained in the database until permanently deleted by the super admin.
+        </p>
+      ) : null}
 
       {notice ? <p className={`ra-notice ra-notice-${notice.kind}`} role="status">{notice.text}</p> : null}
 

@@ -1,7 +1,7 @@
 import AppLink from '../ui/AppLink';
-import Button from '../ui/Button';
+import NavigationAction from './NavigationAction';
 
-export default function HeaderMarkup() {
+export default function HeaderMarkup({ account = null }) {
   return (
     <header className="nav" id="nav">
       <AppLink className="logo" href="#top" aria-label="Wemray Technology home"><img src="/logo.png" alt="" />WEMRAY</AppLink>
@@ -40,7 +40,7 @@ export default function HeaderMarkup() {
           </div>
         </li>
       </ul>
-      <Button to="/contact" variant="pur">Start a Conversation</Button>
+      <NavigationAction account={account} />
       <button className="burger" id="burger" aria-label="Menu" aria-expanded="false"><i /><i /><i /></button>
     </header>
     
