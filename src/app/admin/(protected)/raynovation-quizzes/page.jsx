@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { query } from '@/lib/db';
-import { closeRaynovationQuiz } from './actions';
+import { getQuizWindowState, toLagosDateTimeInput } from '@/lib/raynovation/quiz-schedule';
 import QuizShareMessage from './QuizShareMessage';
 import QuizDraftForm from './QuizDraftForm';
 import ConfirmPublishForm from './ConfirmPublishForm';
+import QuizScheduleForm from './QuizScheduleForm';
+import StopQuizForm from './StopQuizForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -22,9 +24,11 @@ const NOTICE = {
   'slug-taken': ['error', 'That quiz URL slug is already in use. Choose another.'],
   'cannot-edit': ['error', 'A quiz can only be edited while it is a draft with no attempts.'],
   'save-failed': ['error', 'The quiz draft could not be saved. Please try again.'],
-  'already-published': ['info', 'This quiz is already published.'],
   closed: ['success', 'The quiz is closed. Existing attempts can finish; no new attempts can start.'],
-  published: ['success', 'The quiz is published and eligible students can start one attempt.'],
+  scheduled: ['success', 'The quiz schedule is saved. It will open and stop accepting new attempts at the selected Nigeria times.'],
+  'schedule-open': ['success', 'The quiz is enabled now and will stop accepting new attempts at its scheduled end time.'],
+  'schedule-invalid': ['error', 'Choose a valid opening and stopping time in Nigeria time. The stop time must be after the open time and in the future.'],
+  'schedule-failed': ['error', 'The quiz schedule could not be saved. Please try again.'],
   'question-set-invalid': ['error', 'The quiz cannot be published until it has exactly 60 questions, with 15 per subject and question type.'],
   'publish-failed': ['error', 'The quiz could not be published. Please try again.'],
   'not-open': ['info', 'This quiz is not currently open.'],
@@ -54,7 +58,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
   const notice = NOTICE[typeof params?.notice === 'string' ? params.notice : ''];
   const result = await query(
     `select q.id, q.slug, q.title, q.description, q.duration_seconds, q.status,
-            q.published_at, q.closed_at, q.created_at, q.version,
+            q.published_at, q.closed_at, q.opens_at, q.closes_at, q.created_at, q.version,
             count(distinct questions.id)::int as question_count,
             count(distinct attempts.id)::int as attempt_count,
             count(distinct attempts.id) filter (where attempts.status = 'submitted')::int as submitted_count,
@@ -103,7 +107,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
   return (
     <>
       <div className="admin-top">
-        <div><h1>Raynovation Quizzes</h1><p>Review the question set, publish a quiz, and share its link with applicants.</p></div>
+        <div><h1>Raynovation Quizzes</h1><p>Review the question set, set its opening and stopping times, and share the quiz link.</p></div>
         <span className="admin-user">{quizRows.length} quiz{quizRows.length === 1 ? '' : 'zes'}</span>
       </div>
 
@@ -115,13 +119,17 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
         <section className="admin-card"><h2>No quiz has been seeded</h2><p>Apply the Raynovation quiz migration and seed script to add the reviewed 60-question draft.</p></section>
       ) : quizRows.map((quiz) => {
         const quizUrl = `${publicOrigin}/quiz/${quiz.slug}`;
-        const announcement = `${quiz.title}\n\n${quiz.question_count} questions · ${Math.floor(quiz.duration_seconds / 60)} minutes · one attempt per student. Sign in with your Raynovation student account before starting.\n\nStart here: ${quizUrl}`;
+        const windowState = getQuizWindowState(quiz);
+        const scheduleLine = quiz.opens_at && quiz.closes_at
+          ? `\nOpens (Nigeria time): ${dateTime(quiz.opens_at)}\nStops (Nigeria time): ${dateTime(quiz.closes_at)}\n`
+          : '';
+        const announcement = `${quiz.title}\n\n${quiz.question_count} questions · ${Math.floor(quiz.duration_seconds / 60)} minutes · one attempt per student.${scheduleLine}\nSign in with your Raynovation student account before starting.\n\nStart here: ${quizUrl}`;
         const details = detailsByQuiz.get(quiz.id) || { breakdown: [], questions: [] };
         const breakdown = details.breakdown;
         return (
           <section className="admin-card ra-quiz-admin-card" key={quiz.id}>
             <div className="admin-card-head">
-              <div><span className={`ra-quiz-status ra-quiz-status-${quiz.status}`}>{quiz.status}</span><h2>{quiz.title}</h2><p>{quiz.description}</p></div>
+              <div><span className={`ra-quiz-status ra-quiz-status-${windowState}`}>{windowState}</span><h2>{quiz.title}</h2><p>{quiz.description}</p></div>
               <span className="admin-user">{quiz.question_count}/60 questions</span>
             </div>
             <dl className="ra-quiz-stats">
@@ -129,7 +137,8 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
               <div><dt>Attempts started</dt><dd>{quiz.attempt_count}</dd></div>
               <div><dt>Submitted</dt><dd>{quiz.submitted_count}</dd></div>
               <div><dt>In progress</dt><dd>{quiz.in_progress_count}</dd></div>
-              <div><dt>Published</dt><dd>{dateTime(quiz.published_at)}</dd></div>
+              <div><dt>Opens (Nigeria time)</dt><dd>{quiz.opens_at ? dateTime(quiz.opens_at) : 'When enabled'}</dd></div>
+              <div><dt>{quiz.status === 'closed' ? 'Stopped manually' : 'Scheduled stop'}</dt><dd>{quiz.status === 'closed' && quiz.closed_at ? dateTime(quiz.closed_at) : quiz.closes_at ? dateTime(quiz.closes_at) : 'When stopped manually'}</dd></div>
             </dl>
 
             <div className="ra-quiz-subject-breakdown">
@@ -158,11 +167,19 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
             {quiz.status === 'draft' ? (
               <ConfirmPublishForm quizId={quiz.id} title={quiz.title} />
             ) : null}
-            {quiz.status === 'published' ? (
-              <form action={closeRaynovationQuiz}>
-                <input type="hidden" name="quizId" value={quiz.id} />
-                <button className="btn btn-secondary" type="submit">Close for new attempts</button>
-              </form>
+            {quiz.status !== 'draft' ? (
+              <div className="ra-quiz-schedule-controls">
+                <h3>{quiz.status === 'closed' ? 'Set a new quiz window' : 'Change quiz window'}</h3>
+                <QuizScheduleForm
+                  quizId={quiz.id}
+                  title={quiz.title}
+                  opensAt={toLagosDateTimeInput(quiz.opens_at)}
+                  closesAt={toLagosDateTimeInput(quiz.closes_at)}
+                />
+                {quiz.status === 'published' && ['open', 'scheduled'].includes(windowState)
+                  ? <StopQuizForm quizId={quiz.id} />
+                  : null}
+              </div>
             ) : null}
 
             {quiz.status !== 'draft' ? (

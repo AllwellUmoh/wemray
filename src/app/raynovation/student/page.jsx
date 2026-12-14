@@ -3,6 +3,7 @@ import StudentDashboardShell from './StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { query } from '@/lib/db';
 import Link from 'next/link';
+import { formatLagosDateTime } from '@/lib/raynovation/quiz-schedule';
 
 function scholarshipStatus(status) {
   if (status === 'accepted' || status === 'selected') {
@@ -28,6 +29,11 @@ export default async function RaynovationStudentDashboardPage() {
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));
   const quizResult = await query(
     `select q.slug, q.title, q.description, q.duration_seconds, q.status as quiz_status,
+            q.opens_at, q.closes_at,
+            case when q.status <> 'published' then q.status
+                 when q.opens_at is not null and q.opens_at > now() then 'scheduled'
+                 when q.closes_at is not null and q.closes_at <= now() then 'ended'
+                 else 'open' end as window_state,
             (select count(*)::int from raynovation_quiz_questions where quiz_id = q.id) as question_count,
             a.id as attempt_id, a.status as attempt_status
      from raynovation_quizzes q
@@ -65,11 +71,15 @@ export default async function RaynovationStudentDashboardPage() {
                 ? 'Your attempt is in progress. Continue before the timer expires.'
                 : quiz.attempt_status === 'submitted' || quiz.attempt_status === 'expired'
                   ? 'Your one allowed attempt has been recorded.'
-                  : `${quiz.question_count} questions · ${Math.ceil(quiz.duration_seconds / 60)} minutes · one attempt`}
+                  : quiz.window_state === 'scheduled'
+                    ? `Opens ${formatLagosDateTime(quiz.opens_at)} Nigeria time.`
+                    : quiz.window_state === 'ended' || quiz.window_state === 'closed'
+                      ? 'This quiz is closed to new attempts.'
+                      : `${quiz.question_count} questions · ${Math.ceil(quiz.duration_seconds / 60)} minutes · one attempt`}
               </p>
             </div>
             <Link className="ryst-primary-button ryst-quiz-dashboard-link" href={`/raynovation/quiz/${quiz.slug}`}>
-              {quiz.attempt_status === 'in_progress' ? 'Continue quiz' : quiz.attempt_id ? 'View result' : 'Open quiz'}
+              {quiz.attempt_status === 'in_progress' ? 'Continue quiz' : quiz.attempt_id ? 'View result' : quiz.window_state === 'open' ? 'Open quiz' : 'View quiz'}
             </Link>
           </section>
         ) : null}

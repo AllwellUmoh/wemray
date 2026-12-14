@@ -974,6 +974,9 @@
 .ra-quiz-admin-card{margin-top:18px}
 .ra-quiz-status{display:inline-flex;margin-bottom:8px;padding:5px 9px;border-radius:999px;background:#f2efff;color:#5125d2;font-size:10px;font-weight:800;text-transform:capitalize}
 .ra-quiz-status-published{background:#eaf8f0;color:#18744c}
+.ra-quiz-status-open{background:#eaf8f0;color:#18744c}
+.ra-quiz-status-scheduled{background:#fff4df;color:#805500}
+.ra-quiz-status-ended{background:#f2f2f5;color:#66667e}
 .ra-quiz-status-closed{background:#f2f2f5;color:#66667e}
 .ra-quiz-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:20px 0}
 .ra-quiz-stats>div{padding:12px;border:1px solid #eceaf3;border-radius:10px;background:#fcfbff}
@@ -990,6 +993,12 @@
 .ra-quiz-question-preview li{padding-left:3px;color:#343454;font-size:12px;line-height:1.5}
 .ra-quiz-question-preview li span{display:block;margin-bottom:3px;color:#88879e;font-size:9px;text-transform:capitalize}
 .ra-quiz-publish-help{margin:10px 0 0;color:#777790;font-size:11px;line-height:1.6}
+.ra-quiz-schedule-controls{display:grid;gap:12px;margin-top:18px;padding:16px;border:1px solid #e9e6f4;border-radius:12px;background:#fcfbff}
+.ra-quiz-schedule-controls h3{margin:0;color:#25254d;font-size:13px}
+.ra-quiz-schedule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.ra-quiz-schedule-fields label{display:grid;gap:6px;color:#333355;font-size:11px;font-weight:700}
+.ra-quiz-schedule-fields input{width:100%;min-width:0;padding:10px 12px;border:1px solid #e1dfeb;border-radius:9px;background:#fff;color:#25254d;font:inherit;font-size:12px}
+.ra-quiz-schedule-fields p{grid-column:1/-1;margin:0;color:#777790;font-size:10px;line-height:1.5}
 .ra-quiz-published-link{display:grid;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid #eeedf4}
 .ra-quiz-published-link>label,.ra-quiz-share>label{color:#333355;font-size:11px;font-weight:750}
 .ra-quiz-published-link>div{display:flex;gap:9px}
@@ -1012,3 +1021,4 @@
 .ra-quiz-audit li span,.ra-quiz-audit>p{margin:0;color:#777790;font-size:10px;line-height:1.5}
 @media(max-width:600px){.ra-quiz-published-link>div{align-items:stretch;flex-direction:column}.ra-quiz-published-link>div .btn{justify-content:center}}
 @media(max-width:600px){.ra-quiz-import-form{grid-template-columns:1fr}.ra-quiz-import-full{grid-column:auto}.ra-quiz-template-links .btn{width:100%;justify-content:center}}
+@media(max-width:600px){.ra-quiz-schedule-fields{grid-template-columns:1fr}.ra-quiz-schedule-fields p{grid-column:auto}}

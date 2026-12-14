@@ -237,7 +237,9 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
       <section className="ryst-quiz-card ryst-quiz-intro">
         <span className="ryst-eyebrow">RAYNOVATION 1.0 · GENERAL SKILLS</span>
         <h1>{quiz.title}</h1>
-        <p>This quiz is not open for new attempts right now.</p>
+        <p>{quiz.status === 'scheduled'
+          ? `This quiz opens ${quiz.opensAtLabel} Nigeria time.`
+          : 'This quiz is closed to new attempts. Students who already started can finish their timed attempt.'}</p>
         <Link className="ryst-quiz-secondary" href="/raynovation/student">Back to student dashboard</Link>
       </section>
     );

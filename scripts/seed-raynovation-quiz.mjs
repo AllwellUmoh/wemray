@@ -60,6 +60,8 @@ const client = await pool.connect();
 try {
   const migration = await readFile(resolve(process.cwd(), 'db/raynovation-quizzes.sql'), 'utf8');
   await client.query(migration);
+  const schedulingMigration = await readFile(resolve(process.cwd(), 'db/raynovation-quiz-scheduling.sql'), 'utf8');
+  await client.query(schedulingMigration);
   await client.query('begin');
 
   let quizResult = await client.query(
@@ -132,6 +134,7 @@ try {
   await client.query('commit');
   console.log(JSON.stringify({
     migrationApplied: true,
+    schedulingMigrationApplied: true,
     quizSlug: RAYNOVATION_GENERAL_QUIZ.slug,
     quizStatus: quiz.status,
     questionCount: existingCount || inserted,

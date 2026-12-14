@@ -1,6 +1,6 @@
 # Raynovation quiz, WhatsApp, and subdomain plan
 
-**Status:** Core quiz and admin build is in place; production deployment and launch inputs remain pending.  
+**Status:** Quiz scheduling and the core student/admin build are in place; production deployment and launch inputs remain pending.
 **Prepared:** 14 December 2026  
 **Project reviewed:** `F:\wemray_official` (Next.js app, PostgreSQL, Better Auth, Vercel project `wemray`)
 
@@ -10,6 +10,7 @@
 - Student quiz access is tied to the existing signed-in Raynovation applicant account. The database enforces one attempt per student per quiz.
 - Quiz start, response saving, resume, timed submission, and server-side scoring have been implemented. The student dashboard can link to the quiz after an admin publishes it.
 - An admin can create/edit a draft using a validated JSON question import, download starter/current question JSON, preview prompts, publish/close the quiz, copy a WhatsApp announcement, and review the publish/close audit trail.
+- An admin can schedule the opening and stopping date/time in Africa/Lagos, reschedule a published or closed quiz, or stop it immediately. The server enforces the time window on attempt creation without a background job.
 - The application success screen has a configurable WhatsApp join button, visible URL, and copy control with a clipboard fallback. The program owner has not supplied the actual invite URL yet.
 - Host-aware routes, canonical metadata, Better Auth trusted origin, reset links, and redirects from the legacy Raynovation paths are configured in the app.
 - `ranovation.wemray.com` is assigned to the Vercel `wemray` project; public DNS resolves to Vercel and HTTPS currently responds. The deployed production bundle still needs the new host-routing code.

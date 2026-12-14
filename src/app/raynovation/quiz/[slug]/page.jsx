@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import QuizRunner from './QuizRunner';
 import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
 import { query } from '@/lib/db';
+import { formatLagosDateTime } from '@/lib/raynovation/quiz-schedule';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -16,7 +17,11 @@ export default async function RaynovationQuizPage({ params }) {
   if (context.student.must_change_password) redirect('/raynovation/student/change-password');
 
   const quizResult = await query(
-    `select id, slug, title, description, duration_seconds, status, version,
+    `select id, slug, title, description, duration_seconds, status, version, opens_at, closes_at,
+            case when status <> 'published' then status
+                 when opens_at is not null and opens_at > now() then 'scheduled'
+                 when closes_at is not null and closes_at <= now() then 'ended'
+                 else 'open' end as window_state,
             (select count(*)::int from raynovation_quiz_questions where quiz_id = raynovation_quizzes.id) as question_count
      from raynovation_quizzes where slug = $1 limit 1`,
     [slug],
@@ -42,7 +47,8 @@ export default async function RaynovationQuizPage({ params }) {
           description: quiz.description,
           durationSeconds: quiz.duration_seconds,
           questionCount: quiz.question_count,
-          status: quiz.status,
+          status: quiz.window_state === 'open' ? 'published' : quiz.window_state,
+          opensAtLabel: formatLagosDateTime(quiz.opens_at),
         }}
         existingAttempt={attempt ? {
           id: attempt.id,

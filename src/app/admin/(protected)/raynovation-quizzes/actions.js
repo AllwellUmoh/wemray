@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { pool } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 import { parseRaynovationQuestionFile } from '@/lib/raynovation/quiz-import';
+import { parseLagosDateTimeInput } from '@/lib/raynovation/quiz-schedule';
 
 function noticePath(notice) {
   return `/admin/raynovation-quizzes?notice=${encodeURIComponent(notice)}`;
@@ -125,11 +126,17 @@ export async function publishRaynovationQuiz(formData) {
   const quizId = String(formData.get('quizId') || '');
   if (!/^\d{1,18}$/.test(quizId)) redirect(noticePath('invalid'));
 
+  const opensAt = parseLagosDateTimeInput(formData.get('opensAt'));
+  const closesAt = parseLagosDateTimeInput(formData.get('closesAt'));
+  if (!opensAt || !closesAt || closesAt <= opensAt || closesAt.getTime() <= Date.now()) {
+    redirect(noticePath('schedule-invalid'));
+  }
+
   const client = await pool.connect();
   try {
     await client.query('begin');
     const quizResult = await client.query(
-      'select id, status from raynovation_quizzes where id = $1 for update',
+      'select id, status, version from raynovation_quizzes where id = $1 for update',
       [quizId],
     );
     const quiz = quizResult.rows[0];
@@ -137,64 +144,72 @@ export async function publishRaynovationQuiz(formData) {
       await client.query('rollback');
       redirect(noticePath('missing'));
     }
-    if (quiz.status === 'published') {
-      await client.query('commit');
-      redirect(noticePath('already-published'));
-    }
-    if (quiz.status !== 'draft') {
+    if (!['draft', 'published', 'closed'].includes(quiz.status)) {
       await client.query('rollback');
-      redirect(noticePath('closed'));
+      redirect(noticePath('schedule-invalid'));
     }
 
-    const totals = await client.query(
-      `select count(*)::int as total,
-        count(*) filter (where subject = 'computer')::int as computer,
-        count(*) filter (where subject = 'maths')::int as maths,
-        count(*) filter (where subject = 'english')::int as english,
-        count(*) filter (where subject = 'problem_solving')::int as problem_solving,
-        count(*) filter (where question_type = 'single_choice')::int as single_choice,
-        count(*) filter (where question_type = 'true_false')::int as true_false,
-        count(*) filter (where question_type = 'multi_select')::int as multi_select,
-        count(*) filter (where question_type = 'short_answer')::int as short_answer,
-        count(*) filter (where correct_answer is null)::int as missing_answer
-       from raynovation_quiz_questions where quiz_id = $1`,
-      [quizId],
-    );
-    const counts = totals.rows[0];
-    const valid = counts.total === 60 && counts.missing_answer === 0 &&
-      ['computer', 'maths', 'english', 'problem_solving', 'single_choice', 'true_false', 'multi_select', 'short_answer']
-        .every((key) => counts[key] === 15);
-    if (!valid) {
-      await client.query('rollback');
-      redirect(noticePath('question-set-invalid'));
+    if (quiz.status === 'draft') {
+      const totals = await client.query(
+        `select count(*)::int as total,
+          count(*) filter (where subject = 'computer')::int as computer,
+          count(*) filter (where subject = 'maths')::int as maths,
+          count(*) filter (where subject = 'english')::int as english,
+          count(*) filter (where subject = 'problem_solving')::int as problem_solving,
+          count(*) filter (where question_type = 'single_choice')::int as single_choice,
+          count(*) filter (where question_type = 'true_false')::int as true_false,
+          count(*) filter (where question_type = 'multi_select')::int as multi_select,
+          count(*) filter (where question_type = 'short_answer')::int as short_answer,
+          count(*) filter (where correct_answer is null)::int as missing_answer
+         from raynovation_quiz_questions where quiz_id = $1`,
+        [quizId],
+      );
+      const counts = totals.rows[0];
+      const valid = counts.total === 60 && counts.missing_answer === 0 &&
+        ['computer', 'maths', 'english', 'problem_solving', 'single_choice', 'true_false', 'multi_select', 'short_answer']
+          .every((key) => counts[key] === 15);
+      if (!valid) {
+        await client.query('rollback');
+        redirect(noticePath('question-set-invalid'));
+      }
     }
 
     await client.query(
       `update raynovation_quizzes
-       set status = 'published', published_at = now(), updated_at = now()
+       set status = 'published', published_at = coalesce(published_at, now()), closed_at = null,
+           opens_at = $2, closes_at = $3, updated_at = now()
        where id = $1`,
-      [quizId],
+      [quizId, opensAt.toISOString(), closesAt.toISOString()],
     );
     await client.query(
       `insert into raynovation_quiz_audit_events
          (quiz_id, quiz_version, actor_user_id, event_type, event_data)
-       select id, version, $2, 'quiz_published', jsonb_build_object('questionCount', 60)
-       from raynovation_quizzes where id = $1`,
-      [quizId, session.user.id],
+       values ($1, $2, $3, $4, $5::jsonb)`,
+      [
+        quiz.id,
+        quiz.version,
+        session.user.id,
+        quiz.status === 'draft' ? 'quiz_published' : 'quiz_scheduled',
+        JSON.stringify({
+          opensAt: opensAt.toISOString(),
+          closesAt: closesAt.toISOString(),
+          timeZone: 'Africa/Lagos',
+        }),
+      ],
     );
     await client.query('commit');
   } catch (error) {
     await client.query('rollback').catch(() => {});
     if (error?.digest?.startsWith('NEXT_REDIRECT')) throw error;
-    console.error('Raynovation quiz publish failed', error);
-    redirect(noticePath('publish-failed'));
+    console.error('Raynovation quiz schedule update failed', error);
+    redirect(noticePath('schedule-failed'));
   } finally {
     client.release();
   }
 
   revalidatePath('/admin/raynovation-quizzes');
   revalidatePath('/raynovation/student');
-  redirect(noticePath('published'));
+  redirect(noticePath(opensAt.getTime() <= Date.now() ? 'schedule-open' : 'scheduled'));
 }
 
 export async function closeRaynovationQuiz(formData) {

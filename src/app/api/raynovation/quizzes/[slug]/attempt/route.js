@@ -25,7 +25,10 @@ export async function POST(request, { params }) {
   try {
     await client.query('begin');
     const quizResult = await client.query(
-      `select id, slug, title, duration_seconds, status, version
+      `select id, slug, title, duration_seconds, status, version,
+              opens_at, closes_at,
+              (opens_at is null or opens_at <= now()) as opens_now,
+              (closes_at is null or closes_at > now()) as before_close
        from raynovation_quizzes where slug = $1 for share`,
       [slug],
     );
@@ -46,9 +49,9 @@ export async function POST(request, { params }) {
     let attempt = attemptResult.rows[0];
 
     if (!attempt) {
-      if (quiz.status !== 'published') {
+      if (quiz.status !== 'published' || !quiz.opens_now || !quiz.before_close) {
         await client.query('rollback');
-        return json({ error: 'This quiz is closed and no attempt has been started.' }, 409);
+        return json({ error: 'This quiz is not accepting new attempts at this time.' }, 409);
       }
       const questionCount = await client.query(
         'select count(*)::int as count from raynovation_quiz_questions where quiz_id = $1',
