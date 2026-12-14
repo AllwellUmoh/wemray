@@ -42,6 +42,7 @@ export default function RaynovationPage() {
           <p className="rn-date"><span>Starts</span> February <b>1, 2027</b></p>
           <div className="rn-actions">
             <Link className="btn pur" href="/raynovation/apply">Apply now</Link>
+            <Link className="btn line" href="/raynovation/student/login">Student login</Link>
             <a
               className="btn line"
               href="mailto:hello@wemray.com?subject=Raynovation%201.0%20updates"
