@@ -1,7 +1,6 @@
 import JsonLd from '../../../components/seo/JsonLd';
 import Link from 'next/link';
 import {
-  absoluteUrl,
   breadcrumbSchema,
   buildMetadata,
   webPageSchema,
@@ -18,6 +17,8 @@ export const metadata = buildMetadata({
     'Raynovation 1.0, technology training program, digital skills training Nigeria, Wemray Academy, Nexab Solutions',
   path: '/raynovation',
 });
+metadata.alternates.canonical = 'https://ranovation.wemray.com/';
+metadata.openGraph.url = 'https://ranovation.wemray.com/';
 
 export default function RaynovationPage() {
   return (
@@ -107,15 +108,13 @@ export default function RaynovationPage() {
       <JsonLd
         data={[
           webPageSchema({
-            url: absoluteUrl('/raynovation'),
+          url: 'https://ranovation.wemray.com/',
             title,
             description,
             type: 'WebPage',
           }),
           breadcrumbSchema([
-            { name: 'Home', path: '/' },
-            { name: 'Academy', path: '/academy' },
-            { name: 'Raynovation', path: '/raynovation' },
+            { name: 'Raynovation', path: 'https://ranovation.wemray.com/' },
           ]),
         ]}
       />

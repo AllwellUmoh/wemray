@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
 
-export default function StudentLoginForm({ passwordReset = false }) {
+export default function StudentLoginForm({ passwordReset = false, callbackURL = '/raynovation/student' }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,14 +21,14 @@ export default function StudentLoginForm({ passwordReset = false }) {
       const result = await authClient.signIn.email({
         email: email.trim().toLowerCase(),
         password,
-        callbackURL: '/raynovation/student',
+        callbackURL,
       });
       if (result.error) {
         setError('We could not sign you in. Check your email and password, then try again.');
         setBusy(false);
         return;
       }
-      router.replace('/raynovation/student');
+      router.replace(callbackURL);
       router.refresh();
     } catch {
       setError('We could not sign you in. Check your connection and try again.');

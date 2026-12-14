@@ -1,6 +1,16 @@
+import { headers } from 'next/headers';
 import { SITE } from '../lib/seo';
 
-export default function robots() {
+export const dynamic = 'force-dynamic';
+
+export default async function robots() {
+  const host = (await headers()).get('host')?.split(':')[0].toLowerCase();
+  const raynovationHost = 'ranovation.wemray.com';
+  const isRaynovationHost = host === raynovationHost;
+  const publicOrigin = isRaynovationHost
+    ? `https://${raynovationHost}`
+    : SITE.url;
+
   return {
     rules: [
       {
@@ -9,7 +19,7 @@ export default function robots() {
         disallow: ['/api/'],
       },
     ],
-    sitemap: `${SITE.url}/sitemap.xml`,
-    host: new URL(SITE.url).host,
+    sitemap: `${publicOrigin}/sitemap.xml`,
+    host: new URL(publicOrigin).host,
   };
 }

@@ -1,0 +1,60 @@
+import { notFound, redirect } from 'next/navigation';
+import QuizRunner from './QuizRunner';
+import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
+import { query } from '@/lib/db';
+
+export const dynamic = 'force-dynamic';
+export const metadata = {
+  title: 'Raynovation Quiz | Wemray Technology',
+  robots: { index: false, follow: false },
+};
+
+export default async function RaynovationQuizPage({ params }) {
+  const { slug } = await params;
+  const context = await getRaynovationStudentContext();
+  if (!context) redirect(`/raynovation/student/login?next=${encodeURIComponent(`/raynovation/quiz/${slug}`)}`);
+  if (context.student.must_change_password) redirect('/raynovation/student/change-password');
+
+  const quizResult = await query(
+    `select id, slug, title, description, duration_seconds, status, version,
+            (select count(*)::int from raynovation_quiz_questions where quiz_id = raynovation_quizzes.id) as question_count
+     from raynovation_quizzes where slug = $1 limit 1`,
+    [slug],
+  );
+  const quiz = quizResult.rows[0];
+  if (!quiz) notFound();
+
+  const attemptResult = await query(
+    `select id, status, started_at, expires_at, submitted_at, score, possible_score
+     from raynovation_quiz_attempts
+     where quiz_id = $1 and student_user_id = $2 limit 1`,
+    [quiz.id, context.student.user_id],
+  );
+  const attempt = attemptResult.rows[0] || null;
+  if (quiz.status === 'draft' && !attempt) notFound();
+
+  return (
+    <div className="ryst-quiz-page">
+      <QuizRunner
+        quiz={{
+          slug: quiz.slug,
+          title: quiz.title,
+          description: quiz.description,
+          durationSeconds: quiz.duration_seconds,
+          questionCount: quiz.question_count,
+          status: quiz.status,
+        }}
+        existingAttempt={attempt ? {
+          id: attempt.id,
+          status: attempt.status,
+          startedAt: attempt.started_at?.toISOString?.() || attempt.started_at,
+          expiresAt: attempt.expires_at?.toISOString?.() || attempt.expires_at,
+          submittedAt: attempt.submitted_at?.toISOString?.() || attempt.submitted_at,
+          score: attempt.score,
+          possibleScore: attempt.possible_score,
+        } : null}
+        studentName={context.student.name}
+      />
+    </div>
+  );
+}

@@ -30,6 +30,7 @@ const trustedOrigins = [
   vercelUrl,
   'https://www.wemray.com',
   'https://wemray.com',
+  'https://ranovation.wemray.com',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
 ].filter(Boolean);

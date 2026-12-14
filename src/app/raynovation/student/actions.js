@@ -20,6 +20,7 @@ function validPasswordPair(password, confirmation) {
 
 function siteUrl() {
   return (
+    process.env.RAYNOVATION_SITE_URL ||
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.BETTER_AUTH_URL ||
     'https://www.wemray.com'

@@ -77,6 +77,7 @@ marketing site, contact enquiries, and a restricted admin area.
    psql "$DATABASE_URL" -f db/academy.image-directories.sql
    psql "$DATABASE_URL" -f db/raynovation-applications.sql
    psql "$DATABASE_URL" -f db/raynovation.student-portal.sql
+   npm run db:raynovation-quiz
    psql "$DATABASE_URL" -f db/raynovation-admin-controls.sql
    psql "$DATABASE_URL" -f db/raynovation-application-deletion.sql
    ```
@@ -87,6 +88,16 @@ marketing site, contact enquiries, and a restricted admin area.
    npm run dev
    ```
 
+   `npm run db:raynovation-quiz` applies the Raynovation quiz schema and seeds the 60-question general-skills quiz as a **draft**. It uses the current `DATABASE_URL` loaded from the environment, including `.env.local`. Confirm that it points to the intended database before running it. The script is idempotent for the complete seeded quiz and refuses to overwrite a partial set or a quiz with attempts.
+
+## Raynovation quiz operations
+
+- Configure `RAYNOVATION_SITE_URL=https://ranovation.wemray.com` and, when supplied by the program owner, `RAYNOVATION_WHATSAPP_GROUP_URL=https://chat.whatsapp.com/...` in the deployment environment.
+- Sign in as an administrator and open `/admin/raynovation-quizzes`. Download the starter JSON, create or revise a draft by uploading a validated 60-question JSON file, and review its question preview and balance before publishing.
+- Publish only after the program owner approves the questions, scoring, link, and cohort timing. Once published, the question set is locked and each signed-in Raynovation student can make one attempt.
+- Students sign in using the account created by their application, open the quiz from their dashboard or shared link, and get 20 minutes from their start time. Responses autosave and the score is shown after submission.
+- Add the WhatsApp invite URL only as an environment variable; it is not stored in source code. When it is unset, successful applications show a fallback instead of a broken invite button.
+
 ## Scripts
 
 | Command            | Description                        |
@@ -94,6 +105,7 @@ marketing site, contact enquiries, and a restricted admin area.
 | `npm run dev`      | Start the dev server               |
 | `npm run build`    | Production build                   |
 | `npm start`        | Run the production build           |
+| `npm test`         | Run the Node test suite             |
 | `npm run lint`     | Lint with ESLint                   |
 | `npm run typecheck`| Type-check with TypeScript         |
 

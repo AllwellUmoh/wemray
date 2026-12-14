@@ -971,3 +971,44 @@
   .ra-review-actions { align-items: flex-start; justify-content: flex-start; }
   .ra-filter-actions { align-items: stretch; flex-direction: column; }
 }
+.ra-quiz-admin-card{margin-top:18px}
+.ra-quiz-status{display:inline-flex;margin-bottom:8px;padding:5px 9px;border-radius:999px;background:#f2efff;color:#5125d2;font-size:10px;font-weight:800;text-transform:capitalize}
+.ra-quiz-status-published{background:#eaf8f0;color:#18744c}
+.ra-quiz-status-closed{background:#f2f2f5;color:#66667e}
+.ra-quiz-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:20px 0}
+.ra-quiz-stats>div{padding:12px;border:1px solid #eceaf3;border-radius:10px;background:#fcfbff}
+.ra-quiz-stats dt{color:#81819a;font-size:10px}
+.ra-quiz-stats dd{margin:5px 0 0;color:#171747;font-size:13px;font-weight:750}
+.ra-quiz-subject-breakdown{display:grid;gap:10px;margin:18px 0;padding:16px;border-radius:12px;background:#f8f7fc}
+.ra-quiz-subject-breakdown h3{margin:0;color:#171747;font-size:13px}
+.ra-quiz-subject-breakdown>div{display:flex;flex-wrap:wrap;gap:8px}
+.ra-quiz-subject-breakdown span{padding:7px 9px;border:1px solid #eceaf4;border-radius:8px;background:#fff;color:#686883;font-size:10px}
+.ra-quiz-subject-breakdown strong{margin-left:4px;color:#3217ad}
+.ra-quiz-question-preview{margin:18px 0;border:1px solid #eceaf3;border-radius:11px;background:#fff}
+.ra-quiz-question-preview summary{padding:12px 14px;color:#3a2aa0;font-size:12px;font-weight:750;cursor:pointer}
+.ra-quiz-question-preview ol{display:grid;gap:10px;max-height:440px;overflow:auto;margin:0;padding:12px 18px 16px 42px;border-top:1px solid #eeedf4}
+.ra-quiz-question-preview li{padding-left:3px;color:#343454;font-size:12px;line-height:1.5}
+.ra-quiz-question-preview li span{display:block;margin-bottom:3px;color:#88879e;font-size:9px;text-transform:capitalize}
+.ra-quiz-publish-help{margin:10px 0 0;color:#777790;font-size:11px;line-height:1.6}
+.ra-quiz-published-link{display:grid;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid #eeedf4}
+.ra-quiz-published-link>label,.ra-quiz-share>label{color:#333355;font-size:11px;font-weight:750}
+.ra-quiz-published-link>div{display:flex;gap:9px}
+.ra-quiz-published-link input,.ra-quiz-share textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #e1dfeb;border-radius:9px;background:#fff;color:#5d5c77;font-family:inherit;font-size:11px}
+.ra-quiz-share{display:grid;justify-items:start;gap:9px;margin-top:5px}
+.ra-quiz-share textarea{resize:vertical;line-height:1.55}
+.ra-quiz-import-card{margin-top:18px}
+.ra-quiz-template-links{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}
+.ra-quiz-import-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:15px}
+.ra-quiz-import-form label{display:grid;gap:6px;color:#333355;font-size:11px;font-weight:700}
+.ra-quiz-import-form input,.ra-quiz-import-form textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #e1dfeb;border-radius:9px;background:#fff;color:#25254d;font:inherit;font-size:12px}
+.ra-quiz-import-form input[type=file]{padding:8px;background:#fbfaff}
+.ra-quiz-import-form textarea{resize:vertical;line-height:1.55}
+.ra-quiz-import-full{grid-column:1/-1}
+.ra-quiz-audit{margin-top:18px;border-top:1px solid #eeedf4;padding-top:14px}
+.ra-quiz-audit summary{color:#514f70;font-size:11px;font-weight:750;cursor:pointer}
+.ra-quiz-audit ul{display:grid;gap:9px;margin:12px 0 0;padding:0;list-style:none}
+.ra-quiz-audit li{display:grid;gap:3px;padding:10px 12px;border:1px solid #eceaf3;border-radius:9px;background:#fcfbff}
+.ra-quiz-audit li strong{color:#24244e;font-size:11px;text-transform:capitalize}
+.ra-quiz-audit li span,.ra-quiz-audit>p{margin:0;color:#777790;font-size:10px;line-height:1.5}
+@media(max-width:600px){.ra-quiz-published-link>div{align-items:stretch;flex-direction:column}.ra-quiz-published-link>div .btn{justify-content:center}}
+@media(max-width:600px){.ra-quiz-import-form{grid-template-columns:1fr}.ra-quiz-import-full{grid-column:auto}.ra-quiz-template-links .btn{width:100%;justify-content:center}}

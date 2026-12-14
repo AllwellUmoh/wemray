@@ -9,6 +9,16 @@ export const metadata = {
 };
 
 export default function RaynovationApplicationPage() {
+  let whatsappGroupUrl = '';
+  try {
+    const invite = new URL(process.env.RAYNOVATION_WHATSAPP_GROUP_URL || '');
+    if (invite.protocol === 'https:' && invite.hostname === 'chat.whatsapp.com') {
+      whatsappGroupUrl = invite.toString();
+    }
+  } catch {
+    whatsappGroupUrl = '';
+  }
+
   return (
     <main className="raynovation-page rn-application-page">
       <div className="rn-application-shell">
@@ -18,7 +28,7 @@ export default function RaynovationApplicationPage() {
           <h1>Application form</h1>
           <p>Complete each step to apply for the Raynovation training program.</p>
         </header>
-        <RaynovationApplicationForm tracks={RAYNOVATION_TRACKS} />
+        <RaynovationApplicationForm tracks={RAYNOVATION_TRACKS} whatsappGroupUrl={whatsappGroupUrl} />
       </div>
     </main>
   );

@@ -157,7 +157,7 @@ function ChoiceField({ name, label, value, onChange, options = YES_NO }) {
   );
 }
 
-export default function RaynovationApplicationForm({ tracks = RAYNOVATION_TRACKS }) {
+export default function RaynovationApplicationForm({ tracks = RAYNOVATION_TRACKS, whatsappGroupUrl = '' }) {
   const formRef = useRef(null);
   const [values, setValues] = useState(INITIAL_VALUES);
   const [step, setStep] = useState(0);
@@ -165,6 +165,37 @@ export default function RaynovationApplicationForm({ tracks = RAYNOVATION_TRACKS
   const [error, setError] = useState('');
   const [reference, setReference] = useState('');
   const [confirmationSent, setConfirmationSent] = useState(false);
+  const [whatsappCopied, setWhatsappCopied] = useState(false);
+  const [whatsappCopyError, setWhatsappCopyError] = useState('');
+
+  const copyWhatsAppLink = async () => {
+    if (!whatsappGroupUrl) return;
+    let copied = false;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(whatsappGroupUrl);
+      copied = true;
+    } catch {
+      let field;
+      try {
+        field = document.createElement('textarea');
+        field.value = whatsappGroupUrl;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        field?.remove();
+      }
+    }
+    setWhatsappCopied(copied);
+    setWhatsappCopyError(copied ? '' : 'Copy failed. Select the invite URL above to copy it manually.');
+    if (copied) window.setTimeout(() => setWhatsappCopied(false), 2200);
+  };
 
   const words = useMemo(() => wordCount(values.motivation), [values.motivation]);
 
@@ -241,6 +272,24 @@ export default function RaynovationApplicationForm({ tracks = RAYNOVATION_TRACKS
         <p>Your Raynovation 1.0 application has been submitted. {confirmationSent ? `We sent your login details to ${values.email}.` : 'Keep your application reference for your records.'}</p>
         <p>Check your student dashboard for your chosen track and scholarship status. If you do not receive the login email, use Forgot password on the student sign-in page.</p>
         {reference ? <p className="rn-application-reference">Reference <strong>{reference}</strong></p> : null}
+        <div className="rn-whatsapp-success">
+          <h3>Join the Raynovation WhatsApp group</h3>
+          <p>Join the group to receive Raynovation updates and the quiz link when it is shared.</p>
+          {whatsappGroupUrl ? (
+            <>
+              <a className="btn pur" href={whatsappGroupUrl} target="_blank" rel="noopener noreferrer">Join WhatsApp group</a>
+              <p className="rn-whatsapp-success-link"><a href={whatsappGroupUrl} target="_blank" rel="noopener noreferrer">{whatsappGroupUrl}</a></p>
+              <button className="btn line rn-whatsapp-copy" type="button" onClick={copyWhatsAppLink}>
+                {whatsappCopied ? 'Link copied' : 'Copy invite link'}
+              </button>
+              <span className="rn-whatsapp-copy-status" role="status" aria-live="polite">
+                {whatsappCopied ? 'WhatsApp invite link copied.' : whatsappCopyError}
+              </span>
+            </>
+          ) : (
+            <p className="rn-whatsapp-not-configured">The group invitation link will be available here soon.</p>
+          )}
+        </div>
         <div className="rn-success-actions">
           <a className="btn pur" href="/raynovation/student">Open student dashboard</a>
           <a className="btn line" href="/raynovation/student/login">Student sign in</a>

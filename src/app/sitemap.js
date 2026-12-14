@@ -1,22 +1,39 @@
 import { services } from '../data/services';
+import { headers } from 'next/headers';
 import { SITE } from '../lib/seo';
 import { listCourseSitemapEntries } from '../lib/academy/courses';
 import { projects } from '../data/projects';
 import { listEventSitemapEntries } from '../lib/events';
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
+
+const RAYNOVATION_HOST = 'ranovation.wemray.com';
+
+function raynovationOrigin() {
+  try {
+    const url = new URL(process.env.RAYNOVATION_SITE_URL || `https://${RAYNOVATION_HOST}`);
+    if (url.protocol === 'https:' && url.hostname === RAYNOVATION_HOST) return url.origin;
+  } catch {
+    // Use the configured public Raynovation hostname below.
+  }
+  return `https://${RAYNOVATION_HOST}`;
+}
 
 function absoluteImageUrl(imagePath) {
   return imagePath ? new URL(imagePath, SITE.url).toString() : undefined;
 }
 
 export default async function sitemap() {
+  const host = (await headers()).get('host')?.split(':')[0].toLowerCase();
+  if (host === RAYNOVATION_HOST) {
+    return [{ url: `${raynovationOrigin()}/` }];
+  }
+
   const pages = [
     '/',
     '/about',
     '/services',
     '/academy',
-    '/raynovation',
     '/events',
     '/contact',
     '/tools/ray-seo-analyser',

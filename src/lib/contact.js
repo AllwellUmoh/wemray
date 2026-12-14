@@ -53,6 +53,7 @@ export function isAllowedOrigin(request) {
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
     'https://wemray.com',
     'https://www.wemray.com',
+    'https://ranovation.wemray.com',
   ]
     .filter(Boolean)
     .map((value) => value.replace(/\/+$/, ''));
