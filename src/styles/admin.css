@@ -1049,7 +1049,9 @@
 .ra-quiz-section-heading{display:grid;gap:5px}
 .ra-quiz-section-heading h3{margin:0;color:var(--navy);font:650 1rem/1.2 var(--f-disp)}
 .ra-quiz-schedule-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
-.ra-quiz-schedule-fields label,.ra-quiz-import-form label{display:grid;gap:6px;color:#333355;font-size:.7rem;font-weight:700}
+.ra-quiz-schedule-window{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ra-quiz-schedule-window>span{grid-column:1/-1;color:var(--navy);font-size:.68rem;font-weight:800;letter-spacing:.05em}
+.ra-quiz-schedule-fields label,.ra-quiz-import-form label{display:grid;gap:6px;color:#555472;font-size:.66rem;font-weight:700}
 .ra-quiz-schedule-fields input,.ra-quiz-import-form input,.ra-quiz-import-form textarea{width:100%;min-width:0;padding:10px 12px;border:1px solid #ded9ee;border-radius:8px;background:#fff;color:#25254d;font:inherit;font-size:.76rem}
 .ra-quiz-schedule-fields input:focus,.ra-quiz-import-form input:focus,.ra-quiz-import-form textarea:focus,.ra-quiz-published-link input:focus,.ra-quiz-share textarea:focus{outline:3px solid rgba(81,37,210,.12);border-color:var(--purple)}
 .ra-quiz-schedule-fields p{grid-column:1/-1;margin:0;color:#777790;font-size:.67rem;line-height:1.5}

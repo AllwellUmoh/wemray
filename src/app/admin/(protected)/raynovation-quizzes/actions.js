@@ -126,8 +126,12 @@ export async function publishRaynovationQuiz(formData) {
   const quizId = String(formData.get('quizId') || '');
   if (!/^\d{1,18}$/.test(quizId)) redirect(noticePath('invalid'));
 
-  const opensAt = parseLagosDateTimeInput(formData.get('opensAt'));
-  const closesAt = parseLagosDateTimeInput(formData.get('closesAt'));
+  const opensAt = parseLagosDateTimeInput(
+    `${String(formData.get('opensDate') || '')}T${String(formData.get('opensTime') || '')}`,
+  );
+  const closesAt = parseLagosDateTimeInput(
+    `${String(formData.get('closesDate') || '')}T${String(formData.get('closesTime') || '')}`,
+  );
   if (!opensAt || !closesAt || closesAt <= opensAt || closesAt.getTime() <= Date.now()) {
     redirect(noticePath('schedule-invalid'));
   }
