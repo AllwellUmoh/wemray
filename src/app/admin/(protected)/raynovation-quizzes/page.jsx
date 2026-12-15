@@ -103,20 +103,46 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
     return [quiz.id, { breakdown: counts.rows, questions: questions.rows }];
   }));
   const detailsByQuiz = new Map(details);
+  const openNowCount = quizRows.filter((quiz) => getQuizWindowState(quiz) === 'open').length;
+  const scheduledCount = quizRows.filter((quiz) => getQuizWindowState(quiz) === 'scheduled').length;
+  const totalAttempts = quizRows.reduce((total, quiz) => total + quiz.attempt_count, 0);
 
   return (
-    <>
-      <div className="admin-top">
-        <div><h1>Raynovation Quizzes</h1><p>Review the question set, set its opening and stopping times, and share the quiz link.</p></div>
-        <span className="admin-user">{quizRows.length} quiz{quizRows.length === 1 ? '' : 'zes'}</span>
-      </div>
+    <div className="ra-quiz-page">
+      <header className="ra-quiz-page-heading">
+        <div>
+          <p className="ra-quiz-eyebrow">Raynovation 1.0 <span aria-hidden="true">/</span> Assessments</p>
+          <h1>Quiz management</h1>
+          <p>Review question sets, schedule student access, and share the assessment link.</p>
+        </div>
+        <span className="ra-quiz-page-mark"><i aria-hidden="true">R</i><span>Wemray<br />Admin workspace</span></span>
+      </header>
 
       {notice ? <p className={`ra-notice ra-notice-${notice[0]}`} role="status">{notice[1]}</p> : null}
 
-      <QuizDraftForm />
+      <section className="ra-quiz-summary" aria-label="Quiz overview">
+        <div><span>Quiz sets</span><strong>{quizRows.length}</strong><small>Assessment library</small></div>
+        <div><span>Open now</span><strong>{openNowCount}</strong><small>Accepting new attempts</small></div>
+        <div><span>Scheduled</span><strong>{scheduledCount}</strong><small>Waiting to open</small></div>
+        <div><span>Attempts started</span><strong>{totalAttempts}</strong><small>Across all quizzes</small></div>
+      </section>
+
+      <details className="ra-quiz-create">
+        <summary>
+          <span className="ra-quiz-create-icon" aria-hidden="true">+</span>
+          <span className="ra-quiz-create-copy"><strong>Create a quiz draft</strong><small>Import a reviewed 60-question set to prepare a new assessment.</small></span>
+          <span className="ra-quiz-create-action">Open form <span aria-hidden="true">⌄</span></span>
+        </summary>
+        <QuizDraftForm />
+      </details>
 
       {quizRows.length === 0 ? (
-        <section className="admin-card"><h2>No quiz has been seeded</h2><p>Apply the Raynovation quiz migration and seed script to add the reviewed 60-question draft.</p></section>
+        <section className="ra-quiz-empty-state">
+          <span className="ra-quiz-eyebrow">Your assessment library</span>
+          <h2>No quizzes yet</h2>
+          <p>Start with a quiz draft. You can review its questions and schedule when students can begin.</p>
+          <span className="ra-quiz-empty-mark" aria-hidden="true">R<span>1.0</span></span>
+        </section>
       ) : quizRows.map((quiz) => {
         const quizUrl = `${publicOrigin}/quiz/${quiz.slug}`;
         const windowState = getQuizWindowState(quiz);
@@ -127,36 +153,48 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
         const details = detailsByQuiz.get(quiz.id) || { breakdown: [], questions: [] };
         const breakdown = details.breakdown;
         return (
-          <section className="admin-card ra-quiz-admin-card" key={quiz.id}>
-            <div className="admin-card-head">
-              <div><span className={`ra-quiz-status ra-quiz-status-${windowState}`}>{windowState}</span><h2>{quiz.title}</h2><p>{quiz.description}</p></div>
-              <span className="admin-user">{quiz.question_count}/60 questions</span>
+          <section className={`admin-card ra-quiz-admin-card ra-quiz-card-${windowState}`} key={quiz.id}>
+            <div className="ra-quiz-card-heading">
+              <div className="ra-quiz-card-title">
+                <span className={`ra-quiz-status ra-quiz-status-${windowState}`}><i aria-hidden="true" />{windowState}</span>
+                <h2>{quiz.title}</h2>
+                <p>{quiz.description}</p>
+              </div>
+              <div className="ra-quiz-question-count"><strong>{quiz.question_count}<span>/60</span></strong><small>questions</small></div>
             </div>
             <dl className="ra-quiz-stats">
-              <div><dt>Time limit</dt><dd>{Math.floor(quiz.duration_seconds / 60)} minutes</dd></div>
+              <div><dt>Time limit</dt><dd>{Math.floor(quiz.duration_seconds / 60)} min</dd></div>
               <div><dt>Attempts started</dt><dd>{quiz.attempt_count}</dd></div>
               <div><dt>Submitted</dt><dd>{quiz.submitted_count}</dd></div>
               <div><dt>In progress</dt><dd>{quiz.in_progress_count}</dd></div>
-              <div><dt>Opens (Nigeria time)</dt><dd>{quiz.opens_at ? dateTime(quiz.opens_at) : 'When enabled'}</dd></div>
+              <div><dt>Opens · Nigeria time</dt><dd>{quiz.opens_at ? dateTime(quiz.opens_at) : 'When enabled'}</dd></div>
               <div><dt>{quiz.status === 'closed' ? 'Stopped manually' : 'Scheduled stop'}</dt><dd>{quiz.status === 'closed' && quiz.closed_at ? dateTime(quiz.closed_at) : quiz.closes_at ? dateTime(quiz.closes_at) : 'When stopped manually'}</dd></div>
             </dl>
 
-            <div className="ra-quiz-subject-breakdown">
-              <h3>Question balance</h3>
-              <div>{['computer', 'maths', 'english', 'problem_solving'].map((subject) => {
-                const count = breakdown.filter((item) => item.subject === subject).reduce((sum, item) => sum + item.count, 0);
-                const labels = { computer: 'Computer', maths: 'Maths', english: 'English', problem_solving: 'Problem solving' };
-                return <span key={subject}>{labels[subject]} <strong>{count}</strong></span>;
-              })}</div>
-              <div>{['single_choice', 'true_false', 'multi_select', 'short_answer'].map((type) => {
-                const count = breakdown.filter((item) => item.question_type === type).reduce((sum, item) => sum + item.count, 0);
-                const labels = { single_choice: 'Multiple choice', true_false: 'True/false', multi_select: 'Select all', short_answer: 'Short answer' };
-                return <span key={type}>{labels[type]} <strong>{count}</strong></span>;
-              })}</div>
-            </div>
+            <details className="ra-quiz-breakdown">
+              <summary><span>Question balance</span><small>Review distribution by subject and question type</small></summary>
+              <div className="ra-quiz-subject-breakdown">
+                <div className="ra-quiz-breakdown-group">
+                  <h3>By subject</h3>
+                  <div>{['computer', 'maths', 'english', 'problem_solving'].map((subject) => {
+                    const count = breakdown.filter((item) => item.subject === subject).reduce((sum, item) => sum + item.count, 0);
+                    const labels = { computer: 'Computer', maths: 'Maths', english: 'English', problem_solving: 'Problem solving' };
+                    return <span key={subject}>{labels[subject]} <strong>{count}</strong></span>;
+                  })}</div>
+                </div>
+                <div className="ra-quiz-breakdown-group">
+                  <h3>By question type</h3>
+                  <div>{['single_choice', 'true_false', 'multi_select', 'short_answer'].map((type) => {
+                    const count = breakdown.filter((item) => item.question_type === type).reduce((sum, item) => sum + item.count, 0);
+                    const labels = { single_choice: 'Multiple choice', true_false: 'True/false', multi_select: 'Select all', short_answer: 'Short answer' };
+                    return <span key={type}>{labels[type]} <strong>{count}</strong></span>;
+                  })}</div>
+                </div>
+              </div>
+            </details>
 
             <details className="ra-quiz-question-preview">
-              <summary>Preview the 60 questions</summary>
+              <summary><span>Preview all questions</span><small>{details.questions.length} questions in this set</small></summary>
               <ol>{details.questions.map((question) => (
                 <li key={question.question_number}><span>{question.subject.replaceAll('_', ' ')} · {question.question_type.replaceAll('_', ' ')}</span>{question.prompt}</li>
               ))}</ol>
@@ -165,11 +203,14 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
             {quiz.status === 'draft' ? <QuizDraftForm quiz={quiz} /> : null}
 
             {quiz.status === 'draft' ? (
-              <ConfirmPublishForm quizId={quiz.id} title={quiz.title} />
+              <div className="ra-quiz-publish-panel">
+                <div><span className="ra-quiz-eyebrow">Ready to go live?</span><p>Choose when students can begin and when new attempts should stop.</p></div>
+                <ConfirmPublishForm quizId={quiz.id} title={quiz.title} />
+              </div>
             ) : null}
             {quiz.status !== 'draft' ? (
               <div className="ra-quiz-schedule-controls">
-                <h3>{quiz.status === 'closed' ? 'Set a new quiz window' : 'Change quiz window'}</h3>
+                <div className="ra-quiz-section-heading"><span className="ra-quiz-eyebrow">Availability</span><h3>{quiz.status === 'closed' ? 'Set a new quiz window' : 'Manage quiz schedule'}</h3></div>
                 <QuizScheduleForm
                   quizId={quiz.id}
                   title={quiz.title}
@@ -184,14 +225,15 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
 
             {quiz.status !== 'draft' ? (
               <div className="ra-quiz-published-link">
+                <div className="ra-quiz-section-heading"><span className="ra-quiz-eyebrow">Share with students</span><h3>Quiz link and announcement</h3></div>
                 <label htmlFor={`quiz-link-${quiz.id}`}>Student quiz link</label>
-                <div><input id={`quiz-link-${quiz.id}`} readOnly value={quizUrl} onFocus={(event) => event.target.select()} /><Link className="btn btn-secondary" href={quizUrl} target="_blank" rel="noopener noreferrer">Open quiz</Link></div>
+                <div className="ra-quiz-link-row"><input id={`quiz-link-${quiz.id}`} readOnly value={quizUrl} onFocus={(event) => event.target.select()} /><Link className="btn btn-secondary" href={quizUrl} target="_blank" rel="noopener noreferrer">Open quiz</Link></div>
                 <QuizShareMessage message={announcement} />
               </div>
             ) : null}
 
             <details className="ra-quiz-audit">
-              <summary>Recent activity</summary>
+              <summary>Recent activity <span>{(auditByQuiz.get(quiz.id) || []).length} entries</span></summary>
               {(auditByQuiz.get(quiz.id) || []).length ? (
                 <ul>{auditByQuiz.get(quiz.id).map((event) => (
                   <li key={event.id}>
@@ -204,6 +246,6 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
           </section>
         );
       })}
-    </>
+    </div>
   );
 }
