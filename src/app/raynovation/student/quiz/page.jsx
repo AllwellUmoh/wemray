@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import StudentDashboardShell from '../StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
-import { query } from '@/lib/db';
-import { formatLagosDateTime, getQuizWindowState } from '@/lib/raynovation/quiz-schedule';
+import { formatLagosDateTime } from '@/lib/raynovation/quiz-schedule';
+import { getRaynovationQuizAlert, getRaynovationStudentQuiz } from '@/lib/raynovation/student-quiz';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,21 +51,8 @@ export default async function RaynovationStudentQuizPage() {
   const { student } = await requireRaynovationStudent();
   if (student.must_change_password) redirect('/raynovation/student/change-password');
 
-  const result = await query(
-    `select q.id, q.slug, q.title, q.description, q.duration_seconds, q.status,
-            q.opens_at, q.closes_at,
-            (select count(*)::int from raynovation_quiz_questions where quiz_id = q.id) as question_count,
-            a.id as attempt_id, a.status as attempt_status
-     from raynovation_quizzes q
-     left join raynovation_quiz_attempts a
-       on a.quiz_id = q.id and a.student_user_id = $1
-     where q.status in ('published', 'closed') or a.id is not null
-     order by q.published_at desc nulls last, q.id desc
-     limit 1`,
-    [student.user_id],
-  );
-  const quiz = result.rows[0] || null;
-  const windowState = quiz ? getQuizWindowState(quiz) : null;
+  const quiz = await getRaynovationStudentQuiz(student.user_id);
+  const windowState = quiz?.window_state || null;
   const status = quiz ? quizStatusCopy(quiz, windowState) : null;
   const canOpenQuiz = quiz && (quiz.attempt_status || windowState === 'open');
   const actionLabel = quiz?.attempt_status === 'in_progress'
@@ -75,7 +62,7 @@ export default async function RaynovationStudentQuizPage() {
       : 'Start quiz';
 
   return (
-    <StudentDashboardShell student={student} activeSection="quiz">
+    <StudentDashboardShell student={student} activeSection="quiz" quizAlert={getRaynovationQuizAlert(quiz)}>
       <main className="ryst-content ryst-quiz-page">
         <div className="ryst-quiz-page-heading">
           <p className="ryst-eyebrow">RAYNOVATION 1.0 · ASSESSMENT</p>

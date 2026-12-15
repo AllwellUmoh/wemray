@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import StudentLogoutButton from './StudentLogoutButton';
+import QuizAvailableModal from './QuizAvailableModal';
 
 const disabledItems = ['Learning materials', 'Session schedule', 'Certificates'];
 
-export default function StudentDashboardShell({ student, children, activeSection = 'overview' }) {
+export default function StudentDashboardShell({ student, children, activeSection = 'overview', quizAlert = null }) {
   const firstName = student.name?.trim().split(/\s+/)[0] || 'Student';
   return (
     <div className="ryst-dashboard">
@@ -23,6 +24,7 @@ export default function StudentDashboardShell({ student, children, activeSection
         {children}
         <footer className="ryst-footer">Wemray Technology <span>·</span> In partnership with Nexab Solutions Ltd</footer>
       </section>
+      {quizAlert ? <QuizAvailableModal quiz={quizAlert} /> : null}
     </div>
   );
 }

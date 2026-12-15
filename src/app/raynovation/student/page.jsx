@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import StudentDashboardShell from './StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
+import { getRaynovationQuizAlert, getRaynovationStudentQuiz } from '@/lib/raynovation/student-quiz';
 
 function scholarshipStatus(status) {
   if (status === 'accepted' || status === 'selected') {
@@ -24,9 +25,10 @@ export default async function RaynovationStudentDashboardPage() {
   const status = scholarshipStatus(student.status);
   const firstName = student.name?.trim().split(/\s+/)[0] || 'there';
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));
+  const quiz = await getRaynovationStudentQuiz(student.user_id);
 
   return (
-    <StudentDashboardShell student={student}>
+    <StudentDashboardShell student={student} quizAlert={getRaynovationQuizAlert(quiz)}>
       <main className="ryst-content">
         <div className="ryst-welcome">
           <div><p className="ryst-eyebrow">YOUR NEXT CHAPTER STARTS HERE</p><h1>Hello, {firstName}.</h1><p>Here’s where things stand with your Raynovation application.</p></div>
