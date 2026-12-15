@@ -10,14 +10,13 @@ function normalizeOptions(options) {
 }
 
 export function validateRaynovationQuestionBank(input) {
-  if (!Array.isArray(input) || input.length !== 60) {
-    return { valid: false, error: 'The question file must contain exactly 60 questions.' };
+  if (!Array.isArray(input) || input.length < 200 || input.length > 2000) {
+    return { valid: false, error: 'The question file must contain between 200 and 2,000 questions.' };
   }
 
   const questions = [];
   const numbers = new Set();
   const subjects = new Map([...SUBJECTS].map((subject) => [subject, 0]));
-  const types = new Map([...QUESTION_TYPES].map((type) => [type, 0]));
 
   for (const [index, raw] of input.entries()) {
     const number = Number(raw?.number ?? raw?.question_number);
@@ -27,8 +26,8 @@ export function validateRaynovationQuestionBank(input) {
     const options = normalizeOptions(raw?.options);
     const answer = raw?.answer ?? raw?.correct_answer;
 
-    if (!Number.isInteger(number) || number < 1 || number > 60 || numbers.has(number)) {
-      return { valid: false, error: `Question ${index + 1} needs a unique number from 1 to 60.` };
+    if (!Number.isInteger(number) || number < 1 || number > 2000 || numbers.has(number)) {
+      return { valid: false, error: `Question ${index + 1} needs a unique number from 1 to 2,000.` };
     }
     if (!SUBJECTS.has(subject)) return { valid: false, error: `Question ${number} has an unsupported subject.` };
     if (!QUESTION_TYPES.has(type)) return { valid: false, error: `Question ${number} has an unsupported question type.` };
@@ -55,15 +54,11 @@ export function validateRaynovationQuestionBank(input) {
 
     numbers.add(number);
     subjects.set(subject, subjects.get(subject) + 1);
-    types.set(type, types.get(type) + 1);
     questions.push({ number, subject, type, prompt, options, answer });
   }
 
   for (const [subject, count] of subjects) {
-    if (count !== 15) return { valid: false, error: `The question file must have 15 ${subject.replaceAll('_', ' ')} questions; found ${count}.` };
-  }
-  for (const [type, count] of types) {
-    if (count !== 15) return { valid: false, error: `The question file must have 15 ${type.replaceAll('_', ' ')} questions; found ${count}.` };
+    if (count < 50) return { valid: false, error: `The question file needs at least 50 ${subject.replaceAll('_', ' ')} questions; found ${count}.` };
   }
 
   questions.sort((left, right) => left.number - right.number);

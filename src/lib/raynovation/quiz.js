@@ -69,11 +69,13 @@ export async function finalizeRaynovationQuizAttempt(client, attemptId, studentU
 
   const rows = await client.query(
     `select q.id, q.question_type, q.correct_answer, q.points, r.answer
-     from raynovation_quiz_questions q
+     from raynovation_quiz_attempt_questions aq
+     join raynovation_quiz_questions q
+       on q.id = aq.question_id and q.quiz_id = aq.quiz_id
      left join raynovation_quiz_responses r
        on r.question_id = q.id and r.attempt_id = $1 and r.quiz_id = q.quiz_id
-     where q.quiz_id = $2
-     order by q.question_number`,
+     where aq.attempt_id = $1 and aq.quiz_id = $2
+     order by aq.position`,
     [attempt.id, attempt.quiz_id],
   );
 

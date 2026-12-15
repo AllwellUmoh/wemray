@@ -1,7 +1,9 @@
+import { RAYNOVATION_EXTRA_QUESTIONS } from './raynovation-general-quiz-extra.js';
+
 export const RAYNOVATION_GENERAL_QUIZ = {
   slug: 'raynovation-general-skills-2027',
   title: 'Raynovation General Skills Quiz',
-  description: 'A 60-question assessment covering computer knowledge, mathematics, English, and problem solving.',
+  description: 'A 200-question bank covering computer knowledge, mathematics, English, and problem solving. Each attempt draws 60 questions at random.',
   durationSeconds: 20 * 60,
   questions: [
     { number: 1, subject: 'computer', type: 'single_choice', prompt: 'Which computer component executes most program instructions?', options: [['a', 'Monitor'], ['b', 'CPU'], ['c', 'Keyboard'], ['d', 'Speaker']], answer: 'b' },
@@ -67,5 +69,6 @@ export const RAYNOVATION_GENERAL_QUIZ = {
     { number: 58, subject: 'problem_solving', type: 'short_answer', prompt: 'A 24-page booklet has a diagram on every fourth page, starting on page 4. How many diagrams are in the booklet?', options: [], answer: ['6'] },
     { number: 59, subject: 'problem_solving', type: 'short_answer', prompt: 'A team needs 18 chairs and already has 11. How many more chairs are needed?', options: [], answer: ['7'] },
     { number: 60, subject: 'problem_solving', type: 'short_answer', prompt: 'Thirty biscuits are shared equally among 5 people. How many biscuits does each person receive?', options: [], answer: ['6'] },
+    ...RAYNOVATION_EXTRA_QUESTIONS,
   ],
 };

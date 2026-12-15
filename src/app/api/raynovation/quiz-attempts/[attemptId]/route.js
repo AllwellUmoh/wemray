@@ -59,13 +59,20 @@ export async function GET(_request, { params }) {
 
   const [questionsResult, responsesResult] = await Promise.all([
     pool.query(
-      `select id, question_number, subject, question_type, prompt, options, points
-       from raynovation_quiz_questions where quiz_id = $1 order by question_number`,
-      [attempt.quiz_id],
+      `select q.id, q.question_number, q.subject, q.question_type, q.prompt, q.options, q.points,
+              aq.position
+       from raynovation_quiz_attempt_questions aq
+       join raynovation_quiz_questions q on q.id = aq.question_id and q.quiz_id = aq.quiz_id
+       where aq.attempt_id = $1 and aq.quiz_id = $2
+       order by aq.position`,
+      [attempt.id, attempt.quiz_id],
     ),
     pool.query(
-      `select question_id, answer from raynovation_quiz_responses
-       where attempt_id = $1 order by question_id`,
+      `select r.question_id, r.answer
+       from raynovation_quiz_responses r
+       join raynovation_quiz_attempt_questions aq
+         on aq.attempt_id = r.attempt_id and aq.question_id = r.question_id
+       where r.attempt_id = $1 order by aq.position`,
       [attempt.id],
     ),
   ]);

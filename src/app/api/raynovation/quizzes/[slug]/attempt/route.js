@@ -53,11 +53,15 @@ export async function POST(request, { params }) {
         await client.query('rollback');
         return json({ error: 'This quiz is not accepting new attempts at this time.' }, 409);
       }
-      const questionCount = await client.query(
-        'select count(*)::int as count from raynovation_quiz_questions where quiz_id = $1',
+      const questionGroups = await client.query(
+        `select subject, count(*)::int as count
+         from raynovation_quiz_questions where quiz_id = $1
+         group by subject`,
         [quiz.id],
       );
-      if (questionCount.rows[0].count !== 60) {
+      const groupCounts = new Map(questionGroups.rows.map((group) => [group.subject, group.count]));
+      if (['computer', 'maths', 'english', 'problem_solving']
+        .some((subject) => (groupCounts.get(subject) || 0) < 50)) {
         await client.query('rollback');
         return json({ error: 'This quiz is not ready to start.' }, 409);
       }
@@ -82,6 +86,39 @@ export async function POST(request, { params }) {
           [quiz.id, context.student.user_id],
         );
         attempt = attemptResult.rows[0];
+      }
+    }
+
+    if (attempt) {
+      let selectedCount = await client.query(
+        'select count(*)::int as count from raynovation_quiz_attempt_questions where attempt_id = $1',
+        [attempt.id],
+      );
+      if (selectedCount.rows[0].count === 0) {
+        await client.query(
+          `with ranked as (
+             select id, subject,
+                    row_number() over (partition by subject order by random()) as subject_rank
+             from raynovation_quiz_questions
+             where quiz_id = $2
+           ), sampled as (
+             select id, subject from ranked where subject_rank <= 15
+           ), shuffled as (
+             select id, row_number() over (order by random())::int as position
+             from sampled
+           )
+           insert into raynovation_quiz_attempt_questions (attempt_id, quiz_id, question_id, position)
+           select $1, $2, id, position from shuffled`,
+          [attempt.id, quiz.id],
+        );
+        selectedCount = await client.query(
+          'select count(*)::int as count from raynovation_quiz_attempt_questions where attempt_id = $1',
+          [attempt.id],
+        );
+      }
+      if (selectedCount.rows[0].count !== 60) {
+        await client.query('rollback');
+        return json({ error: 'This quiz is not ready to start. Please contact the Raynovation team.' }, 409);
       }
     }
 

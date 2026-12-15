@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { query } from '@/lib/db';
+import { SITE } from '@/lib/seo';
 import { getQuizWindowState, toLagosDateTimeInput } from '@/lib/raynovation/quiz-schedule';
 import QuizShareMessage from './QuizShareMessage';
-import QuizDraftForm from './QuizDraftForm';
 import ConfirmPublishForm from './ConfirmPublishForm';
 import QuizScheduleForm from './QuizScheduleForm';
 import StopQuizForm from './StopQuizForm';
@@ -21,7 +21,7 @@ const NOTICE = {
   updated: ['success', 'Draft revision saved.'],
   'import-required': ['error', 'Choose a JSON question file before saving the quiz.'],
   'import-too-large': ['error', 'The JSON question file must be smaller than 512 KB.'],
-  'import-invalid': ['error', 'Check the title, slug, time limit, and JSON. It must have exactly 60 valid questions, with 15 per subject and question type.'],
+  'import-invalid': ['error', 'Use a valid question file with at least 50 questions in each subject (200 minimum total).'],
   'slug-taken': ['error', 'That quiz URL slug is already in use. Choose another.'],
   'cannot-edit': ['error', 'A quiz can only be edited while it is a draft with no attempts.'],
   'save-failed': ['error', 'The quiz draft could not be saved. Please try again.'],
@@ -30,22 +30,11 @@ const NOTICE = {
   'schedule-open': ['success', 'The quiz is enabled now and will stop accepting new attempts at its scheduled end time.'],
   'schedule-invalid': ['error', 'Choose a valid opening and stopping time in Nigeria time. The stop time must be after the open time and in the future.'],
   'schedule-failed': ['error', 'The quiz schedule could not be saved. Please try again.'],
-  'question-set-invalid': ['error', 'The quiz cannot be published until it has exactly 60 questions, with 15 per subject and question type.'],
+  'question-set-invalid': ['error', 'The question bank needs at least 50 questions in each subject before it can be published.'],
   'publish-failed': ['error', 'The quiz could not be published. Please try again.'],
   'not-open': ['info', 'This quiz is not currently open.'],
   'close-failed': ['error', 'The quiz could not be closed. Please try again.'],
 };
-
-function publicQuizOrigin() {
-  const raw = process.env.RAYNOVATION_SITE_URL || 'https://ranovation.wemray.com';
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== 'https:' && process.env.NODE_ENV === 'production') return 'https://ranovation.wemray.com';
-    return url.origin;
-  } catch {
-    return 'https://ranovation.wemray.com';
-  }
-}
 
 function dateTime(value) {
   if (!value) return '—';
@@ -86,7 +75,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
     if (events.length < 5) events.push(event);
     auditByQuiz.set(event.quiz_id, events);
   }
-  const publicOrigin = publicQuizOrigin();
+  const publicOrigin = SITE.url;
   const details = await Promise.all(quizRows.map(async (quiz) => {
     const [counts, questions] = await Promise.all([
       query(
@@ -114,9 +103,12 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
         <div>
           <p className="ra-quiz-eyebrow">Raynovation 1.0 <span aria-hidden="true">/</span> Assessments</p>
           <h1>Quiz management</h1>
-          <p>Review question sets, schedule student access, and share the assessment link.</p>
+          <p>Manage question banks, schedule student access, and share the correct student link.</p>
         </div>
-        <span className="ra-quiz-page-mark"><i aria-hidden="true">R</i><span>Wemray<br />Admin workspace</span></span>
+        <div className="ra-quiz-heading-actions">
+          <Link className="btn btn-primary" href="/admin/raynovation-quizzes/new">Add a quiz</Link>
+          <span className="ra-quiz-page-mark"><i aria-hidden="true">R</i><span>Wemray<br />Admin workspace</span></span>
+        </div>
       </header>
 
       {notice ? <p className={`ra-notice ra-notice-${notice[0]}`} role="status">{notice[1]}</p> : null}
@@ -128,29 +120,21 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
         <div><span>Attempts started</span><strong>{totalAttempts}</strong><small>Across all quizzes</small></div>
       </section>
 
-      <details className="ra-quiz-create">
-        <summary>
-          <span className="ra-quiz-create-icon" aria-hidden="true">+</span>
-          <span className="ra-quiz-create-copy"><strong>Create a quiz draft</strong><small>Import a reviewed 60-question set to prepare a new assessment.</small></span>
-          <span className="ra-quiz-create-action">Open form <span aria-hidden="true">⌄</span></span>
-        </summary>
-        <QuizDraftForm />
-      </details>
-
       {quizRows.length === 0 ? (
         <section className="ra-quiz-empty-state">
           <span className="ra-quiz-eyebrow">Your assessment library</span>
           <h2>No quizzes yet</h2>
           <p>Start with a quiz draft. You can review its questions and schedule when students can begin.</p>
+          <Link className="btn btn-primary" href="/admin/raynovation-quizzes/new">Create your first quiz</Link>
           <span className="ra-quiz-empty-mark" aria-hidden="true">R<span>1.0</span></span>
         </section>
       ) : quizRows.map((quiz) => {
-        const quizUrl = `${publicOrigin}/quiz/${quiz.slug}`;
+        const quizUrl = `${publicOrigin}/raynovation/quiz/${quiz.slug}`;
         const windowState = getQuizWindowState(quiz);
         const scheduleLine = quiz.opens_at && quiz.closes_at
           ? `\nOpens (Nigeria time): ${dateTime(quiz.opens_at)}\nStops (Nigeria time): ${dateTime(quiz.closes_at)}\n`
           : '';
-        const announcement = `${quiz.title}\n\n${quiz.question_count} questions · ${Math.floor(quiz.duration_seconds / 60)} minutes · one attempt per student.${scheduleLine}\nSign in with your Raynovation student account before starting.\n\nStart here: ${quizUrl}`;
+        const announcement = `${quiz.title}\n\n60 questions selected at random from a ${quiz.question_count}-question bank · ${Math.floor(quiz.duration_seconds / 60)} minutes · one attempt per student.${scheduleLine}\nSign in with your Raynovation student account before starting.\n\nStart here: ${quizUrl}`;
         const details = detailsByQuiz.get(quiz.id) || { breakdown: [], questions: [] };
         const breakdown = details.breakdown;
         return (
@@ -161,7 +145,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
                 <h2>{quiz.title}</h2>
                 <p>{quiz.description}</p>
               </div>
-              <div className="ra-quiz-question-count"><strong>{quiz.question_count}<span>/60</span></strong><small>questions</small></div>
+              <div className="ra-quiz-question-count"><strong>{quiz.question_count}</strong><small>in question bank</small></div>
             </div>
             <dl className="ra-quiz-stats">
               <div><dt>Time limit</dt><dd>{Math.floor(quiz.duration_seconds / 60)} min</dd></div>
@@ -171,6 +155,8 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
               <div><dt>Opens · Nigeria time</dt><dd>{quiz.opens_at ? dateTime(quiz.opens_at) : 'When enabled'}</dd></div>
               <div><dt>{quiz.status === 'closed' ? 'Stopped manually' : 'Scheduled stop'}</dt><dd>{quiz.status === 'closed' && quiz.closed_at ? dateTime(quiz.closed_at) : quiz.closes_at ? dateTime(quiz.closes_at) : 'When stopped manually'}</dd></div>
             </dl>
+
+            <p className="ra-quiz-random-draw">Each attempt receives 60 randomly selected questions · 15 from each subject.</p>
 
             <details className="ra-quiz-breakdown">
               <summary><span>Question balance</span><small>Review distribution by subject and question type</small></summary>
@@ -201,7 +187,11 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
               ))}</ol>
             </details>
 
-            {quiz.status === 'draft' ? <QuizDraftForm quiz={quiz} /> : null}
+            {quiz.status === 'draft' ? (
+              <div className="ra-quiz-edit-link">
+                <Link className="btn btn-secondary" href={`/admin/raynovation-quizzes/${quiz.id}/edit`}>Edit quiz and question bank</Link>
+              </div>
+            ) : null}
 
             {quiz.status === 'draft' ? (
               <div className="ra-quiz-publish-panel">

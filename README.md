@@ -88,12 +88,12 @@ marketing site, contact enquiries, and a restricted admin area.
    npm run dev
    ```
 
-   `npm run db:raynovation-quiz` applies the Raynovation quiz schema and schedule fields, then seeds the 60-question general-skills quiz as a **draft**. It uses the current `DATABASE_URL` loaded from the environment, including `.env.local`. Confirm that it points to the intended database before running it. The script is idempotent for the complete seeded quiz and refuses to overwrite a partial set or a quiz with attempts.
+   `npm run db:raynovation-quiz` applies the Raynovation quiz schema, schedule fields, and per-attempt question-selection table, then seeds the 200-question general-skills quiz as a **draft**. It uses the current `DATABASE_URL` loaded from the environment, including `.env.local`. Confirm that it points to the intended database before running it. When it finds the original 60-question bank, it appends the new questions without changing those original questions or existing attempts.
 
 ## Raynovation quiz operations
 
 - Configure `RAYNOVATION_SITE_URL=https://ranovation.wemray.com` and, when supplied by the program owner, `RAYNOVATION_WHATSAPP_GROUP_URL=https://chat.whatsapp.com/...` in the deployment environment.
-- Sign in as an administrator and open `/admin/raynovation-quizzes`. Download the starter JSON, create or revise a draft by uploading a validated 60-question JSON file, and review its question preview and balance before publishing. Set the opening and stopping date and time in Nigeria time (Africa/Lagos); the server automatically accepts or stops new attempts at those times. An admin can also stop the quiz immediately.
+- Sign in as an administrator and open `/admin/raynovation-quizzes`. Use **Add a quiz** to open the dedicated quiz editor. Download the starter JSON, create or revise a draft with at least 50 questions in each of the four subjects, and review its question preview and balance before publishing. Each student receives 15 randomly selected questions per subject (60 total), saved to that attempt. Set the opening and stopping date and time in Nigeria time (Africa/Lagos); the server automatically accepts or stops new attempts at those times. An admin can also stop the quiz immediately.
 - Students who started before the scheduled stop can finish their existing timed attempt. The schedule is checked on each request and does not need a background scheduler.
 - Publish only after the program owner approves the questions, scoring, link, and cohort timing. Once published, the question set is locked and each signed-in Raynovation student can make one attempt.
 - Students sign in using the account created by their application, open the quiz from their dashboard or shared link, and get 20 minutes from their start time. Responses autosave and the score is shown after submission.

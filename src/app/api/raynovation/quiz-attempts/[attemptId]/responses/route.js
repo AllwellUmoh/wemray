@@ -69,9 +69,12 @@ export async function PUT(request, { params }) {
     }
 
     const questionResult = await client.query(
-      `select id, quiz_id, question_type, options
-       from raynovation_quiz_questions where quiz_id = $1 and id = any($2::bigint[])`,
-      [attempt.quiz_id, [...questionIds]],
+      `select q.id, q.quiz_id, q.question_type, q.options
+       from raynovation_quiz_questions q
+       join raynovation_quiz_attempt_questions aq
+         on aq.question_id = q.id and aq.quiz_id = q.quiz_id
+       where aq.attempt_id = $1 and q.quiz_id = $2 and q.id = any($3::bigint[])`,
+      [attempt.id, attempt.quiz_id, [...questionIds]],
     );
     if (questionResult.rows.length !== normalizedEntries.length) {
       await client.query('rollback');

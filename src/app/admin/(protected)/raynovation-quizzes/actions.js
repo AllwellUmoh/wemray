@@ -31,17 +31,18 @@ export async function saveRaynovationQuiz(formData) {
   const description = String(formData.get('description') || '').trim();
   const durationMinutes = Number(formData.get('durationMinutes'));
   const file = formData.get('questionFile');
+  const hasQuestionFile = Boolean(file && typeof file.text === 'function' && file.size > 0);
 
   if (quizId && !/^\d{1,18}$/.test(quizId)) redirect(noticePath('invalid'));
   if (!title || title.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
       description.length > 2000 || !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 120) {
     redirect(noticePath('import-invalid'));
   }
-  if (!file || typeof file.text !== 'function' || file.size === 0) redirect(noticePath('import-required'));
-  if (file.size > 512_000) redirect(noticePath('import-too-large'));
+  if (!quizId && !hasQuestionFile) redirect(noticePath('import-required'));
+  if (hasQuestionFile && file.size > 512_000) redirect(noticePath('import-too-large'));
 
-  const imported = parseRaynovationQuestionFile(await file.text());
-  if (!imported.valid) redirect(noticePath('import-invalid'));
+  const imported = hasQuestionFile ? parseRaynovationQuestionFile(await file.text()) : null;
+  if (imported && !imported.valid) redirect(noticePath('import-invalid'));
 
   const client = await pool.connect();
   try {
@@ -84,8 +85,12 @@ export async function saveRaynovationQuiz(formData) {
         [quiz.id, title, slug, description, durationMinutes * 60],
       );
       quiz = updated.rows[0];
-      await client.query('delete from raynovation_quiz_questions where quiz_id = $1', [quiz.id]);
-      eventType = 'question_set_replaced';
+      if (imported) {
+        await client.query('delete from raynovation_quiz_questions where quiz_id = $1', [quiz.id]);
+        eventType = 'question_set_replaced';
+      } else {
+        eventType = 'quiz_updated';
+      }
     } else {
       const created = await client.query(
         `insert into raynovation_quizzes
@@ -98,12 +103,16 @@ export async function saveRaynovationQuiz(formData) {
       eventType = 'quiz_created';
     }
 
-    await insertQuestionSet(client, quiz.id, imported.questions);
+    if (imported) await insertQuestionSet(client, quiz.id, imported.questions);
+    const questionCountResult = await client.query(
+      'select count(*)::int as count from raynovation_quiz_questions where quiz_id = $1',
+      [quiz.id],
+    );
     await client.query(
       `insert into raynovation_quiz_audit_events
          (quiz_id, quiz_version, actor_user_id, event_type, event_data)
        values ($1, $2, $3, $4, $5::jsonb)`,
-      [quiz.id, quiz.version, session.user.id, eventType, JSON.stringify({ questionCount: 60, durationMinutes })],
+      [quiz.id, quiz.version, session.user.id, eventType, JSON.stringify({ questionCount: questionCountResult.rows[0].count, durationMinutes })],
     );
     await client.query('commit');
   } catch (error) {
@@ -160,18 +169,13 @@ export async function publishRaynovationQuiz(formData) {
           count(*) filter (where subject = 'maths')::int as maths,
           count(*) filter (where subject = 'english')::int as english,
           count(*) filter (where subject = 'problem_solving')::int as problem_solving,
-          count(*) filter (where question_type = 'single_choice')::int as single_choice,
-          count(*) filter (where question_type = 'true_false')::int as true_false,
-          count(*) filter (where question_type = 'multi_select')::int as multi_select,
-          count(*) filter (where question_type = 'short_answer')::int as short_answer,
           count(*) filter (where correct_answer is null)::int as missing_answer
          from raynovation_quiz_questions where quiz_id = $1`,
         [quizId],
       );
       const counts = totals.rows[0];
-      const valid = counts.total === 60 && counts.missing_answer === 0 &&
-        ['computer', 'maths', 'english', 'problem_solving', 'single_choice', 'true_false', 'multi_select', 'short_answer']
-          .every((key) => counts[key] === 15);
+      const valid = counts.total >= 200 && counts.missing_answer === 0 &&
+        ['computer', 'maths', 'english', 'problem_solving'].every((key) => counts[key] >= 50);
       if (!valid) {
         await client.query('rollback');
         redirect(noticePath('question-set-invalid'));

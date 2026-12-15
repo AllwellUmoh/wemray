@@ -4,8 +4,8 @@ import { saveRaynovationQuiz } from './actions';
 export default function QuizDraftForm({ quiz = null }) {
   return (
     <section className="admin-card ra-quiz-import-card">
-      <h2>{quiz ? 'Edit draft question set' : 'Create a quiz draft'}</h2>
-      <p>Import a JSON file with exactly 60 questions, balanced across all four subjects and question types. Published quizzes and quizzes with attempts are locked.</p>
+      <h2>{quiz ? 'Edit a quiz draft' : 'Create a quiz draft'}</h2>
+      <p>Upload a question bank with at least 50 questions in each subject. Every student attempt will randomly receive 15 questions per subject (60 total).</p>
       <div className="ra-quiz-template-links">
         <Link className="btn btn-secondary" href="/admin/raynovation-quizzes/export/starter">Download starter JSON</Link>
         {quiz ? <Link className="btn btn-secondary" href={`/admin/raynovation-quizzes/export/${quiz.id}`}>Download this quiz JSON</Link> : null}
@@ -25,11 +25,12 @@ export default function QuizDraftForm({ quiz = null }) {
           <textarea name="description" rows="3" maxLength={2000} defaultValue={quiz?.description || ''} />
         </label>
         <label className="ra-quiz-import-full">Question JSON file
-          <input name="questionFile" type="file" accept=".json,application/json" required />
+          <input name="questionFile" type="file" accept=".json,application/json" required={!quiz} />
         </label>
-        <button className="btn btn-primary" type="submit">{quiz ? 'Save draft revision' : 'Create quiz draft'}</button>
+        {quiz ? <p className="ra-quiz-import-full ra-quiz-publish-help">Leave the file empty to keep the current question bank. Upload a replacement to revise the bank.</p> : null}
+        <button className="btn btn-primary" type="submit">{quiz ? 'Save quiz changes' : 'Create quiz draft'}</button>
       </form>
-      {quiz ? <p className="ra-quiz-publish-help">Saving replaces this draft’s question set and increments its revision. This is disabled after the quiz is published or anyone starts an attempt.</p> : null}
+      {quiz ? <p className="ra-quiz-publish-help">Published quizzes and quizzes with attempts are locked to protect student attempts.</p> : null}
     </section>
   );
 }

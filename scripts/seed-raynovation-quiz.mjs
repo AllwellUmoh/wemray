@@ -12,20 +12,17 @@ if (!connectionString) throw new Error('DATABASE_URL is required to seed the Ray
 
 function verifySeed() {
   const questions = RAYNOVATION_GENERAL_QUIZ.questions;
-  if (questions.length !== 60) throw new Error(`Expected 60 questions; found ${questions.length}.`);
+  if (questions.length < 200 || questions.length > 2000) {
+    throw new Error(`Expected a question bank from 200 to 2,000 questions; found ${questions.length}.`);
+  }
   const subjects = ['computer', 'maths', 'english', 'problem_solving'];
-  const types = ['single_choice', 'true_false', 'multi_select', 'short_answer'];
   for (const subject of subjects) {
     const count = questions.filter((question) => question.subject === subject).length;
-    if (count !== 15) throw new Error(`Expected 15 ${subject} questions; found ${count}.`);
-  }
-  for (const type of types) {
-    const count = questions.filter((question) => question.type === type).length;
-    if (count !== 15) throw new Error(`Expected 15 ${type} questions; found ${count}.`);
+    if (count < 50) throw new Error(`Expected at least 50 ${subject} questions; found ${count}.`);
   }
   const numbers = new Set(questions.map((question) => question.number));
-  if (numbers.size !== 60 || [...numbers].some((number) => !Number.isInteger(number) || number < 1 || number > 60)) {
-    throw new Error('Question numbers must be unique and range from 1 to 60.');
+  if (numbers.size !== questions.length || [...numbers].some((number) => !Number.isInteger(number) || number < 1 || number > 2000)) {
+    throw new Error('Question numbers must be unique and range from 1 to 2,000.');
   }
   for (const question of questions) {
     if (!String(question.prompt).trim() || question.answer === undefined || question.answer === null) {
@@ -62,6 +59,8 @@ try {
   await client.query(migration);
   const schedulingMigration = await readFile(resolve(process.cwd(), 'db/raynovation-quiz-scheduling.sql'), 'utf8');
   await client.query(schedulingMigration);
+  const questionPoolsMigration = await readFile(resolve(process.cwd(), 'db/raynovation-quiz-question-pools.sql'), 'utf8');
+  await client.query(questionPoolsMigration);
   await client.query('begin');
 
   let quizResult = await client.query(
@@ -88,7 +87,7 @@ try {
   );
   const existingCount = existing.rows[0].count;
   if (existingCount !== 0 &&
-      (existingCount !== 60 || existing.rows[0].first !== 1 || existing.rows[0].last !== 60)) {
+      !([60, 200].includes(existingCount) && existing.rows[0].first === 1 && existing.rows[0].last === existingCount)) {
     throw new Error(`Quiz has a partial question set (${existingCount}); refusing to overwrite it.`);
   }
   if (existingCount === 0 && quiz.status !== 'draft') {
@@ -96,7 +95,6 @@ try {
   }
 
   let inserted = 0;
-  let updated = 0;
   if (existingCount === 0) {
     for (const question of RAYNOVATION_GENERAL_QUIZ.questions) {
       await client.query(
@@ -109,37 +107,50 @@ try {
       );
       inserted += 1;
     }
-  } else if (quiz.status === 'draft') {
-    const attempts = await client.query(
-      'select count(*)::int as count from raynovation_quiz_attempts where quiz_id = $1',
-      [quiz.id],
-    );
-    if (attempts.rows[0].count > 0) {
-      throw new Error('The draft quiz already has attempts; refusing to replace its question set.');
-    }
-    for (const question of RAYNOVATION_GENERAL_QUIZ.questions) {
+  } else if (existingCount === 60) {
+    for (const question of RAYNOVATION_GENERAL_QUIZ.questions.filter((item) => item.number > 60)) {
       await client.query(
-        `update raynovation_quiz_questions
-         set subject = $3, question_type = $4, prompt = $5, options = $6::jsonb,
-             correct_answer = $7::jsonb, points = 1
-         where quiz_id = $1 and question_number = $2`,
+        `insert into raynovation_quiz_questions
+           (quiz_id, question_number, subject, question_type, prompt, options, correct_answer, points)
+         values ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, 1)`,
         [quiz.id, question.number, question.subject, question.type, question.prompt,
           JSON.stringify(question.options.map(([id, label]) => ({ id, label }))),
           JSON.stringify(question.answer)],
       );
-      updated += 1;
+      inserted += 1;
     }
+  }
+
+  const bankCount = await client.query(
+    'select count(*)::int as count from raynovation_quiz_questions where quiz_id = $1',
+    [quiz.id],
+  );
+
+  if (existingCount === 60 && inserted > 0) {
+    const expanded = await client.query(
+      `update raynovation_quizzes
+       set description = $2, version = version + 1, updated_at = now()
+       where id = $1
+       returning version`,
+      [quiz.id, RAYNOVATION_GENERAL_QUIZ.description],
+    );
+    await client.query(
+      `insert into raynovation_quiz_audit_events
+         (quiz_id, quiz_version, event_type, event_data)
+       values ($1, $2, 'quiz_updated', $3::jsonb)`,
+      [quiz.id, expanded.rows[0].version, JSON.stringify({ questionCount: bankCount.rows[0].count, source: 'seeded_question_bank_expansion' })],
+    );
   }
 
   await client.query('commit');
   console.log(JSON.stringify({
     migrationApplied: true,
     schedulingMigrationApplied: true,
+    questionPoolsMigrationApplied: true,
     quizSlug: RAYNOVATION_GENERAL_QUIZ.slug,
     quizStatus: quiz.status,
-    questionCount: existingCount || inserted,
+    questionCount: bankCount.rows[0].count,
     inserted,
-    updated,
     durationSeconds: RAYNOVATION_GENERAL_QUIZ.durationSeconds,
     attemptsAllowedPerStudent: 1,
   }));
