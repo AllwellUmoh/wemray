@@ -6,6 +6,7 @@ import QuizDraftForm from './QuizDraftForm';
 import ConfirmPublishForm from './ConfirmPublishForm';
 import QuizScheduleForm from './QuizScheduleForm';
 import StopQuizForm from './StopQuizForm';
+import QuizLinkField from './QuizLinkField';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -227,7 +228,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
               <div className="ra-quiz-published-link">
                 <div className="ra-quiz-section-heading"><span className="ra-quiz-eyebrow">Share with students</span><h3>Quiz link and announcement</h3></div>
                 <label htmlFor={`quiz-link-${quiz.id}`}>Student quiz link</label>
-                <div className="ra-quiz-link-row"><input id={`quiz-link-${quiz.id}`} readOnly value={quizUrl} onFocus={(event) => event.target.select()} /><Link className="btn btn-secondary" href={quizUrl} target="_blank" rel="noopener noreferrer">Open quiz</Link></div>
+                <div className="ra-quiz-link-row"><QuizLinkField id={`quiz-link-${quiz.id}`} value={quizUrl} /><Link className="btn btn-secondary" href={quizUrl} target="_blank" rel="noopener noreferrer">Open quiz</Link></div>
                 <QuizShareMessage message={announcement} />
               </div>
             ) : null}
