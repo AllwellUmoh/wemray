@@ -4,7 +4,7 @@ import Button from '../ui/Button';
 export default function NavigationAction({ account }) {
   if (!account) {
     return (
-      <Button to="/contact" variant="pur">
+      <Button to="https://www.wemray.com/contact" variant="pur">
         Start a Conversation
       </Button>
     );

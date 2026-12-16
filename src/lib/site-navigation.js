@@ -22,7 +22,7 @@ export async function getSiteNavigationAccount() {
   if (!userId || !email) return null;
 
   if (email === SUPER_ADMIN_EMAIL) {
-    return { href: '/admin', label: 'Admin Dashboard' };
+    return { href: 'https://www.wemray.com/admin', label: 'Admin Dashboard' };
   }
 
   try {
@@ -30,7 +30,7 @@ export async function getSiteNavigationAccount() {
       'select 1 from admin_users where user_id = $1 and email = $2 limit 1',
       [userId, email],
     );
-    if (admin.rows[0]) return { href: '/admin', label: 'Admin Dashboard' };
+    if (admin.rows[0]) return { href: 'https://www.wemray.com/admin', label: 'Admin Dashboard' };
 
     const student = await query(
       'select 1 from raynovation_students where user_id = $1 and email = $2 limit 1',

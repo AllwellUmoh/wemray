@@ -3,14 +3,16 @@ import NavigationAction from './NavigationAction';
 import { services } from '../../data/services';
 import { RAYNOVATION_ORIGIN } from '../../lib/raynovation/site-url';
 
+const WEMRAY_ORIGIN = 'https://www.wemray.com';
+
 const links = [
-  { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
+  { label: 'Home', to: `${WEMRAY_ORIGIN}/` },
+  { label: 'About', to: `${WEMRAY_ORIGIN}/about` },
 ];
 
 const tail = [
-  { label: 'Portfolio', to: '/portfolio' },
-  { label: 'Events', to: '/events' },
+  { label: 'Portfolio', to: `${WEMRAY_ORIGIN}/portfolio` },
+  { label: 'Events', to: `${WEMRAY_ORIGIN}/events` },
 ];
 
 export default function MobileMenuMarkup({ account = null }) {
@@ -30,11 +32,11 @@ export default function MobileMenuMarkup({ account = null }) {
         </summary>
         <div>
           {services.map((service) => (
-            <AppLink key={service.slug} to={`/services/${service.slug}`}>
+            <AppLink key={service.slug} to={`${WEMRAY_ORIGIN}/services/${service.slug}`}>
               {service.name}
             </AppLink>
           ))}
-          <AppLink to="/academy">Skills Training</AppLink>
+          <AppLink to={`${WEMRAY_ORIGIN}/academy`}>Skills Training</AppLink>
         </div>
       </details>
       {tail.map((link) => (
@@ -50,7 +52,7 @@ export default function MobileMenuMarkup({ account = null }) {
           </svg>
         </summary>
         <div>
-          <AppLink to="/academy">Overview</AppLink>
+          <AppLink to={`${WEMRAY_ORIGIN}/academy`}>Overview</AppLink>
           <AppLink to={RAYNOVATION_ORIGIN}>Raynovation</AppLink>
         </div>
       </details>
