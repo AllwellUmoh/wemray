@@ -54,7 +54,6 @@ export function isAllowedOrigin(request) {
     'https://wemray.com',
     'https://www.wemray.com',
     'https://raynovation.wemray.com',
-    'https://ranovation.wemray.com',
   ]
     .filter(Boolean)
     .map((value) => value.replace(/\/+$/, ''));

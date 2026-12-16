@@ -1,6 +1,6 @@
 # Raynovation quiz, WhatsApp, and subdomain plan
 
-**Status:** Quiz scheduling and the core student/admin build are in place; production deployment and launch inputs remain pending.
+**Status:** Raynovation is live at `raynovation.wemray.com`; the quiz remains unpublished, and the WhatsApp invite and staff pilot remain pending.
 **Prepared:** 14 December 2026  
 **Project reviewed:** `F:\wemray_official` (Next.js app, PostgreSQL, Better Auth, Vercel project `wemray`)
 
@@ -13,8 +13,8 @@
 - An admin can schedule the opening and stopping date/time in Africa/Lagos, reschedule a published or closed quiz, or stop it immediately. The server enforces the time window on attempt creation without a background job.
 - The application success screen has a configurable WhatsApp join button, visible URL, and copy control with a clipboard fallback. The program owner has not supplied the actual invite URL yet.
 - Host-aware routes, canonical metadata, Better Auth trusted origin, reset links, and redirects from the legacy Raynovation paths are configured in the app.
-- `ranovation.wemray.com` is assigned to the Vercel `wemray` project; public DNS resolves to Vercel and HTTPS currently responds. The deployed production bundle still needs the new host-routing code.
-- The quiz remains unpublished. No attempt has been started. Production deployment, end-to-end sign-in verification, and a staff pilot remain pending. The Vercel team is on Hobby, which does not support minute-level scheduled jobs; exact background finalization at attempt expiry needs an eligible scheduler.
+- `raynovation.wemray.com` is assigned to the Vercel `wemray` project; DNS and HTTPS are verified, and the homepage, application, and student sign-in routes are live. The old misspelled host redirects to the canonical host.
+- The quiz remains unpublished. No attempt has been started. A staff pilot remains pending. The Vercel team is on Hobby, which does not support minute-level scheduled jobs; exact background finalization at attempt expiry needs an eligible scheduler.
 
 ## 1. Goal
 
@@ -25,7 +25,7 @@ Build a reliable Raynovation application-to-quiz journey:
 3. An administrator prepares and publishes a 60-question quiz stored in PostgreSQL.
 4. Each eligible student gets one 20-minute attempt, with progress saved and answers scored on the server.
 5. The administrator gets a shareable quiz URL and a ready-to-copy announcement for the Raynovation WhatsApp group.
-6. Raynovation is reachable at `https://ranovation.wemray.com` while the existing Wemray website continues to work. This uses the exact spelling requested for the subdomain (`ranovation`, without the `y`).
+6. Raynovation is reachable at `https://raynovation.wemray.com` while the existing Wemray website continues to work.
 
 ## 2. Existing application foundation
 
@@ -38,7 +38,7 @@ Build a reliable Raynovation application-to-quiz journey:
 
 ## 2a. Git and hosting recommendation
 
-Keep Raynovation in the existing `F:\wemray_official` Git repository and deploy it through the existing Vercel project, `wemray`. A subdomain is a DNS and routing choice; it does not require a separate Git repository or a copy of the application. The Raynovation pages, application, student portal, and quiz can remain in the same Next.js app while `ranovation.wemray.com` is attached to that deployment and routed to the Raynovation experience.
+Keep Raynovation in the existing `F:\wemray_official` Git repository and deploy it through the existing Vercel project, `wemray`. A subdomain is a DNS and routing choice; it does not require a separate Git repository or a copy of the application. The Raynovation pages, application, student portal, and quiz remain in the same Next.js app and use `raynovation.wemray.com` as their canonical host.
 
 Consider a separate repository and Vercel project only if Raynovation later needs an independent release schedule, team/permission boundary, runtime, scaling profile, or environment secrets. A separate directory inside the current repo alone does not create deployment isolation; that would require configuring a monorepo root or a separately deployed project. For now, keep one source of truth and avoid copying application/auth/database code.
 
@@ -132,18 +132,15 @@ If quiz announcements are tracked, store quiz ID, channel, destination/group ref
 
 **Exit condition:** no unanswered choice blocks the database schema or student journey.
 
-### Phase 1 — Connect the Raynovation subdomain
+### Phase 1 — Connect the Raynovation subdomain (complete)
 
-1. In Vercel, open the existing `wemray` project and go to **Settings → Domains**.
-2. Add `ranovation.wemray.com` to that project.
-3. Vercel will show the exact DNS record for this project. At the authoritative DNS provider for `wemray.com`, add a `CNAME` with host/name `ranovation` and the exact target Vercel displays. Do not guess the target or use a generic Vercel hostname.
-4. Leave the apex (`@`), `www`, mail (`MX`), and unrelated DNS records unchanged. If a `ranovation` record already exists, check what it points to before replacing it. Leave any separate `raynovation` record unchanged unless you explicitly want to migrate that hostname too.
-5. Wait for Vercel to verify the record and provision HTTPS, then check the hostname from an external browser.
-6. Choose the desired URL layout. Recommended: `ranovation.wemray.com/` is the Raynovation landing page, `/apply` is the application, `/student` is the portal, and `/quiz/<slug>` is a quiz. Add host-aware rewrites while retaining the existing `/raynovation/...` routes for the main site.
-7. Update canonical metadata, generated application/quiz links, Better Auth trusted origins/base URL behavior, callbacks, and session cookie scope. Do not change the site-wide `NEXT_PUBLIC_SITE_URL` blindly because email links and SEO use it for the main website.
-8. Make `ranovation.wemray.com` the public canonical URL for Raynovation. Redirect the old `www.wemray.com/raynovation` entry to the new hostname after confirming route, login, and email links work, so old bookmarks and shared links still lead applicants to the program.
+1. `raynovation.wemray.com` is attached and verified on the Vercel `wemray` project; the DNS CNAME points to the project.
+2. The canonical routes are `/`, `/apply`, `/student`, and `/quiz/<slug>`. The active Next.js proxy rewrites them to the existing Raynovation routes.
+3. Legacy `www.wemray.com/raynovation/...` paths redirect to the matching clean path on `raynovation.wemray.com`.
+4. Canonical metadata, student email links, quiz links, Better Auth trusted origins, and password reset links use the new host. `NEXT_PUBLIC_SITE_URL` remains the main Wemray website URL.
+5. The old misspelled hostname is retained only as a Vercel redirect to `raynovation.wemray.com` so existing links continue to work.
 
-**Exit condition:** both `www.wemray.com` and `ranovation.wemray.com` serve the intended pages over HTTPS, and sign-in/session behavior works on the Raynovation hostname.
+**Exit condition:** complete. The homepage, application, and student sign-in routes return successfully on the canonical host, and the legacy path redirects to it.
 
 ### Phase 2 — Create the question set and PostgreSQL schema
 
@@ -237,7 +234,7 @@ If quiz announcements are tracked, store quiz ID, channel, destination/group ref
 | WhatsApp invite is forwarded or stale | Store the URL as configuration and rotate it when needed; use WhatsApp's available group controls for approval if appropriate. |
 | Automated group sending is unavailable for the existing cohort | MVP uses a ready-to-copy admin announcement; official Groups API eligibility and 8-person limit are checked before automation is considered. |
 | New hostname breaks login, links, or SEO | Treat host routing, auth origins, canonical URL, password reset, and email URLs as a dedicated subdomain phase. |
-| DNS changes disrupt the existing site or email | Add only the `raynovation` CNAME requested by Vercel; do not alter apex, `www`, or mail records. |
+| DNS changes disrupt the existing site or email | Keep the `raynovation` CNAME isolated; do not alter apex, `www`, or mail records. |
 
 ## 8. Information needed when implementation begins
 

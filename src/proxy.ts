@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
-import { LEGACY_RAYNOVATION_HOST, RAYNOVATION_HOST } from '@/lib/raynovation/site-url';
+import { RAYNOVATION_HOST } from '@/lib/raynovation/site-url';
 
 const WEMRAY_HOSTS = new Set(['wemray.com', 'www.wemray.com']);
 
@@ -28,10 +28,6 @@ export function proxy(request: NextRequest) {
   const hostname = (request.headers.get('host') || request.nextUrl.hostname)
     .split(':')[0]
     .toLowerCase();
-
-  if (hostname === LEGACY_RAYNOVATION_HOST) {
-    return redirectToRaynovation(request, canonicalRaynovationPath(pathname));
-  }
 
   if (WEMRAY_HOSTS.has(hostname)) {
     if (pathname === '/raynovation' || pathname.startsWith('/raynovation/')) {

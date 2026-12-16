@@ -4,7 +4,7 @@ import { SITE } from '../lib/seo';
 import { listCourseSitemapEntries } from '../lib/academy/courses';
 import { projects } from '../data/projects';
 import { listEventSitemapEntries } from '../lib/events';
-import { getRaynovationSiteOrigin, LEGACY_RAYNOVATION_HOST, RAYNOVATION_HOST } from '../lib/raynovation/site-url';
+import { getRaynovationSiteOrigin, RAYNOVATION_HOST } from '../lib/raynovation/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ function absoluteImageUrl(imagePath) {
 
 export default async function sitemap() {
   const host = (await headers()).get('host')?.split(':')[0].toLowerCase();
-  if ([RAYNOVATION_HOST, LEGACY_RAYNOVATION_HOST].includes(host)) {
+  if (host === RAYNOVATION_HOST) {
     return [{ url: `${getRaynovationSiteOrigin()}/` }];
   }
 

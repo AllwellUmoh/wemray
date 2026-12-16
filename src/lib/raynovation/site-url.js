@@ -1,5 +1,4 @@
 export const RAYNOVATION_HOST = 'raynovation.wemray.com';
-export const LEGACY_RAYNOVATION_HOST = 'ranovation.wemray.com';
 export const RAYNOVATION_ORIGIN = `https://${RAYNOVATION_HOST}`;
 
 export function getRaynovationSiteOrigin() {
