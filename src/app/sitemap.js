@@ -4,20 +4,9 @@ import { SITE } from '../lib/seo';
 import { listCourseSitemapEntries } from '../lib/academy/courses';
 import { projects } from '../data/projects';
 import { listEventSitemapEntries } from '../lib/events';
+import { getRaynovationSiteOrigin, LEGACY_RAYNOVATION_HOST, RAYNOVATION_HOST } from '../lib/raynovation/site-url';
 
 export const dynamic = 'force-dynamic';
-
-const RAYNOVATION_HOST = 'ranovation.wemray.com';
-
-function raynovationOrigin() {
-  try {
-    const url = new URL(process.env.RAYNOVATION_SITE_URL || `https://${RAYNOVATION_HOST}`);
-    if (url.protocol === 'https:' && url.hostname === RAYNOVATION_HOST) return url.origin;
-  } catch {
-    // Use the configured public Raynovation hostname below.
-  }
-  return `https://${RAYNOVATION_HOST}`;
-}
 
 function absoluteImageUrl(imagePath) {
   return imagePath ? new URL(imagePath, SITE.url).toString() : undefined;
@@ -25,8 +14,8 @@ function absoluteImageUrl(imagePath) {
 
 export default async function sitemap() {
   const host = (await headers()).get('host')?.split(':')[0].toLowerCase();
-  if (host === RAYNOVATION_HOST) {
-    return [{ url: `${raynovationOrigin()}/` }];
+  if ([RAYNOVATION_HOST, LEGACY_RAYNOVATION_HOST].includes(host)) {
+    return [{ url: `${getRaynovationSiteOrigin()}/` }];
   }
 
   const pages = [

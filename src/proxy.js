@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { LEGACY_RAYNOVATION_HOST, RAYNOVATION_HOST } from '@/lib/raynovation/site-url';
 
-const RAYNOVATION_HOST = 'ranovation.wemray.com';
 const WEMRAY_HOSTS = new Set(['wemray.com', 'www.wemray.com']);
+const LEGACY_RAYNOVATION_HOSTS = new Set([LEGACY_RAYNOVATION_HOST]);
 
 function rewrite(request, pathname) {
   const destination = request.nextUrl.clone();
@@ -9,26 +10,38 @@ function rewrite(request, pathname) {
   return NextResponse.rewrite(destination);
 }
 
+function canonicalRaynovationPath(pathname) {
+  return pathname.replace(/^\/raynovation(?=\/|$)/, '') || '/';
+}
+
+function redirectToRaynovation(request, pathname) {
+  const destination = request.nextUrl.clone();
+  destination.protocol = 'https:';
+  destination.hostname = RAYNOVATION_HOST;
+  destination.port = '';
+  destination.pathname = pathname;
+  return NextResponse.redirect(destination, 308);
+}
+
 export function proxy(request) {
   const hostname = (request.headers.get('host') || '').split(':')[0].toLowerCase();
+  const pathname = request.nextUrl.pathname;
+
+  if (LEGACY_RAYNOVATION_HOSTS.has(hostname)) {
+    return redirectToRaynovation(request, canonicalRaynovationPath(pathname));
+  }
+
   if (WEMRAY_HOSTS.has(hostname)) {
-    const pathname = request.nextUrl.pathname;
     if (pathname === '/raynovation' || pathname.startsWith('/raynovation/')) {
-      const destination = request.nextUrl.clone();
-      destination.protocol = 'https:';
-      destination.hostname = RAYNOVATION_HOST;
-      destination.port = '';
-      destination.pathname = pathname.replace(/^\/raynovation(?=\/|$)/, '') || '/';
-      return NextResponse.redirect(destination, 308);
+      return redirectToRaynovation(request, canonicalRaynovationPath(pathname));
     }
   }
   if (hostname !== RAYNOVATION_HOST) return NextResponse.next();
 
-  const pathname = request.nextUrl.pathname;
   if (pathname === '/raynovation' || pathname.startsWith('/raynovation/')) {
     const destination = request.nextUrl.clone();
-    destination.pathname = pathname.replace(/^\/raynovation(?=\/|$)/, '') || '/';
-    return NextResponse.redirect(destination, 307);
+    destination.pathname = canonicalRaynovationPath(pathname);
+    return NextResponse.redirect(destination, 308);
   }
 
   if (pathname === '/') {

@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { getRaynovationSiteOrigin } from './raynovation/site-url';
 
 const DEFAULT_FROM = 'Wemray Technology <no-reply@mail.wemray.com>';
 const ADMIN_EMAIL = (process.env.CONTACT_NOTIFICATION_EMAIL || 'hello@wemray.com').trim();
@@ -17,6 +18,10 @@ function siteUrl() {
     process.env.BETTER_AUTH_URL ||
     'http://localhost:3000'
   ).replace(/\/+$/, '');
+}
+
+function raynovationSiteUrl() {
+  return getRaynovationSiteOrigin().replace(/\/+$/, '');
 }
 
 export function escapeHtml(value = '') {
@@ -447,8 +452,8 @@ export async function sendInstalmentDue({ enrolment, course, amountKobo, dueDate
 export async function sendRaynovationApplicationConfirmation({ application, credentials = null }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
-  const dashboardUrl = `${siteUrl()}/raynovation/student`;
-  const loginUrl = `${siteUrl()}/raynovation/student/login`;
+  const dashboardUrl = `${raynovationSiteUrl()}/student`;
+  const loginUrl = `${raynovationSiteUrl()}/student/login`;
   const temporaryPassword = credentials?.temporaryPassword
     ? escapeHtml(credentials.temporaryPassword)
     : '';
@@ -556,7 +561,7 @@ export async function sendRaynovationApplicationNotification({ application }) {
 export async function sendRaynovationAcceptance({ application }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
-  const dashboardUrl = `${siteUrl()}/raynovation/student`;
+  const dashboardUrl = `${raynovationSiteUrl()}/student`;
 
   return sendRaynovationEmail({
     to: application.email,
@@ -609,7 +614,7 @@ export async function sendRaynovationAcceptance({ application }) {
 export async function sendRaynovationScholarshipRevocation({ application }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
-  const dashboardUrl = `${siteUrl()}/raynovation/student`;
+  const dashboardUrl = `${raynovationSiteUrl()}/student`;
 
   return sendRaynovationEmail({
     to: application.email,
@@ -662,7 +667,7 @@ export async function sendRaynovationScholarshipRevocation({ application }) {
 export async function sendRaynovationDecline({ application }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
-  const dashboardUrl = `${siteUrl()}/raynovation/student`;
+  const dashboardUrl = `${raynovationSiteUrl()}/student`;
 
   return sendRaynovationEmail({
     to: application.email,

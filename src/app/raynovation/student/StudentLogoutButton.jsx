@@ -8,7 +8,7 @@ export default function StudentLogoutButton() {
   return (
     <button className="ryst-logout" type="button" onClick={async () => {
       await authClient.signOut();
-      router.replace('/raynovation/student/login');
+      router.replace('/student/login');
       router.refresh();
     }}>Sign out</button>
   );

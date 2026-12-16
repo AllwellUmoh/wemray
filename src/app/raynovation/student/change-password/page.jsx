@@ -4,11 +4,11 @@ import ChangeStudentPasswordForm from '../ChangeStudentPasswordForm';
 
 export default async function ChangeRaynovationPasswordPage() {
   const { student } = await requireRaynovationStudent();
-  if (!student.must_change_password) redirect('/raynovation/student');
+  if (!student.must_change_password) redirect('/student');
 
   return (
     <section className="ryst-auth-wrap">
-      <a className="ryst-brand" href="/raynovation"><span>R</span> RAYNOVATION <small>STUDENT PORTAL</small></a>
+      <a className="ryst-brand" href="/"><span>R</span> RAYNOVATION <small>STUDENT PORTAL</small></a>
       <div className="ryst-auth-card">
         <span className="ryst-eyebrow">ONE QUICK SECURITY STEP</span>
         <h1>Make this account yours.</h1>

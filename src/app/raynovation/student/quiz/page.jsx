@@ -49,7 +49,7 @@ function quizStatusCopy(quiz, windowState) {
 
 export default async function RaynovationStudentQuizPage() {
   const { student } = await requireRaynovationStudent();
-  if (student.must_change_password) redirect('/raynovation/student/change-password');
+  if (student.must_change_password) redirect('/student/change-password');
 
   const quiz = await getRaynovationStudentQuiz(student.user_id);
   const windowState = quiz?.window_state || null;
@@ -96,7 +96,7 @@ export default async function RaynovationStudentQuizPage() {
             </div>
 
             {canOpenQuiz ? (
-              <Link className="ryst-primary-button ryst-quiz-start-button" href={`/raynovation/quiz/${quiz.slug}`}>
+              <Link className="ryst-primary-button ryst-quiz-start-button" href={`/quiz/${quiz.slug}`}>
                 {actionLabel}
               </Link>
             ) : null}

@@ -13,8 +13,8 @@ export const metadata = {
 export default async function RaynovationQuizPage({ params }) {
   const { slug } = await params;
   const context = await getRaynovationStudentContext();
-  if (!context) redirect(`/raynovation/student/login?next=${encodeURIComponent(`/raynovation/quiz/${slug}`)}`);
-  if (context.student.must_change_password) redirect('/raynovation/student/change-password');
+  if (!context) redirect(`/student/login?next=${encodeURIComponent(`/quiz/${slug}`)}`);
+  if (context.student.must_change_password) redirect('/student/change-password');
 
   const quizResult = await query(
     `select id, slug, title, description, duration_seconds, status, version, opens_at, closes_at,

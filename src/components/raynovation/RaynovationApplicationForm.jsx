@@ -291,10 +291,10 @@ export default function RaynovationApplicationForm({ tracks = RAYNOVATION_TRACKS
           )}
         </div>
         <div className="rn-success-actions">
-          <a className="btn pur" href="/raynovation/student">Open student dashboard</a>
-          <a className="btn line" href="/raynovation/student/login">Student sign in</a>
+          <a className="btn pur" href="/student">Open student dashboard</a>
+          <a className="btn line" href="/student/login">Student sign in</a>
         </div>
-        <a className="rn-success-return" href="/raynovation">Return to Raynovation</a>
+        <a className="rn-success-return" href="/">Return to Raynovation</a>
       </section>
     );
   }

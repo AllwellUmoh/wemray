@@ -7,6 +7,7 @@ import { ADMIN_EMAILS } from '@/lib/admin-emails';
 import { pool, query } from '@/lib/db';
 import { requireRaynovationStudent, hashStudentResetToken } from '@/lib/raynovation/student-auth';
 import { sendRaynovationStudentPasswordReset } from '@/lib/email';
+import { getRaynovationSiteOrigin } from '@/lib/raynovation/site-url';
 
 function normalizedEmail(value) {
   return String(value || '').trim().toLowerCase().slice(0, 254);
@@ -18,18 +19,9 @@ function validPasswordPair(password, confirmation) {
   return '';
 }
 
-function siteUrl() {
-  return (
-    process.env.RAYNOVATION_SITE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.BETTER_AUTH_URL ||
-    'https://www.wemray.com'
-  ).replace(/\/+$/, '');
-}
-
 export async function changeStudentPasswordAction(_previousState, formData) {
   const { student } = await requireRaynovationStudent();
-  if (!student.must_change_password) redirect('/raynovation/student');
+  if (!student.must_change_password) redirect('/student');
 
   const password = String(formData.get('password') || '');
   const confirmation = String(formData.get('password_confirmation') || '');
@@ -76,7 +68,7 @@ export async function changeStudentPasswordAction(_previousState, formData) {
     client.release();
   }
 
-  redirect('/raynovation/student');
+  redirect('/student');
 }
 
 export async function requestStudentPasswordResetAction(_previousState, formData) {
@@ -124,7 +116,7 @@ export async function requestStudentPasswordResetAction(_previousState, formData
       await sendRaynovationStudentPasswordReset({
         email: student.email,
         firstName: student.name?.trim().split(/\s+/)[0] || 'there',
-        resetUrl: `${siteUrl()}/raynovation/student/reset-password/${token}`,
+        resetUrl: `${getRaynovationSiteOrigin()}/student/reset-password/${token}`,
       });
     } catch (error) {
       await query(
@@ -214,5 +206,5 @@ export async function resetStudentPasswordAction(_previousState, formData) {
     client?.release();
   }
 
-  redirect('/raynovation/student/login?reset=1');
+  redirect('/student/login?reset=1');
 }

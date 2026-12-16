@@ -1,6 +1,7 @@
 import AppLink from '../ui/AppLink';
 import NavigationAction from './NavigationAction';
 import { services } from '../../data/services';
+import { RAYNOVATION_ORIGIN } from '../../lib/raynovation/site-url';
 
 const links = [
   { label: 'Home', to: '/' },
@@ -50,7 +51,7 @@ export default function MobileMenuMarkup({ account = null }) {
         </summary>
         <div>
           <AppLink to="/academy">Overview</AppLink>
-          <AppLink to="/raynovation">Raynovation</AppLink>
+          <AppLink to={RAYNOVATION_ORIGIN}>Raynovation</AppLink>
         </div>
       </details>
       <NavigationAction account={account} />

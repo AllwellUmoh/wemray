@@ -9,11 +9,11 @@ export default function StudentDashboardShell({ student, children, activeSection
   return (
     <div className="ryst-dashboard">
       <aside className="ryst-sidebar">
-        <Link className="ryst-brand ryst-sidebar-brand" href="/raynovation"><span>R</span> RAYNOVATION <small>STUDENT PORTAL</small></Link>
+        <Link className="ryst-brand ryst-sidebar-brand" href="/"><span>R</span> RAYNOVATION <small>STUDENT PORTAL</small></Link>
         <p className="ryst-nav-caption">STUDENT SPACE</p>
         <nav className="ryst-nav" aria-label="Student dashboard">
-          <Link className={`ryst-nav-item${activeSection === 'overview' ? ' ryst-nav-active' : ''}`} href="/raynovation/student" aria-current={activeSection === 'overview' ? 'page' : undefined}><i>01</i> Overview</Link>
-          <Link className={`ryst-nav-item${activeSection === 'quiz' ? ' ryst-nav-active' : ''}`} href="/raynovation/student/quiz" aria-current={activeSection === 'quiz' ? 'page' : undefined}><i>02</i> Quiz</Link>
+          <Link className={`ryst-nav-item${activeSection === 'overview' ? ' ryst-nav-active' : ''}`} href="/student" aria-current={activeSection === 'overview' ? 'page' : undefined}><i>01</i> Overview</Link>
+          <Link className={`ryst-nav-item${activeSection === 'quiz' ? ' ryst-nav-active' : ''}`} href="/student/quiz" aria-current={activeSection === 'quiz' ? 'page' : undefined}><i>02</i> Quiz</Link>
           <span className="ryst-nav-caption ryst-nav-section-title">YOUR PROGRAM</span>
           {disabledItems.map((item) => <span key={item} className="ryst-nav-item ryst-nav-disabled" aria-disabled="true"><i>—</i>{item}<small>Coming soon</small></span>)}
         </nav>

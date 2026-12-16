@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { query } from '@/lib/db';
-import { SITE } from '@/lib/seo';
 import { getQuizWindowState, toLagosDateTimeInput } from '@/lib/raynovation/quiz-schedule';
+import { getRaynovationSiteOrigin } from '@/lib/raynovation/site-url';
 import QuizShareMessage from './QuizShareMessage';
 import ConfirmPublishForm from './ConfirmPublishForm';
 import QuizScheduleForm from './QuizScheduleForm';
@@ -75,7 +75,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
     if (events.length < 5) events.push(event);
     auditByQuiz.set(event.quiz_id, events);
   }
-  const publicOrigin = SITE.url;
+  const publicOrigin = getRaynovationSiteOrigin();
   const details = await Promise.all(quizRows.map(async (quiz) => {
     const [counts, questions] = await Promise.all([
       query(
@@ -129,7 +129,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
           <span className="ra-quiz-empty-mark" aria-hidden="true">R<span>1.0</span></span>
         </section>
       ) : quizRows.map((quiz) => {
-        const quizUrl = `${publicOrigin}/raynovation/quiz/${quiz.slug}`;
+        const quizUrl = `${publicOrigin}/quiz/${quiz.slug}`;
         const windowState = getQuizWindowState(quiz);
         const scheduleLine = quiz.opens_at && quiz.closes_at
           ? `\nOpens (Nigeria time): ${dateTime(quiz.opens_at)}\nStops (Nigeria time): ${dateTime(quiz.closes_at)}\n`

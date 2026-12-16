@@ -101,7 +101,7 @@ export default function QuizAvailableModal({ quiz }) {
         <p className="ryst-quiz-alert-details">
           {quiz.questionCount} questions <span aria-hidden="true">·</span> {durationMinutes} minutes <span aria-hidden="true">·</span> one attempt
         </p>
-        <Link className="ryst-primary-button ryst-quiz-alert-action" href={`/raynovation/quiz/${quiz.slug}`} onClick={dismiss}>
+        <Link className="ryst-primary-button ryst-quiz-alert-action" href={`/quiz/${quiz.slug}`} onClick={dismiss}>
           Go to the quiz
         </Link>
         <button className="ryst-quiz-alert-later" type="button" onClick={dismiss}>Maybe later</button>

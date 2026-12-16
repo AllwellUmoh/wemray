@@ -45,7 +45,7 @@ export async function getRaynovationStudentContext() {
 
 export async function requireRaynovationStudent() {
   const context = await getRaynovationStudentContext();
-  if (!context) redirect('/raynovation/student/login');
+  if (!context) redirect('/student/login');
   return context;
 }
 

@@ -5,6 +5,7 @@ import {
   buildMetadata,
   webPageSchema,
 } from '../../../lib/seo';
+import { RAYNOVATION_ORIGIN } from '../../../lib/raynovation/site-url';
 
 const title = 'Raynovation 1.0 | Wemray Technology';
 const description =
@@ -17,8 +18,8 @@ export const metadata = buildMetadata({
     'Raynovation 1.0, technology training program, digital skills training Nigeria, Wemray Academy, Nexab Solutions',
   path: '/raynovation',
 });
-metadata.alternates.canonical = 'https://ranovation.wemray.com/';
-metadata.openGraph.url = 'https://ranovation.wemray.com/';
+metadata.alternates.canonical = `${RAYNOVATION_ORIGIN}/`;
+metadata.openGraph.url = `${RAYNOVATION_ORIGIN}/`;
 
 export default function RaynovationPage() {
   return (
@@ -41,8 +42,8 @@ export default function RaynovationPage() {
           </p>
           <p className="rn-date"><span>Starts</span> February <b>1, 2027</b></p>
           <div className="rn-actions">
-            <Link className="btn pur" href="/raynovation/apply">Apply now</Link>
-            <Link className="btn line" href="/raynovation/student/login">Student login</Link>
+            <Link className="btn pur" href="/apply">Apply now</Link>
+            <Link className="btn line" href="/student/login">Student login</Link>
             <a
               className="btn line"
               href="mailto:hello@wemray.com?subject=Raynovation%201.0%20updates"
@@ -103,19 +104,19 @@ export default function RaynovationPage() {
           <h2 id="rn-cta-title">Be ready for Raynovation.</h2>
           <p>Complete the application form to tell us about yourself and choose a training track for the February 1 start.</p>
         </div>
-        <Link className="btn pur" href="/raynovation/apply">Start your application</Link>
+        <Link className="btn pur" href="/apply">Start your application</Link>
       </section>
 
       <JsonLd
         data={[
           webPageSchema({
-          url: 'https://ranovation.wemray.com/',
+          url: `${RAYNOVATION_ORIGIN}/`,
             title,
             description,
             type: 'WebPage',
           }),
           breadcrumbSchema([
-            { name: 'Raynovation', path: 'https://ranovation.wemray.com/' },
+            { name: 'Raynovation', path: `${RAYNOVATION_ORIGIN}/` },
           ]),
         ]}
       />

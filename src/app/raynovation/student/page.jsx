@@ -21,7 +21,7 @@ function scholarshipStatus(status) {
 
 export default async function RaynovationStudentDashboardPage() {
   const { student } = await requireRaynovationStudent();
-  if (student.must_change_password) redirect('/raynovation/student/change-password');
+  if (student.must_change_password) redirect('/student/change-password');
   const status = scholarshipStatus(student.status);
   const firstName = student.name?.trim().split(/\s+/)[0] || 'there';
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));

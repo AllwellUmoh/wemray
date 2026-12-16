@@ -240,7 +240,7 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
         <p>{quiz.status === 'scheduled'
           ? `This quiz opens ${quiz.opensAtLabel} Nigeria time.`
           : 'This quiz is closed to new attempts. Students who already started can finish their timed attempt.'}</p>
-        <Link className="ryst-quiz-secondary" href="/raynovation/student">Back to student dashboard</Link>
+        <Link className="ryst-quiz-secondary" href="/student">Back to student dashboard</Link>
       </section>
     );
   }
@@ -300,7 +300,7 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
         <p>Your attempt is recorded. This account cannot start another attempt for this quiz.</p>
         <div className="ryst-quiz-score"><strong>{score}<small>/{possible}</small></strong><span>{percent}%</span></div>
         <p className="ryst-quiz-result-note">Your score is recorded with your student account.</p>
-        <Link className="ryst-primary-button ryst-quiz-button-link" href="/raynovation/student">Return to dashboard</Link>
+        <Link className="ryst-primary-button ryst-quiz-button-link" href="/student">Return to dashboard</Link>
       </section>
     );
   }
@@ -326,7 +326,7 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
     <main className="ryst-quiz-layout">
       <header className="ryst-quiz-top">
         <div>
-          <Link href="/raynovation/student" className="ryst-quiz-back">← Student dashboard</Link>
+          <Link href="/student" className="ryst-quiz-back">← Student dashboard</Link>
           <span className="ryst-eyebrow">RAYNOVATION 1.0 · GENERAL SKILLS</span>
           <h1>{quiz.title}</h1>
         </div>

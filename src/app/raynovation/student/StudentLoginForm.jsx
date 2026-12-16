@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
 
-export default function StudentLoginForm({ passwordReset = false, callbackURL = '/raynovation/student' }) {
+export default function StudentLoginForm({ passwordReset = false, callbackURL = '/student' }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,7 +48,7 @@ export default function StudentLoginForm({ passwordReset = false, callbackURL = 
         {error ? <p className="ryst-alert" role="alert">{error}</p> : null}
         <button className="ryst-primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to dashboard'}</button>
       </form>
-      <Link className="ryst-auth-subtle-link" href="/raynovation/student/forgot-password">Forgot your password?</Link>
+      <Link className="ryst-auth-subtle-link" href="/student/forgot-password">Forgot your password?</Link>
       <p className="ryst-auth-footnote">Use the email address you entered on your application. New applicants receive a temporary password by email.</p>
     </div>
   );

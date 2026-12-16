@@ -1,5 +1,6 @@
 import AppLink from '../ui/AppLink';
 import NavigationAction from './NavigationAction';
+import { RAYNOVATION_ORIGIN } from '../../lib/raynovation/site-url';
 
 export default function HeaderMarkup({ account = null }) {
   return (
@@ -36,7 +37,7 @@ export default function HeaderMarkup({ account = null }) {
           </AppLink>
           <div className="academy-menu" id="academy-menu" aria-label="Academy pages">
             <AppLink to="/academy"><span><b>Overview</b><small>Explore all Academy courses and learning options.</small></span></AppLink>
-            <AppLink to="/raynovation"><span><b>Raynovation</b><small>A special training program starting February 1, 2027.</small></span></AppLink>
+            <AppLink to={RAYNOVATION_ORIGIN}><span><b>Raynovation</b><small>A special training program starting February 1, 2027.</small></span></AppLink>
           </div>
         </li>
       </ul>

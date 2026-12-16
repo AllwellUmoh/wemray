@@ -22,8 +22,8 @@ marketing site, contact enquiries, and a restricted admin area.
 - `/admin` — protected enquiries dashboard
 - `/admin/enrolments`, `/admin/courses`, `/admin/events` — academy admin views
 - `/admin/login` — administrator email and password sign in
-- `/raynovation/student` — Raynovation applicant dashboard
-- `/raynovation/student/login` — student sign in and password recovery
+- `https://raynovation.wemray.com/student` — Raynovation applicant dashboard
+- `https://raynovation.wemray.com/student/login` — student sign in and password recovery
 - `/api/contact` — contact form endpoint
 - `/api/academy/enrolments/initialize|verify|complete|status` — enrolment payments
 - `/api/academy/coupon` — coupon validation
@@ -92,7 +92,7 @@ marketing site, contact enquiries, and a restricted admin area.
 
 ## Raynovation quiz operations
 
-- Configure `RAYNOVATION_SITE_URL=https://ranovation.wemray.com` and, when supplied by the program owner, `RAYNOVATION_WHATSAPP_GROUP_URL=https://chat.whatsapp.com/...` in the deployment environment.
+- Configure `RAYNOVATION_SITE_URL=https://raynovation.wemray.com` and, when supplied by the program owner, `RAYNOVATION_WHATSAPP_GROUP_URL=https://chat.whatsapp.com/...` in the deployment environment. Raynovation public pages, applications, student dashboards, and quizzes use this subdomain; `/admin/...` remains on the main Wemray site.
 - Sign in as an administrator and open `/admin/raynovation-quizzes`. Use **Add a quiz** to open the dedicated quiz editor. Download the starter JSON, create or revise a draft with at least 50 questions in each of the four subjects, and review its question preview and balance before publishing. Each student receives 15 randomly selected questions per subject (60 total), saved to that attempt. Set the opening and stopping date and time in Nigeria time (Africa/Lagos); the server automatically accepts or stops new attempts at those times. An admin can also stop the quiz immediately.
 - Students who started before the scheduled stop can finish their existing timed attempt. The schedule is checked on each request and does not need a background scheduler.
 - Publish only after the program owner approves the questions, scoring, link, and cohort timing. Once published, the question set is locked and each signed-in Raynovation student can make one attempt.
