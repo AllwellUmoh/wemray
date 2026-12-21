@@ -15,7 +15,7 @@ const tail = [
   { label: 'Events', to: `${WEMRAY_ORIGIN}/events` },
 ];
 
-export default function MobileMenuMarkup({ account = null }) {
+export default function MobileMenuMarkup({ account = null, accountLoading = false }) {
   return (
     <nav className="mmenu" id="mmenu" aria-label="Mobile">
       {links.map((link) => (
@@ -56,7 +56,7 @@ export default function MobileMenuMarkup({ account = null }) {
           <AppLink to={RAYNOVATION_ORIGIN}>Raynovation</AppLink>
         </div>
       </details>
-      <NavigationAction account={account} />
+      <NavigationAction account={account} loading={accountLoading} />
     </nav>
   );
 }

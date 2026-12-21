@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+
 import ServiceDetailSections from '../../../../components/services/sections/ServiceDetailSections';
 import { ServiceDetailEffects } from '../../../../components/site/PageEffects';
 import JsonLd from '../../../../components/seo/JsonLd';
@@ -10,6 +11,9 @@ import {
   webPageSchema,
 } from '../../../../lib/seo';
 import { getService, services } from '../../../../data/services';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 export const dynamicParams = false;
 

@@ -1,10 +1,13 @@
 import { notFound, permanentRedirect } from 'next/navigation';
+
 import Link from 'next/link';
-import Image from 'next/image';
+import CatalogueImage from '@/components/ui/CatalogueImage';
 import JsonLd from '@/components/seo/JsonLd';
 import { absoluteUrl, breadcrumbSchema, buildMetadata, webPageSchema } from '@/lib/seo';
 import { eventJsonLd, formatEventDate, formatEventTime } from '@/lib/events-format';
 import { getPublishedEventBySlug } from '@/lib/events';
+
+export const dynamic = 'force-static';
 
 export const revalidate = 60;
 
@@ -89,7 +92,7 @@ export default async function EventDetailPage({ params }) {
           </div>
           <div className="event-detail-art">
             {event.flyer_url
-              ? <Image unoptimized fill sizes="(max-width: 700px) 100vw, 45vw" src={event.flyer_url} alt={`${event.title} event flyer`} />
+              ? <CatalogueImage sizes="(max-width: 700px) 100vw, 45vw" src={event.flyer_url} alt={`${event.title} event flyer`} />
               : <div className="event-detail-placeholder"><span>W</span><small>WEMRAY EVENTS</small></div>}
           </div>
         </div>

@@ -3,6 +3,7 @@ import PageHero from '../../ui/PageHero';
 import PortfolioGrid from '../../portfolio/PortfolioGrid';
 import SectionHeading from '../../ui/SectionHeading';
 import { projects } from '../../../data/projects';
+import OptimizedImage from '../../ui/OptimizedImage';
 
 const mosaic = projects.slice(0, 5);
 
@@ -27,7 +28,7 @@ export function PortfolioHeroSection() {
               className={`pf-mosaic-tile tile-${index + 1}`}
               style={{ background: `linear-gradient(135deg, ${project.gradient[0]}, ${project.gradient[1]})` }}
             >
-              <img src={project.image} alt="" loading="lazy" />
+              <OptimizedImage src={project.image} sizes="(max-width: 700px) 45vw, 20vw" />
             </figure>
           ))}
         </div>
@@ -56,7 +57,7 @@ export function PortfolioCaseStudiesSection() {
   return (
     <section className="sp-ap" id="story">
       <div className="ap-bg" aria-hidden="true">
-        <img
+        <OptimizedImage
           src="/images/photo-1497366216548-37526070297c.jpg"
           alt=""
           loading="lazy"

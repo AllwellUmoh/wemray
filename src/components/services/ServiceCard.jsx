@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { optimizedImageUrl } from '@/lib/optimized-images';
 
 const gradients = [
   ['#6a3df0', '#2a14a8'],
@@ -28,7 +29,7 @@ export default function ServiceCard({ service, index }) {
       <div
         className="art"
         style={{
-          backgroundImage: `url(${service.image}),linear-gradient(135deg,${from},${to})`,
+          backgroundImage: `url(${optimizedImageUrl(service.image)}),linear-gradient(135deg,${from},${to})`,
         }}
       >
         <i className="mc-dots" />

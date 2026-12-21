@@ -1,4 +1,5 @@
 import AcademySections from '../../../components/academy/sections';
+
 import JsonLd from '../../../components/seo/JsonLd';
 import {
   absoluteUrl,
@@ -10,6 +11,8 @@ import {
 } from '../../../lib/seo';
 import { academyFaqs } from '../../../data/faqs';
 import { listCourses } from '../../../lib/academy/courses';
+
+export const dynamic = 'force-static';
 
 const title = 'Ray Academy | Digital Skills Training | Port Harcourt';
 const description =

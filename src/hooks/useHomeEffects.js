@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { PROJECTS } from '../components/home/portfolioData';
+import { optimizedImageUrl } from '@/lib/optimized-images';
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 
-const U = (id) => `/images/${id}.jpg`;
+const U = (id) => optimizedImageUrl(`/images/${id}.jpg`);
 
 const WAYS = [
   {
@@ -35,135 +36,6 @@ const WAY_GRADIENTS = [
   'linear-gradient(135deg,#8b6cff,#3a1fc0)',
 ];
 
-function initTyping(signal) {
-  const heading = document.getElementById('hTitle');
-  const root = document.getElementById('top');
-  if (!heading || !root) return () => {};
-
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const timers = new Set();
-  const chars = [];
-  let last = null;
-  let cursor = heading.querySelector('.tcur');
-
-  if (!cursor) {
-    cursor = document.createElement('i');
-    cursor.className = 'tcur';
-    cursor.setAttribute('aria-hidden', 'true');
-    heading.appendChild(cursor);
-  }
-
-  const wrap = (node) => {
-    [...node.childNodes].forEach((child) => {
-      if (child.nodeType === 3) {
-        if (!child.textContent.trim()) return;
-        const fragment = document.createDocumentFragment();
-        child.textContent.split('').forEach((character) => {
-          if (/\s/.test(character)) {
-            fragment.appendChild(document.createTextNode(character));
-          } else {
-            const span = document.createElement('span');
-            span.className = 'ch';
-            span.setAttribute('aria-hidden', 'true');
-            span.textContent = character;
-            fragment.appendChild(span);
-            chars.push(span);
-          }
-        });
-        node.replaceChild(fragment, child);
-      } else if (
-        child.nodeType === 1 &&
-        child.tagName.toLowerCase() !== 'svg' &&
-        !child.classList.contains('note') &&
-        !child.classList.contains('ch')
-      ) {
-        wrap(child);
-      }
-    });
-  };
-
-  wrap(heading);
-  if (!chars.length) heading.querySelectorAll('.ch').forEach((character) => chars.push(character));
-  if (!chars.length) {
-    cursor.remove();
-    return () => {};
-  }
-
-  const place = (element, before) => {
-    const rect = element.getBoundingClientRect();
-    const box = heading.getBoundingClientRect();
-    cursor.style.left = `${before ? rect.left - box.left - 5 : rect.right - box.left + 4}px`;
-    cursor.style.top = `${rect.top - box.top + rect.height * 0.12}px`;
-    cursor.style.height = `${rect.height * 0.76}px`;
-  };
-
-  const done = () => {
-    if (signal.aborted) return;
-    root.classList.add('typed');
-  };
-
-  if (reduce) {
-    chars.forEach((character) => character.classList.add('on'));
-    last = chars[chars.length - 1];
-    place(last, false);
-    done();
-  } else {
-    let index = 0;
-    const breakAt = heading.querySelector('.ln')?.querySelectorAll('.ch').length || 0;
-
-    const step = () => {
-      if (signal.aborted) return;
-      if (index >= chars.length) {
-        timers.add(setTimeout(done, 250));
-        return;
-      }
-      const character = chars[index];
-      index += 1;
-      character.classList.add('on');
-      last = character;
-      place(character, false);
-      timers.add(
-        setTimeout(
-          step,
-          62 + Math.random() * 58 + (index === breakAt ? 380 : 0),
-        ),
-      );
-    };
-
-    const start = () => {
-      if (signal.aborted) return;
-      place(chars[0], true);
-      timers.add(setTimeout(step, 650));
-    };
-
-    let started = false;
-    const go = () => {
-      if (started || signal.aborted) return;
-      started = true;
-      start();
-    };
-
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(go);
-      timers.add(setTimeout(go, 1500));
-    } else {
-      go();
-    }
-  }
-
-  const resize = () => {
-    if (last) place(last, false);
-  };
-  addEventListener('resize', resize, { signal });
-
-  return () => {
-    timers.forEach(clearTimeout);
-    cursor.remove();
-    chars.forEach((character) => character.classList.remove('on'));
-    root.classList.remove('typed');
-  };
-}
-
 function initDeck(signal) {
   const deck = document.getElementById('dk');
   if (!deck) return () => {};
@@ -176,6 +48,8 @@ function initDeck(signal) {
   const timers = new Set();
   let busy = false;
   let autoTimer;
+  let inView = true;
+  let parallaxFrame = 0;
   let drag = null;
   let startX = 0;
   let startY = 0;
@@ -203,7 +77,7 @@ function initDeck(signal) {
 
   const auto = () => {
     clearInterval(autoTimer);
-    if (reduce) return;
+    if (reduce || document.hidden || !inView) return;
     autoTimer = setInterval(() => next(1), 5200);
   };
 
@@ -303,19 +177,31 @@ function initDeck(signal) {
   const hero = document.getElementById('top');
   const visual = deck.parentNode;
   const parallax = (event) => {
-    if (reduce || !hero) return;
-    const rect = hero.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    visual.style.transform = `translate3d(${x * -14}px,${y * -10}px,0)`;
+    if (reduce || !hero || parallaxFrame || !matchMedia('(pointer: fine)').matches) return;
+    const { clientX, clientY } = event;
+    parallaxFrame = requestAnimationFrame(() => {
+      const rect = hero.getBoundingClientRect();
+      const x = (clientX - rect.left) / rect.width - 0.5;
+      const y = (clientY - rect.top) / rect.height - 0.5;
+      visual.style.transform = `translate3d(${x * -14}px,${y * -10}px,0)`;
+      parallaxFrame = 0;
+    });
   };
   if (hero) hero.addEventListener('mousemove', parallax, { signal });
+  const visibilityObserver = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    auto();
+  });
+  visibilityObserver.observe(deck);
+  document.addEventListener('visibilitychange', auto, { signal });
 
   render();
   auto();
 
   return () => {
     clearInterval(autoTimer);
+    visibilityObserver.disconnect();
+    cancelAnimationFrame(parallaxFrame);
     timers.forEach(clearTimeout);
     cards.forEach((card) => {
       card.classList.remove('fly', 'snap', 'drag');
@@ -475,7 +361,7 @@ function initPortfolio(signal) {
   if (!stage || !carousel || !dots || !previous || !next) return () => {};
 
   stage.innerHTML = PROJECTS.map(
-    (project) => `<article class="pcard"><div class="pa"><img src="${project.image}" alt="" loading="lazy" decoding="async" /></div><div class="pt"><span class="pk">${project.c}</span><h3>${project.n}</h3><p>${project.d}</p><span class="pm">Challenge · Approach · Deliverables · Verified outcome</span></div></article>`,
+    (project) => `<article class="pcard"><div class="pa"><img src="${optimizedImageUrl(project.image)}" alt="" loading="lazy" decoding="async" /></div><div class="pt"><span class="pk">${project.c}</span><h3>${project.n}</h3><p>${project.d}</p><span class="pm">Challenge · Approach · Deliverables · Verified outcome</span></div></article>`,
   ).join('');
 
   dots.innerHTML = PROJECTS.map(
@@ -589,7 +475,6 @@ export default function useHomeEffects() {
     const { signal } = controller;
 
     const cleanups = [
-      initTyping(signal),
       initDeck(signal),
       initThreeWays(signal),
       initCapabilities(signal),

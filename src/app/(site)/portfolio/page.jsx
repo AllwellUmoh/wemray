@@ -1,4 +1,5 @@
 import PortfolioSections from '../../../components/portfolio/sections';
+
 import JsonLd from '../../../components/seo/JsonLd';
 import {
   absoluteUrl,
@@ -8,6 +9,9 @@ import {
   webPageSchema,
 } from '../../../lib/seo';
 import { projects } from '../../../data/projects';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 const title = 'Portfolio | Web Design & Development Projects | Wemray';
 const description =

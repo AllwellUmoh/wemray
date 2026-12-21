@@ -50,7 +50,7 @@ export default function AppLink({ href, to, children, ...rest }) {
 
   if (target && target.startsWith('/') && !target.startsWith('//')) {
     return (
-      <Link href={target} {...rest}>
+      <Link href={target} prefetch={false} {...rest}>
         {children}
       </Link>
     );
@@ -60,10 +60,14 @@ export default function AppLink({ href, to, children, ...rest }) {
 
   if (route) {
     return (
-      <Link href={route} {...rest}>
+      <Link href={route} prefetch={false} {...rest}>
         {children}
       </Link>
     );
+  }
+
+  if (target && /^https?:\/\//i.test(target)) {
+    return <Link href={target} prefetch={false} {...rest}>{children}</Link>;
   }
 
   return (

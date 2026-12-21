@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import OptimizedImage from '../ui/OptimizedImage';
 
 export default function NotFoundContent() {
   return (
@@ -26,7 +27,7 @@ export default function NotFoundContent() {
         <aside className="not-found-map" aria-label="Wemray route map">
           <div className="not-found-map-head"><span>W / ROUTE MAP</span><span>PH / NG</span></div>
           <div className="not-found-map-art" aria-hidden="true">
-            <img className="not-found-map-photo" src="/images/about-hero.jpg" alt="" />
+            <OptimizedImage className="not-found-map-photo" src="/images/about-hero.jpg" />
             <span className="not-found-map-line not-found-map-line-a" />
             <span className="not-found-map-line not-found-map-line-b" />
             <span className="not-found-map-line not-found-map-line-c" />

@@ -1,4 +1,6 @@
 import JsonLd from '../../../components/seo/JsonLd';
+
+import OptimizedImage from '@/components/ui/OptimizedImage';
 import Link from 'next/link';
 import {
   breadcrumbSchema,
@@ -6,6 +8,9 @@ import {
   webPageSchema,
 } from '../../../lib/seo';
 import { RAYNOVATION_ORIGIN } from '../../../lib/raynovation/site-url';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 const title = 'Raynovation 1.0 | Wemray Technology';
 const description =
@@ -55,9 +60,11 @@ export default function RaynovationPage() {
 
         <figure className="rn-poster">
           <div className="rn-poster-art">
-            <img
+            <OptimizedImage
               src="/images/raynovation-poster.jpg"
               alt="Raynovation 1.0 poster by Wemray Technology and Nexab Solutions Ltd"
+              sizes="(max-width: 900px) 85vw, 38vw"
+              loading="eager"
               fetchPriority="high"
             />
           </div>

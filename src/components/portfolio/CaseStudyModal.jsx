@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import OptimizedImage from '../ui/OptimizedImage';
 import Button from '../ui/Button';
 
 function CloseIcon() {
@@ -50,7 +51,7 @@ export default function CaseStudyModal({ project, index, total, onClose, onPrevi
           className="pm-im"
           style={{ background: `linear-gradient(135deg, ${project.gradient[0]}, ${project.gradient[1]})` }}
         >
-          <img src={project.image} alt="" />
+          <OptimizedImage src={project.image} loading="eager" />
         </div>
         <div className="pm-b">
           <span className="pm-k">{project.categoryLabel}</span>

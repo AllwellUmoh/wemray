@@ -1,0 +1,103 @@
+/* Keep navigation space stable while the account action loads after first paint. */
+.account-nav-placeholder {
+  display: inline-block;
+  width: 156px;
+  height: 42px;
+  flex: none;
+}
+
+.ast-catalogue-status {
+  padding: 7px 18px;
+  color: var(--mute);
+  font-size: .75rem;
+}
+
+.ast-catalogue-status button {
+  border: 0;
+  background: none;
+  color: var(--purple);
+  font: inherit;
+  text-decoration: underline;
+}
+
+.course-image > img,
+.ac-hero-photo > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Show primary content immediately and keep decorative transitions brief. */
+.hero .eb,
+.hero .sub,
+.hero .ctas,
+.hv2,
+.idx {
+  opacity: 1;
+  animation: none;
+}
+
+.hero .circ path {
+  stroke-dashoffset: 0;
+  transition: none;
+}
+
+.hero .spark {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+.hero-bg .bl.on,
+.hero-bg .orb {
+  animation: none;
+}
+
+.hero-bg .orb {
+  filter: blur(40px);
+}
+
+.hero-bg .bl {
+  transition-duration: .45s;
+}
+
+.ah h1 .ln > i,
+.ah h1 .ln:nth-child(2) > i,
+.ah h1 .ln:nth-child(3) > i {
+  animation-duration: .35s;
+  animation-delay: 0s;
+}
+
+.vn,
+.svn {
+  animation-duration: .35s;
+  animation-delay: 0s;
+}
+
+.course-card {
+  animation-duration: .25s;
+  animation-delay: min(calc(var(--i, 0) * .025s), .15s);
+}
+
+.rv,
+.im,
+.fc,
+.fb {
+  transition-duration: .35s;
+  transition-delay: 0s;
+}
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .hero-bg .orb {
+    display: none;
+  }
+
+  .vn-c,
+  .vn-ring,
+  .vn-hub .rp,
+  .vn-tag {
+    animation: none;
+  }
+}

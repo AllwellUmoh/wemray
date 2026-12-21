@@ -1,6 +1,7 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { ACADEMY_CATALOGUE_TAG } from '@/lib/academy/catalogue-cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
 import { pool } from '@/lib/db';
@@ -67,6 +68,7 @@ async function saveTrack(formData, { inline = false } = {}) {
     client.release();
   }
 
+  revalidateTag(ACADEMY_CATALOGUE_TAG, { expire: 0 });
   revalidatePath('/academy');
   revalidatePath('/admin/tracks');
   revalidatePath('/admin/courses');

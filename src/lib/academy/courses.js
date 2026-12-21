@@ -1,4 +1,6 @@
 import { query } from '../db';
+import { unstable_cache } from 'next/cache';
+import { ACADEMY_CATALOGUE_TAG } from './catalogue-cache';
 import { deliveryLabel, formatLabel } from './labels';
 
 export { deliveryLabel, formatLabel };
@@ -48,7 +50,7 @@ function mapCourse(row) {
   };
 }
 
-export async function listTracks() {
+async function loadTracks() {
   const result = await query(
     `select key, label, description, sort_order
      from academy_tracks
@@ -57,7 +59,7 @@ export async function listTracks() {
   return result.rows;
 }
 
-export async function listCourses({ activeOnly = true } = {}) {
+async function loadCourses({ activeOnly = true } = {}) {
   const result = await query(
     `select ${COURSE_COLUMNS}
      from academy_courses c
@@ -68,7 +70,7 @@ export async function listCourses({ activeOnly = true } = {}) {
   return result.rows.map(mapCourse);
 }
 
-export async function getCourseBySlug(slug) {
+async function loadCourseBySlug(slug) {
   if (!slug) return null;
 
   const result = await query(
@@ -87,7 +89,7 @@ export async function getCourseBySlug(slug) {
   return mapCourse(result.rows[0]);
 }
 
-export async function listCourseModules(courseId) {
+async function loadCourseModules(courseId) {
   const result = await query(
     `select id, number, title, summary, topics, sort_order
      from academy_course_modules
@@ -106,7 +108,7 @@ export async function listCourseModules(courseId) {
 }
 
 /** Course plus its modules — what the detail page needs. */
-export async function getCourseDetail(slug) {
+async function loadCourseDetail(slug) {
   const course = await getCourseBySlug(slug);
   if (!course) return null;
   const modules = await listCourseModules(course.id);
@@ -114,7 +116,7 @@ export async function getCourseDetail(slug) {
 }
 
 /** Track counts for the filter row, including an "all" bucket. */
-export async function getTrackCounts() {
+async function loadTrackCounts() {
   const [tracks, counts] = await Promise.all([
     listTracks(),
     query(
@@ -139,7 +141,7 @@ export async function getTrackCounts() {
 }
 
 /** Slugs only — used by the sitemap and generateStaticParams. */
-export async function listCourseSlugs() {
+async function loadCourseSlugs() {
   const result = await query(
     `select slug from academy_courses where is_active order by created_at desc, id desc`,
   );
@@ -147,7 +149,7 @@ export async function listCourseSlugs() {
 }
 
 /** Active course sitemap data, including only values safe to publish. */
-export async function listCourseSitemapEntries() {
+async function loadCourseSitemapEntries() {
   const result = await query(
     `select slug, updated_at, image_url
      from academy_courses
@@ -163,7 +165,7 @@ export async function listCourseSitemapEntries() {
 }
 
 /** Light payload for the Ray assistant — keeps the client bundle small. */
-export async function listCoursesForAssistant() {
+async function loadCoursesForAssistant() {
   const result = await query(
     `select c.slug, c.title, c.track_key, c.formats, c.delivery, c.duration, c.price_kobo,
             t.label as track_label
@@ -184,3 +186,15 @@ export async function listCoursesForAssistant() {
     price: (Number(row.price_kobo) || 0) / 100,
   }));
 }
+
+const catalogueCache = { revalidate: 300, tags: [ACADEMY_CATALOGUE_TAG] };
+
+export const listTracks = unstable_cache(loadTracks, ['academy-tracks-v1'], catalogueCache);
+export const listCourses = unstable_cache(loadCourses, ['academy-courses-v1'], catalogueCache);
+export const getCourseBySlug = unstable_cache(loadCourseBySlug, ['academy-course-by-slug-v1'], catalogueCache);
+export const listCourseModules = unstable_cache(loadCourseModules, ['academy-course-modules-v1'], catalogueCache);
+export const getCourseDetail = unstable_cache(loadCourseDetail, ['academy-course-detail-v1'], catalogueCache);
+export const getTrackCounts = unstable_cache(loadTrackCounts, ['academy-track-counts-v1'], catalogueCache);
+export const listCourseSlugs = unstable_cache(loadCourseSlugs, ['academy-course-slugs-v1'], catalogueCache);
+export const listCourseSitemapEntries = unstable_cache(loadCourseSitemapEntries, ['academy-course-sitemap-v1'], catalogueCache);
+export const listCoursesForAssistant = unstable_cache(loadCoursesForAssistant, ['academy-assistant-courses-v1'], catalogueCache);

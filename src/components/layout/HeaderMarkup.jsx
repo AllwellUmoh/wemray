@@ -4,7 +4,7 @@ import { RAYNOVATION_ORIGIN } from '../../lib/raynovation/site-url';
 
 const WEMRAY_ORIGIN = 'https://www.wemray.com';
 
-export default function HeaderMarkup({ account = null }) {
+export default function HeaderMarkup({ account = null, accountLoading = false }) {
   return (
     <header className="nav" id="nav">
       <AppLink className="logo" to={`${WEMRAY_ORIGIN}/`} aria-label="Wemray Technology home"><img src="/logo.png" alt="" />WEMRAY</AppLink>
@@ -43,7 +43,7 @@ export default function HeaderMarkup({ account = null }) {
           </div>
         </li>
       </ul>
-      <NavigationAction account={account} />
+      <NavigationAction account={account} loading={accountLoading} />
       <button className="burger" id="burger" aria-label="Menu" aria-expanded="false"><i /><i /><i /></button>
     </header>
     

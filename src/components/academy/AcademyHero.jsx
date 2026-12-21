@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import CatalogueImage from '../ui/CatalogueImage';
 import Link from 'next/link';
 import PageHero from '../ui/PageHero';
 
@@ -27,12 +27,10 @@ function AcademyCourseCollage({ courses = [] }) {
         >
           <span className="ac-hero-photo">
             {course.imageUrl ? (
-              <Image
+              <CatalogueImage
                 src={course.imageUrl}
                 alt=""
-                fill
                 sizes="(max-width: 900px) 60vw, 34vw"
-                unoptimized
               />
             ) : null}
           </span>

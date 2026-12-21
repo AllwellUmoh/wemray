@@ -1,7 +1,11 @@
 import AboutSections from '../../../components/about/sections';
+
 import { AboutEffects } from '../../../components/site/PageEffects';
 import JsonLd from '../../../components/seo/JsonLd';
 import { absoluteUrl, breadcrumbSchema, buildMetadata, webPageSchema } from '../../../lib/seo';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 const title = 'About Wemray Technology | Digital Agency in Nigeria & UK';
 const description =

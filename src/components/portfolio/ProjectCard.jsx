@@ -1,5 +1,7 @@
 'use client';
 
+import OptimizedImage from '../ui/OptimizedImage';
+
 const Arrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M7 17 17 7M8 7h9v9" />
@@ -28,7 +30,7 @@ export default function ProjectCard({ project, index, onOpen }) {
         className="pj-i"
         style={{ background: `linear-gradient(135deg,${project.gradient[0]},${project.gradient[1]})` }}
       >
-        <img src={project.image} alt="" loading="lazy" decoding="async" onError={(event) => event.currentTarget.remove()} />
+        <OptimizedImage src={project.image} sizes="(max-width: 700px) 100vw, 33vw" onError={(event) => event.currentTarget.remove()} />
         <i className="pj-dots" aria-hidden="true" />
         <span className="pj-n" aria-hidden="true">{project.number}</span>
         <span className="pj-c"><i />{project.categoryLabel}</span>

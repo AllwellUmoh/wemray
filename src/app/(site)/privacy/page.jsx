@@ -1,6 +1,10 @@
 import LegalPage, { LEGAL_PAGES } from '../../../components/legal/LegalPage';
+
 import JsonLd from '../../../components/seo/JsonLd';
 import { absoluteUrl, breadcrumbSchema, buildMetadata, webPageSchema } from '../../../lib/seo';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 const page = LEGAL_PAGES.privacy;
 

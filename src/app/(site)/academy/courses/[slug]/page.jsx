@@ -1,4 +1,5 @@
 import { notFound, permanentRedirect } from 'next/navigation';
+
 import CourseDetailSections from '../../../../../components/academy/course/CourseDetailSections';
 import JsonLd from '../../../../../components/seo/JsonLd';
 import {
@@ -9,6 +10,8 @@ import {
   webPageSchema,
 } from '../../../../../lib/seo';
 import { getCourseDetail, listCourseSlugs, listCourses } from '../../../../../lib/academy/courses';
+
+export const dynamic = 'force-static';
 
 export const revalidate = 60;
 

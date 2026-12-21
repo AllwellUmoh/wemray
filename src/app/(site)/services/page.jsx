@@ -1,4 +1,5 @@
 import ServicesSections from '../../../components/services/sections';
+
 import { ServicesEffects } from '../../../components/site/PageEffects';
 import JsonLd from '../../../components/seo/JsonLd';
 import {
@@ -8,6 +9,9 @@ import {
   webPageSchema,
 } from '../../../lib/seo';
 import { services } from '../../../data/services';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 const title = 'Digital Services | Web Design, Software & AI | Wemray';
 const description =

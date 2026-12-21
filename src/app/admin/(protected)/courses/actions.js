@@ -1,7 +1,8 @@
 'use server';
 
 import { randomUUID } from 'node:crypto';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
+import { ACADEMY_CATALOGUE_TAG } from '@/lib/academy/catalogue-cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
 import { pool } from '@/lib/db';
@@ -240,6 +241,7 @@ export async function saveCourseAction(_previousState, formData) {
     client.release();
   }
 
+  revalidateTag(ACADEMY_CATALOGUE_TAG, { expire: 0 });
   revalidatePath('/academy');
   if (previousSlug && previousSlug !== savedCourse.slug) revalidatePath(`/academy/courses/${previousSlug}`);
   revalidatePath(`/academy/courses/${savedCourse.slug}`);

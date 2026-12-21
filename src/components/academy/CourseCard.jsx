@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import CatalogueImage from '../ui/CatalogueImage';
 import Button from '../ui/Button';
 import CourseIcon, { FORMAT_ICONS } from './CourseIcon';
 import { deliveryLabel, formatLabel } from '../../lib/academy/labels';
@@ -19,12 +19,10 @@ export default function CourseCard({ course, index = 0 }) {
         aria-label={`Explore ${course.title}`}
       >
         {course.imageUrl ? (
-          <Image
+          <CatalogueImage
             src={course.imageUrl}
             alt=""
-            fill
             sizes="(max-width: 640px) 100vw, (max-width: 1080px) 50vw, 33vw"
-            unoptimized
           />
         ) : (
           <span className="course-image-placeholder" aria-hidden="true">

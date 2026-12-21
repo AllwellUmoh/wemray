@@ -251,15 +251,12 @@ export default function useSiteEffects() {
     const cleanupBlueprint = initBlueprint(signal);
     const cleanupReveal = initReveal();
 
-    document.body.classList.remove('ast-open');
-
     return () => {
       controller.abort();
       cleanupNav();
       cleanupFlow();
       cleanupBlueprint();
       cleanupReveal();
-      document.body.classList.remove('ast-open');
     };
   }, [pathname]);
 }

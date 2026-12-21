@@ -1,7 +1,8 @@
 import { UserRound } from 'lucide-react';
 import Button from '../ui/Button';
 
-export default function NavigationAction({ account }) {
+export default function NavigationAction({ account, loading = false }) {
+  if (loading) return <span className="account-nav-placeholder" aria-hidden="true" />;
   if (!account) {
     return (
       <Button to="https://www.wemray.com/contact" variant="pur">

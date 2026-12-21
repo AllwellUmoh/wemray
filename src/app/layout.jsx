@@ -1,4 +1,6 @@
 import '../styles/site.css';
+import '../styles/optimized-images.css';
+import '../styles/site-performance.css';
 import JsonLd from '../components/seo/JsonLd';
 import { buildMetadata, organizationSchema, SITE, websiteSchema } from '../lib/seo';
 

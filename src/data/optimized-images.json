@@ -1,0 +1,214 @@
+{
+  "/images/about-hero.jpg": {
+    "src": "/images/optimized/220bc9ab795f2c03.webp",
+    "srcSet": "/images/optimized/70de871b099b8b3f.webp 640w, /images/optimized/220bc9ab795f2c03.webp 1440w"
+  },
+  "/images/academy-hero.jpg": {
+    "src": "/images/optimized/09a5f47c0f0f6a2c.webp",
+    "srcSet": "/images/optimized/42fb5b8989ce8d8f.webp 640w, /images/optimized/09a5f47c0f0f6a2c.webp 1440w"
+  },
+  "/images/contact-hero.jpg": {
+    "src": "/images/optimized/37a8084b246dbbc8.webp",
+    "srcSet": "/images/optimized/5e712e8ce82094ca.webp 640w, /images/optimized/37a8084b246dbbc8.webp 1440w"
+  },
+  "/images/courses/academy-course-backend.jpg": {
+    "src": "/images/optimized/a5a3c41975d044c2.webp",
+    "srcSet": "/images/optimized/420f399e4a82858c.webp 640w, /images/optimized/a5a3c41975d044c2.webp 1440w"
+  },
+  "/images/courses/academy-course-branding.jpg": {
+    "src": "/images/optimized/441a515c27afc83a.webp",
+    "srcSet": "/images/optimized/4044a7873d61adc4.webp 640w, /images/optimized/441a515c27afc83a.webp 1440w"
+  },
+  "/images/courses/academy-course-data-analytics.jpg": {
+    "src": "/images/optimized/d67a32026e1ff27f.webp",
+    "srcSet": "/images/optimized/0d56dfafe8d952dc.webp 640w, /images/optimized/d67a32026e1ff27f.webp 1440w"
+  },
+  "/images/courses/academy-course-frontend.jpg": {
+    "src": "/images/optimized/bed552be74729234.webp",
+    "srcSet": "/images/optimized/b3596741f2fea020.webp 640w, /images/optimized/bed552be74729234.webp 1440w"
+  },
+  "/images/courses/academy-course-fullstack.jpg": {
+    "src": "/images/optimized/5e213ace65e77121.webp",
+    "srcSet": "/images/optimized/848c0bae5b105070.webp 640w, /images/optimized/5e213ace65e77121.webp 1440w"
+  },
+  "/images/courses/academy-course-introduction-to-ai.jpg": {
+    "src": "/images/optimized/c95036493b0f9697.webp",
+    "srcSet": "/images/optimized/7b2c6f2f8f46a71b.webp 640w, /images/optimized/c95036493b0f9697.webp 1440w"
+  },
+  "/images/courses/academy-course-product-design.jpg": {
+    "src": "/images/optimized/31de2370fe2a99be.webp",
+    "srcSet": "/images/optimized/14a57d9eaacac4c9.webp 640w, /images/optimized/31de2370fe2a99be.webp 1440w"
+  },
+  "/images/courses/academy-course-social-media.jpg": {
+    "src": "/images/optimized/0d93ef9d5a56e7ad.webp",
+    "srcSet": "/images/optimized/0c7309d246955c25.webp 640w, /images/optimized/0d93ef9d5a56e7ad.webp 1440w"
+  },
+  "/images/courses/academy-course-wordpress.jpg": {
+    "src": "/images/optimized/efa2753002fb4ebd.webp",
+    "srcSet": "/images/optimized/a0ddda5cee3f7851.webp 640w, /images/optimized/efa2753002fb4ebd.webp 1440w"
+  },
+  "/images/photo-1432888498266-38ffec3eaf0a.jpg": {
+    "src": "/images/optimized/e94dd9f9244ecd5b.webp",
+    "srcSet": "/images/optimized/a284ed563135c459.webp 640w, /images/optimized/e94dd9f9244ecd5b.webp 1440w"
+  },
+  "/images/photo-1450101499163-c8848c66ca85.jpg": {
+    "src": "/images/optimized/30f3d32803b7a3b7.webp",
+    "srcSet": "/images/optimized/ac5a838961591f52.webp 640w, /images/optimized/30f3d32803b7a3b7.webp 1440w"
+  },
+  "/images/photo-1460925895917-afdab827c52f.jpg": {
+    "src": "/images/optimized/e6fb76b04e96da3d.webp",
+    "srcSet": "/images/optimized/6ca58682e151c129.webp 640w, /images/optimized/e6fb76b04e96da3d.webp 1440w"
+  },
+  "/images/photo-1461749280684-dccba630e2f6.jpg": {
+    "src": "/images/optimized/7596828e18e3b60c.webp",
+    "srcSet": "/images/optimized/f5cc4283b3a76953.webp 640w, /images/optimized/7596828e18e3b60c.webp 1440w"
+  },
+  "/images/photo-1467232004584-a241de8bcf5d.jpg": {
+    "src": "/images/optimized/288b9d92074f75b6.webp",
+    "srcSet": "/images/optimized/a3e3c1e7778f2cf6.webp 640w, /images/optimized/288b9d92074f75b6.webp 1440w"
+  },
+  "/images/photo-1485827404703-89b55fcc595e.jpg": {
+    "src": "/images/optimized/f8b5aead04411516.webp",
+    "srcSet": "/images/optimized/224f5001b573e5f7.webp 640w, /images/optimized/f8b5aead04411516.webp 1440w"
+  },
+  "/images/photo-1497366216548-37526070297c.jpg": {
+    "src": "/images/optimized/d44f586fd96c6077.webp",
+    "srcSet": "/images/optimized/d6b78b01c86042d8.webp 640w, /images/optimized/d44f586fd96c6077.webp 1440w"
+  },
+  "/images/photo-1498050108023-c5249f4df085.jpg": {
+    "src": "/images/optimized/e1b4bb08e50de4fa.webp",
+    "srcSet": "/images/optimized/0afa7218c2a3c8e3.webp 640w, /images/optimized/e1b4bb08e50de4fa.webp 1440w"
+  },
+  "/images/photo-1499951360447-b19be8fe80f5.jpg": {
+    "src": "/images/optimized/698d1286418a025a.webp",
+    "srcSet": "/images/optimized/cf4ccf3a832bcd14.webp 640w, /images/optimized/698d1286418a025a.webp 1440w"
+  },
+  "/images/photo-1504307651254-35680f356dfd.jpg": {
+    "src": "/images/optimized/15b83012a0fc102a.webp",
+    "srcSet": "/images/optimized/b7d7fe784ea276fc.webp 640w, /images/optimized/15b83012a0fc102a.webp 1440w"
+  },
+  "/images/photo-1507238691740-187a5b1d37b8.jpg": {
+    "src": "/images/optimized/24da92e05275db0e.webp",
+    "srcSet": "/images/optimized/d6b703c8d1d3440f.webp 640w, /images/optimized/24da92e05275db0e.webp 1440w"
+  },
+  "/images/photo-1512941937669-90a1b58e7e9c.jpg": {
+    "src": "/images/optimized/3e93a3b56555f069.webp",
+    "srcSet": "/images/optimized/27bfa82109f1fdc9.webp 640w, /images/optimized/3e93a3b56555f069.webp 1440w"
+  },
+  "/images/photo-1517694712202-14dd9538aa97.jpg": {
+    "src": "/images/optimized/20c75f8812dfd9d8.webp",
+    "srcSet": "/images/optimized/3e0721394414dca0.webp 640w, /images/optimized/20c75f8812dfd9d8.webp 1440w"
+  },
+  "/images/photo-1518770660439-4636190af475.jpg": {
+    "src": "/images/optimized/4a220471c0e54f3f.webp",
+    "srcSet": "/images/optimized/108f81e5f5acc48f.webp 640w, /images/optimized/4a220471c0e54f3f.webp 1440w"
+  },
+  "/images/photo-1519389950473-47ba0277781c.jpg": {
+    "src": "/images/optimized/ed018266fcc0b5c6.webp",
+    "srcSet": "/images/optimized/4688a51dfae72415.webp 640w, /images/optimized/ed018266fcc0b5c6.webp 1440w"
+  },
+  "/images/photo-1522071820081-009f0129c71c.jpg": {
+    "src": "/images/optimized/644579cac7002a83.webp",
+    "srcSet": "/images/optimized/51df5237b5aebe27.webp 640w, /images/optimized/644579cac7002a83.webp 1440w"
+  },
+  "/images/photo-1522202176988-66273c2fd55f.jpg": {
+    "src": "/images/optimized/2badf25926702144.webp",
+    "srcSet": "/images/optimized/fd2e7d13e3a654a6.webp 640w, /images/optimized/2badf25926702144.webp 1440w"
+  },
+  "/images/photo-1523206489230-c012c64b2b48.jpg": {
+    "src": "/images/optimized/29970f6949d646a0.webp",
+    "srcSet": "/images/optimized/465b4c9cc56d9198.webp 600w, /images/optimized/29970f6949d646a0.webp 1333w"
+  },
+  "/images/photo-1531403009284-440f080d1e12.jpg": {
+    "src": "/images/optimized/307bf64bb5f0bfb2.webp",
+    "srcSet": "/images/optimized/27bc4ad2c3d9bf7d.webp 640w, /images/optimized/307bf64bb5f0bfb2.webp 1440w"
+  },
+  "/images/photo-1542744173-8e7e53415bb0.jpg": {
+    "src": "/images/optimized/814f19e27c08914f.webp",
+    "srcSet": "/images/optimized/80935299adab8c10.webp 640w, /images/optimized/814f19e27c08914f.webp 1440w"
+  },
+  "/images/photo-1547658719-da2b51169166.jpg": {
+    "src": "/images/optimized/f49d64d394a95f82.webp",
+    "srcSet": "/images/optimized/7ed93e6424697c91.webp 640w, /images/optimized/f49d64d394a95f82.webp 1440w"
+  },
+  "/images/photo-1550751827-4bd374c3f58b.jpg": {
+    "src": "/images/optimized/54a36e6ae7e5b6b8.webp",
+    "srcSet": "/images/optimized/fea5716488ea1a0a.webp 640w, /images/optimized/54a36e6ae7e5b6b8.webp 1440w"
+  },
+  "/images/photo-1551288049-bebda4e38f71.jpg": {
+    "src": "/images/optimized/0255ece0be2f8aa9.webp",
+    "srcSet": "/images/optimized/db02b1b72be04907.webp 640w, /images/optimized/0255ece0be2f8aa9.webp 1440w"
+  },
+  "/images/photo-1551650975-87deedd944c3.jpg": {
+    "src": "/images/optimized/0dda7c372c5a2b54.webp",
+    "srcSet": "/images/optimized/7affc3a5d327a9cf.webp 640w, /images/optimized/0dda7c372c5a2b54.webp 1440w"
+  },
+  "/images/photo-1553877522-43269d4ea984.jpg": {
+    "src": "/images/optimized/7ed61b950b03441b.webp",
+    "srcSet": "/images/optimized/b8fd374175d6da0a.webp 640w, /images/optimized/7ed61b950b03441b.webp 1440w"
+  },
+  "/images/photo-1554224155-6726b3ff858f.jpg": {
+    "src": "/images/optimized/f4a82da11c82951a.webp",
+    "srcSet": "/images/optimized/09ca842d24b35d83.webp 640w, /images/optimized/f4a82da11c82951a.webp 1440w"
+  },
+  "/images/photo-1555066931-4365d14bab8c.jpg": {
+    "src": "/images/optimized/e29afd613463dbbe.webp",
+    "srcSet": "/images/optimized/bddb1bbc09bf773e.webp 640w, /images/optimized/e29afd613463dbbe.webp 1440w"
+  },
+  "/images/photo-1558494949-ef010cbdcc31.jpg": {
+    "src": "/images/optimized/5f4433ca09b7376d.webp",
+    "srcSet": "/images/optimized/df9cb7ac0777a815.webp 640w, /images/optimized/5f4433ca09b7376d.webp 1440w"
+  },
+  "/images/photo-1558655146-9f40138edfeb.jpg": {
+    "src": "/images/optimized/9b77fbad7d2317a0.webp",
+    "srcSet": "/images/optimized/83b38acfd3cc16f6.webp 640w, /images/optimized/9b77fbad7d2317a0.webp 1440w"
+  },
+  "/images/photo-1561070791-2526d30994b5.jpg": {
+    "src": "/images/optimized/59b7163e45922dbe.webp",
+    "srcSet": "/images/optimized/4fa5d5a39eb2c1bd.webp 640w, /images/optimized/59b7163e45922dbe.webp 1440w"
+  },
+  "/images/photo-1620712943543-bcc4688e7485.jpg": {
+    "src": "/images/optimized/cc358b7372b89b30.webp",
+    "srcSet": "/images/optimized/1649bab3c1f6073b.webp 640w, /images/optimized/cc358b7372b89b30.webp 1440w"
+  },
+  "/images/photo-1677442136019-21780ecad995.jpg": {
+    "src": "/images/optimized/3e0966f0ab84255b.webp",
+    "srcSet": "/images/optimized/999fbed13bb1d69a.webp 640w, /images/optimized/3e0966f0ab84255b.webp 1440w"
+  },
+  "/images/raynovation-poster.jpg": {
+    "src": "/images/optimized/58b964042bad04fe.webp",
+    "srcSet": "/images/optimized/edd286f8b35bd8b6.webp 640w, /images/optimized/58b964042bad04fe.webp 1440w"
+  },
+  "/images/services-hero.jpg": {
+    "src": "/images/optimized/8a60222d9b4d28d7.webp",
+    "srcSet": "/images/optimized/74e940301cd91763.webp 640w, /images/optimized/8a60222d9b4d28d7.webp 1440w"
+  },
+  "/portfolio/web/chayil.png": {
+    "src": "/images/optimized/327160f4bfff435f.webp",
+    "srcSet": "/images/optimized/e3cf949b3e9ee240.webp 640w, /images/optimized/327160f4bfff435f.webp 854w"
+  },
+  "/portfolio/web/elmintegrated.png": {
+    "src": "/images/optimized/f346dcecdad81230.webp",
+    "srcSet": "/images/optimized/18fefd3250291c5d.webp 640w, /images/optimized/f346dcecdad81230.webp 854w"
+  },
+  "/portfolio/web/niceatlantic.png": {
+    "src": "/images/optimized/b0100ecd9d7e8e2f.webp",
+    "srcSet": "/images/optimized/442876d3bd9caeae.webp 640w, /images/optimized/b0100ecd9d7e8e2f.webp 854w"
+  },
+  "/portfolio/web/proteinpoint.png": {
+    "src": "/images/optimized/df566a58cb45ee77.webp",
+    "srcSet": "/images/optimized/adde06cc3395cad2.webp 640w, /images/optimized/df566a58cb45ee77.webp 854w"
+  },
+  "/portfolio/web/secject.png": {
+    "src": "/images/optimized/65b9418c14f32710.webp",
+    "srcSet": "/images/optimized/5c61ea45b76fd589.webp 640w, /images/optimized/65b9418c14f32710.webp 854w"
+  },
+  "/portfolio/web/sheltaplux.png": {
+    "src": "/images/optimized/2a81fdedd20df3fc.webp",
+    "srcSet": "/images/optimized/c4defd2da82e6f38.webp 640w, /images/optimized/2a81fdedd20df3fc.webp 854w"
+  },
+  "/portfolio/web/stonandstone.png": {
+    "src": "/images/optimized/6cd2f083f5412f5c.webp",
+    "srcSet": "/images/optimized/fb47837115267219.webp 640w, /images/optimized/6cd2f083f5412f5c.webp 854w"
+  }
+}

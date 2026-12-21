@@ -1,6 +1,8 @@
 import AppLink from '../../ui/AppLink';
 import Button from '../../ui/Button';
 import CTASection from '../../ui/CTASection';
+import OptimizedImage from '../../ui/OptimizedImage';
+import { optimizedImageUrl } from '@/lib/optimized-images';
 
 function splitTitle(title) {
   const words = title.split(' ');
@@ -29,7 +31,7 @@ export function ServiceDetailHeroSection({ service }) {
       <div className="hero-bg" aria-hidden="true">
         <div
           className="bl l1 on"
-          style={{ backgroundImage: `url(${service.approach.img}), linear-gradient(135deg, #1a2a8a, #00002e)` }}
+          style={{ backgroundImage: `url(${optimizedImageUrl(service.approach.img)}), linear-gradient(135deg, #1a2a8a, #00002e)` }}
         />
         <div className="ov" />
         <div className="gr" />
@@ -74,10 +76,10 @@ export function ServiceDetailHeroSection({ service }) {
       <div className="sp-v" id="spv" aria-hidden="true">
         <i className="sp-dots" />
         <div className="sp-ph main">
-          <img src={hero.main} alt="" loading="lazy" decoding="async" />
+          <OptimizedImage src={hero.main} sizes="(max-width: 900px) 70vw, 35vw" loading="eager" />
         </div>
         <div className="sp-ph sm">
-          <img src={hero.small} alt="" loading="lazy" decoding="async" />
+          <OptimizedImage src={hero.small} sizes="(max-width: 900px) 35vw, 16vw" />
         </div>
         <svg className="sp-badge" viewBox="0 0 200 200">
           <defs>
@@ -132,7 +134,7 @@ export function ServiceDetailWhySection({ service }) {
           <div className="sp-fr">
             <i className="sp-dots d2" />
             <div className="sp-ph tall">
-              <img src={why.img} alt="" loading="lazy" decoding="async" />
+              <OptimizedImage src={why.img} />
             </div>
             <div className="sp-cap">
               <span className="k">
@@ -189,7 +191,7 @@ export function ServiceDetailCreateSection({ service }) {
           <div className="sx-fb" aria-hidden="true" />
           {create.figures.map((figure, index) => (
             <figure className={`sx-s${index === 0 ? ' on' : ''}`} data-i={index} key={`${figure.caption}-${index}`}>
-              <img src={figure.img} alt="" loading="lazy" decoding="async" />
+              <OptimizedImage src={figure.img} sizes="(max-width: 700px) 100vw, 25vw" />
               <figcaption>
                 <span className="big" aria-hidden="true">
                   {`0${index + 1}`}
@@ -215,7 +217,7 @@ export function ServiceDetailApproachSection({ service }) {
   return (
     <section className="sp-ap" id="approach">
       <div className="ap-bg" aria-hidden="true">
-        <img src={approach.img} alt="" loading="lazy" decoding="async" />
+        <OptimizedImage src={approach.img} />
       </div>
       <div className="ap-in">
         <div className="ap-hd">

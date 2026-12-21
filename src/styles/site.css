@@ -1,5 +1,8 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,100..900;1,100..900&display=swap');
+@font-face{font-family:Raleway;font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/raleway-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Raleway;font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/raleway-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Raleway;font-style:italic;font-weight:100 900;font-display:swap;src:url('/fonts/raleway-italic-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Raleway;font-style:italic;font-weight:100 900;font-display:swap;src:url('/fonts/raleway-italic-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 /* ============ Wemray brand tokens (from logo) ============ */
 :root{
@@ -369,7 +372,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero h1{font-weight:800;opacity:1;transform:none;animation:none;letter-spacing:-.055em;line-height:.94}
 .hero h1 em{font-weight:800}
 .hero-visual{position:relative;isolation:isolate;width:100%;aspect-ratio: .88;min-height:440px;overflow:hidden;border-radius:4px;background:#17172c}
-.hero-photo{position:absolute;inset:0;background-image:linear-gradient(180deg,rgba(0,0,35,.05) 20%,rgba(0,0,35,.78) 100%),url('/images/photo-1504307651254-35680f356dfd.jpg');background-size:cover;background-position:center;transform:scale(1.02)}
+.hero-photo{position:absolute;inset:0;background-image:linear-gradient(180deg,rgba(0,0,35,.05) 20%,rgba(0,0,35,.78) 100%),var(--site-image-photo-1504307651254-35680f356dfd);background-size:cover;background-position:center;transform:scale(1.02)}
 .hero-visual:before{content:"";position:absolute;z-index:1;inset:18px;border:1px solid rgba(255,255,255,.35);pointer-events:none}
 .hero-visual-label{position:absolute;z-index:2;top:34px;left:34px;display:flex;align-items:center;gap:10px;color:#fff;font-size:10px;font-weight:700;letter-spacing:.16em}
 .label-dot{width:8px;height:8px;background:var(--lav);border-radius:50%;box-shadow:0 0 0 5px rgba(196,181,255,.18)}
@@ -390,9 +393,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero>.hero-bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--navy-d)}
 .hero-bg .bl{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transform:scale(1.04);transition:opacity 1.4s ease}
 .hero-bg .bl.on{opacity:1;animation:kb 18s ease-in-out infinite alternate}
-.hero-bg .bl.l0{background-image:url('/images/photo-1561070791-2526d30994b5.jpg'),linear-gradient(135deg,#3a1a9a,#000066)}
-.hero-bg .bl.l1{background-image:url('/images/photo-1498050108023-c5249f4df085.jpg'),linear-gradient(135deg,#1a2a8a,#00002e)}
-.hero-bg .bl.l2{background-image:url('/images/contact-hero.jpg'),linear-gradient(135deg,#5125d2,#00002e)}
+.hero-bg .bl.l0{background-image:var(--site-image-photo-1561070791-2526d30994b5),linear-gradient(135deg,#3a1a9a,#000066)}
+.hero-bg .bl.l1{background-image:var(--site-image-photo-1498050108023-c5249f4df085),linear-gradient(135deg,#1a2a8a,#00002e)}
+.hero-bg .bl.l2{background-image:var(--site-image-contact-hero),linear-gradient(135deg,#5125d2,#00002e)}
 @keyframes kb{to{transform:scale(1.14) translate(-1.5%,-1%)}}
 .hero-bg .ov{position:absolute;inset:0;background:
   linear-gradient(90deg,rgba(0,0,46,.94) 0%,rgba(0,0,80,.78) 42%,rgba(40,15,130,.42) 100%),
@@ -433,9 +436,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dk-card.c0{--g:linear-gradient(160deg,#6a3df0,#2a14a8)}
 .dk-card.c1{--g:linear-gradient(160deg,#2a4ae0,#0a1a78)}
 .dk-card.c2{--g:linear-gradient(160deg,#9b6cff,#3a1aa8)}
-.dk-card.c0 .dk-img{background-image:url('/images/photo-1561070791-2526d30994b5.jpg')}
-.dk-card.c1 .dk-img{background-image:url('/images/photo-1498050108023-c5249f4df085.jpg')}
-.dk-card.c2 .dk-img{background-image:url('/images/photo-1677442136019-21780ecad995.jpg')}
+.dk-card.c0 .dk-img{background-image:var(--site-image-photo-1561070791-2526d30994b5)}
+.dk-card.c1 .dk-img{background-image:var(--site-image-photo-1498050108023-c5249f4df085)}
+.dk-card.c2 .dk-img{background-image:var(--site-image-photo-1677442136019-21780ecad995)}
 .dk-card .dk-in{--fd:0s}.dk-card.c1 .dk-in{--fd:-2s}.dk-card.c2 .dk-in{--fd:-4s}
 .dk-chip{position:absolute;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.25);color:#fff;font:600 11px var(--f-body);letter-spacing:.04em;box-shadow:0 14px 34px rgba(0,0,40,.35);animation:flt 7s ease-in-out infinite;pointer-events:none}
 .dk-chip i{width:8px;height:8px;border-radius:50%;background:#7dffb2;box-shadow:0 0 0 4px rgba(125,255,178,.2)}
@@ -2028,9 +2031,9 @@ body{background:#e6e2f6}
   .trk .course-grid{grid-template-columns:minmax(0,1fr)}
   .pm-im{height:180px}
 }
-.ab-h .hero-bg .bl.l0{background-image:url('/images/about-hero.jpg'),linear-gradient(135deg,#3a1a9a,#000066)}
-.sv-h .hero-bg .bl.l1{background-image:url('/images/services-hero.jpg'),linear-gradient(135deg,#1a2a8a,#00002e)}
-.ac-h .hero-bg .bl.l1{background-image:url('/images/academy-hero.jpg'),linear-gradient(135deg,#1a2a8a,#00002e)}
+.ab-h .hero-bg .bl.l0{background-image:var(--site-image-about-hero),linear-gradient(135deg,#3a1a9a,#000066)}
+.sv-h .hero-bg .bl.l1{background-image:var(--site-image-services-hero),linear-gradient(135deg,#1a2a8a,#00002e)}
+.ac-h .hero-bg .bl.l1{background-image:var(--site-image-academy-hero),linear-gradient(135deg,#1a2a8a,#00002e)}
 
 /* Academy hero: real course photography arranged as a layered learning-path collage. */
 .ac-h.ac-hero{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(24px,4vw,64px);padding-right:clamp(24px,5vw,82px)}

@@ -1,7 +1,11 @@
 import HomeSections from '../../components/home/sections';
+
 import { HomeEffects } from '../../components/site/PageEffects';
 import JsonLd from '../../components/seo/JsonLd';
 import { absoluteUrl, buildMetadata, webPageSchema } from '../../lib/seo';
+
+export const dynamic = 'force-static';
+export const revalidate = 3600;
 
 const title = 'Wemray Technology | Digital Agency in Port Harcourt';
 const description =

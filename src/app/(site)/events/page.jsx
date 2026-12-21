@@ -1,9 +1,12 @@
 import Link from 'next/link';
-import Image from 'next/image';
+
+import CatalogueImage from '@/components/ui/CatalogueImage';
 import JsonLd from '@/components/seo/JsonLd';
 import { absoluteUrl, breadcrumbSchema, buildMetadata, webPageSchema } from '@/lib/seo';
 import { eventJsonLd, formatEventDate, formatEventTime } from '@/lib/events-format';
 import { listPublishedEvents } from '@/lib/events';
+
+export const dynamic = 'force-static';
 
 const title = 'Wemray Events | Workshops, Talks & Community';
 const description = 'Explore upcoming Wemray workshops, talks, and community events in Port Harcourt and online.';
@@ -43,9 +46,7 @@ function EventCard({ event, past = false }) {
     <article className={`event-card${event.featured ? ' event-card-featured' : ''}`}>
       <Link className="event-card-image" href={`/events/${event.slug}`} aria-label={`View ${event.title}`}>
         {event.flyer_url ? (
-          <Image
-            unoptimized
-            fill
+          <CatalogueImage
             sizes="(max-width: 700px) 100vw, (max-width: 1000px) 50vw, 33vw"
             src={event.flyer_url}
             alt={`${event.title} event flyer`}

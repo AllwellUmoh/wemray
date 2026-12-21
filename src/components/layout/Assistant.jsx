@@ -6,11 +6,10 @@ import { usePathname } from 'next/navigation';
 import AppLink from '../ui/AppLink';
 import { createEngine } from '../../lib/assistant';
 
-const NUDGE_KEY = 'wemray.assistant.nudge';
 let seq = 0;
 const uid = () => `m${(seq += 1)}`;
 
-export default function Assistant({ courses = [], tracks = [] }) {
+export default function Assistant({ courses = [], tracks = [], initiallyOpen = false, catalogueStatus = 'ready', onRetryCatalogue }) {
   const pathname = usePathname();
 
   // Built once per catalogue payload. The engine is pure — the mutable
@@ -20,12 +19,11 @@ export default function Assistant({ courses = [], tracks = [] }) {
   const timers = useRef([]);
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]);
-  const [chips, setChips] = useState([]);
+  const [open, setOpen] = useState(initiallyOpen);
+  const [messages, setMessages] = useState(() => initiallyOpen ? [{ id: 'greeting', who: 'bot', text: engine.openingMessage(pathname) }] : []);
+  const [chips, setChips] = useState(() => initiallyOpen ? ['What do you do?', 'Start a project', 'Ray Academy', 'Talk to a human'] : []);
   const [busy, setBusy] = useState(false);
   const [input, setInput] = useState('');
-  const [nudge, setNudge] = useState(false);
 
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
@@ -75,7 +73,6 @@ export default function Assistant({ courses = [], tracks = [] }) {
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    setNudge(false);
     if (next && !messages.length) greet();
   };
 
@@ -105,7 +102,10 @@ export default function Assistant({ courses = [], tracks = [] }) {
     document.getElementById('astFab')?.setAttribute('aria-expanded', String(open));
     if (!open) return undefined;
     const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 320);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      document.body.classList.remove('ast-open');
+    };
   }, [open]);
 
   useEffect(() => () => clearTimers(), []);
@@ -123,27 +123,8 @@ export default function Assistant({ courses = [], tracks = [] }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  useEffect(() => {
-    if (sessionStorage.getItem(NUDGE_KEY)) return undefined;
-    const timer = setTimeout(() => {
-      setNudge((current) => {
-        if (current) return current;
-        sessionStorage.setItem(NUDGE_KEY, '1');
-        return true;
-      });
-    }, 9000);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <div className="ast" id="ast">
-      {nudge && !open && (
-        <button className="ast-nudge" type="button" onClick={toggle}>
-          <span>Need a hand? I can point you the right way.</span>
-          <i aria-hidden="true">×</i>
-        </button>
-      )}
-
       <button
         className="ast-fab"
         id="astFab"
@@ -214,6 +195,8 @@ export default function Assistant({ courses = [], tracks = [] }) {
           </div>
         </header>
 
+        {catalogueStatus === 'loading' ? <p className="ast-catalogue-status" role="status">Loading course information…</p> : null}
+        {catalogueStatus === 'error' ? <p className="ast-catalogue-status" role="status">Course information is unavailable. <button type="button" onClick={onRetryCatalogue}>Retry</button></p> : null}
         <div className="ast-msgs" id="astMsgs" aria-live="polite" ref={messagesRef}>
           {messages.map((message) => (
             <div className={`am ${message.who}`} key={message.id}>
@@ -275,8 +258,9 @@ export default function Assistant({ courses = [], tracks = [] }) {
             maxLength={240}
             value={input}
             onChange={(event) => setInput(event.target.value)}
+            disabled={catalogueStatus === 'loading'}
           />
-          <button type="submit" aria-label="Send" disabled={busy || !input.trim()}>
+          <button type="submit" aria-label="Send" disabled={busy || catalogueStatus === 'loading' || !input.trim()}>
             <svg
               className="ico"
               viewBox="0 0 24 24"

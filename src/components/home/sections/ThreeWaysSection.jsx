@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import AppLink from '../../ui/AppLink';
+import { optimizedImageUrl } from '@/lib/optimized-images';
 
-const U = (id) => `/images/${id}.jpg`;
+const U = (id) => optimizedImageUrl(`/images/${id}.jpg`);
 
 const WAYS = [
   {
