@@ -24,7 +24,7 @@ export default async function RaynovationStudentQuizPage() {
     : 'New attempts are currently closed. Check back for updates.';
 
   return (
-    <StudentDashboardShell student={student} activeSection="quiz" quizAlert={getRaynovationQuizAlert(quiz)} communityEligible={completed}>
+    <StudentDashboardShell student={student} activeSection="quiz" quizAlert={getRaynovationQuizAlert(quiz)} communityEligible={completed && quiz.has_answers}>
       <main className="ryst-content ryst-quiz-page">
         <div className="ryst-quiz-page-heading">
           <p className="ryst-eyebrow">RAYNOVATION 1.0</p>

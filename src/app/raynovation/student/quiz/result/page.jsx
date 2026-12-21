@@ -17,7 +17,12 @@ export default async function RaynovationQuizResultPage() {
   if (student.must_change_password) redirect('/student/change-password');
 
   const attemptResult = await query(
-    `select a.id, a.status, a.score, a.possible_score, a.submitted_at, q.title
+    `select a.id, a.status, a.score, a.possible_score, a.submitted_at, q.title,
+            exists (
+              select 1 from raynovation_quiz_responses r
+              where r.attempt_id = a.id and r.answer is not null
+                and r.answer not in ('null'::jsonb, '""'::jsonb, '[]'::jsonb)
+            ) as has_answers
      from raynovation_quiz_attempts a
      join raynovation_quizzes q on q.id = a.quiz_id
      where a.student_user_id = $1 and a.status in ('submitted', 'expired')
@@ -69,7 +74,7 @@ export default async function RaynovationQuizResultPage() {
   }
 
   return (
-    <StudentDashboardShell student={student} activeSection="quiz" communityEligible>
+    <StudentDashboardShell student={student} activeSection="quiz" communityEligible={attempt.has_answers}>
       <main className="ryst-content ryst-quiz-page">
         <div className="ryst-quiz-page-heading">
           <p className="ryst-eyebrow">RAYNOVATION 1.0 · YOUR ASSESSMENT</p>
@@ -85,7 +90,7 @@ export default async function RaynovationQuizResultPage() {
           <div className="ryst-quiz-score"><strong>{score}<small>/{possibleScore}</small></strong><span>{percentage}%</span></div>
           <p className="ryst-result-score-note">Automatic scholarship awards require a score of at least 50%.</p>
 
-          <div className="ryst-community-card">
+          {attempt.has_answers ? <div className="ryst-community-card">
             <span className="ryst-eyebrow">RAYNOVATION COMMUNITY</span>
             <h3>Stay connected with your cohort</h3>
             <p>Join the official WhatsApp community for program updates, encouragement, and next steps.</p>
@@ -93,7 +98,7 @@ export default async function RaynovationQuizResultPage() {
               Join the WhatsApp community
             </a>
             <a className="ryst-community-url" href={communityUrl} target="_blank" rel="noopener noreferrer">{communityUrl}</a>
-          </div>
+          </div> : null}
 
           <div className="ryst-result-actions">
             <Link className="ryst-primary-button" href="/student">Return to dashboard</Link>

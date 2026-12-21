@@ -565,7 +565,7 @@ export async function sendRaynovationAcceptance({ application, decisionSource = 
   const communityUrl = getRaynovationCommunityUrl();
   const isQuizPass = decisionSource === 'quiz_pass';
   const isAdminOverride = decisionSource === 'admin_override';
-  const includeCommunity = isQuizPass || isAdminOverride;
+  const includeCommunity = isQuizPass;
   const scoreLine = Number.isFinite(Number(score)) && Number(possibleScore) > 0
     ? `Quiz score: ${score}/${possibleScore} (${Math.round(Number(score) / Number(possibleScore) * 100)}%).`
     : null;
