@@ -181,7 +181,10 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
                       <span>Phone: {yesNo(application.has_smartphone)}</span>
                       <span>Internet: {yesNo(application.has_internet_access)}</span>
                     </td>
-                    <td><span className={`status status-${application.status}`}>{application.status.replaceAll('_', ' ')}</span></td>
+                    <td>
+                      <span className={`status status-${application.status}`}>{application.status.replaceAll('_', ' ')}</span>
+                      {application.scholarship_decision_source ? <small className="ra-decision-source">{application.scholarship_decision_source.replaceAll('_', ' ')}</small> : null}
+                    </td>
                     <td>{application.confirmation_sent_at ? 'Receipt sent' : 'Receipt needs retry'}</td>
                     <td>
                       {application.status === 'accepted' || application.status === 'selected'

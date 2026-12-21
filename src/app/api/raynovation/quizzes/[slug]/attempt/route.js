@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
 import { finalizeRaynovationQuizAttempt } from '@/lib/raynovation/quiz';
+import { applyRaynovationQuizOutcome } from '@/lib/raynovation/quiz-outcome';
 import { isAllowedOrigin } from '@/lib/contact';
 
 export const runtime = 'nodejs';
@@ -69,11 +70,11 @@ export async function POST(request, { params }) {
       const inserted = await client.query(
         `insert into raynovation_quiz_attempts
            (id, quiz_id, student_user_id, quiz_version, status, started_at, expires_at, possible_score)
-         values ($1, $2, $3, $4, 'in_progress', now(), now() + ($5 * interval '1 second'), 60)
+         values ($1, $2, $3, $4, 'in_progress', now(), now() + (1200 * interval '1 second'), 30)
          on conflict (quiz_id, student_user_id) do nothing
          returning id, quiz_id, student_user_id, quiz_version, status,
                    started_at, expires_at, submitted_at, score, possible_score`,
-        [randomUUID(), quiz.id, context.student.user_id, quiz.version, quiz.duration_seconds],
+        [randomUUID(), quiz.id, context.student.user_id, quiz.version],
       );
       attempt = inserted.rows[0];
       if (!attempt) {
@@ -96,13 +97,11 @@ export async function POST(request, { params }) {
       );
       if (selectedCount.rows[0].count === 0) {
         await client.query(
-          `with ranked as (
-             select id, subject,
-                    row_number() over (partition by subject order by random()) as subject_rank
-             from raynovation_quiz_questions
+          `with sampled as (
+             select id from raynovation_quiz_questions
              where quiz_id = $2
-           ), sampled as (
-             select id, subject from ranked where subject_rank <= 15
+             order by random()
+             limit 30
            ), shuffled as (
              select id, row_number() over (order by random())::int as position
              from sampled
@@ -111,12 +110,23 @@ export async function POST(request, { params }) {
            select $1, $2, id, position from shuffled`,
           [attempt.id, quiz.id],
         );
+        await client.query(
+          `update raynovation_quiz_attempts a
+           set possible_score = coalesce((
+             select sum(q.points)::int
+             from raynovation_quiz_attempt_questions aq
+             join raynovation_quiz_questions q on q.id = aq.question_id and q.quiz_id = aq.quiz_id
+             where aq.attempt_id = a.id
+           ), 0)
+           where a.id = $1`,
+          [attempt.id],
+        );
         selectedCount = await client.query(
           'select count(*)::int as count from raynovation_quiz_attempt_questions where attempt_id = $1',
           [attempt.id],
         );
       }
-      if (selectedCount.rows[0].count !== 60) {
+      if (![30, 60].includes(selectedCount.rows[0].count)) {
         await client.query('rollback');
         return json({ error: 'This quiz is not ready to start. Please contact the Raynovation team.' }, 409);
       }
@@ -127,6 +137,11 @@ export async function POST(request, { params }) {
     }
     await client.query('commit');
     if (!attempt) return json({ error: 'The quiz attempt could not be loaded.' }, 500);
+    if (attempt.status === 'submitted' || attempt.status === 'expired') {
+      await applyRaynovationQuizOutcome({ attemptId: attempt.id }).catch((error) => {
+        console.error('Raynovation quiz outcome could not be applied', error);
+      });
+    }
     return json({ attempt }, 200);
   } catch (error) {
     await client.query('rollback').catch(() => {});

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { pool } from '@/lib/db';
 import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
 import { finalizeRaynovationQuizAttempt } from '@/lib/raynovation/quiz';
+import { applyRaynovationQuizOutcome } from '@/lib/raynovation/quiz-outcome';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,6 +77,11 @@ export async function GET(_request, { params }) {
       [attempt.id],
     ),
   ]);
+  if (attempt.status === 'submitted' || attempt.status === 'expired') {
+    await applyRaynovationQuizOutcome({ attemptId: attempt.id }).catch((error) => {
+      console.error('Raynovation quiz outcome could not be applied', error);
+    });
+  }
   return json({
     attempt,
     questions: questionsResult.rows,

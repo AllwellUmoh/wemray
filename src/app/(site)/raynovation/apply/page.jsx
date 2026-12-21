@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import RaynovationApplicationForm from '../../../../components/raynovation/RaynovationApplicationForm';
 import { RAYNOVATION_TRACKS } from '../../../../data/raynovation-tracks';
+import { getRaynovationCommunityUrl } from '../../../../lib/raynovation/site-url';
 
 export const metadata = {
   title: 'Apply for Raynovation 1.0 | Wemray Technology',
@@ -9,15 +10,7 @@ export const metadata = {
 };
 
 export default function RaynovationApplicationPage() {
-  let whatsappGroupUrl = '';
-  try {
-    const invite = new URL(process.env.RAYNOVATION_WHATSAPP_GROUP_URL || '');
-    if (invite.protocol === 'https:' && invite.hostname === 'chat.whatsapp.com') {
-      whatsappGroupUrl = invite.toString();
-    }
-  } catch {
-    whatsappGroupUrl = '';
-  }
+  const whatsappGroupUrl = getRaynovationCommunityUrl();
 
   return (
     <main className="raynovation-page rn-application-page">

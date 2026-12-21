@@ -72,13 +72,23 @@ export async function acceptRaynovationApplicant(formData) {
   try {
     const claimed = await query(
       `update raynovation_applications
-       set status = 'accepted', acceptance_email_claimed_at = now()
+       set status = 'accepted',
+           scholarship_decision_source = case
+             when status = 'not_selected' and scholarship_decision_source = 'quiz_fail' then 'admin_override'
+             else coalesce(scholarship_decision_source, 'admin_review')
+           end,
+           scholarship_decided_at = now(), acceptance_email_claimed_at = now()
        where id = $1
-         and status in ('submitted', 'reviewing', 'accepted', 'selected')
+         and (
+           status in ('submitted', 'reviewing', 'accepted', 'selected')
+           or (status = 'not_selected' and scholarship_decision_source = 'quiz_fail'
+               and has_laptop is true and has_smartphone is true and has_internet_access is true
+               and available_for_sessions is true and has_guarantor is true)
+         )
          and accepted_email_sent_at is null
          and (acceptance_email_claimed_at is null
               or acceptance_email_claimed_at < now() - interval '10 minutes')
-       returning id, reference, first_name, last_name, email, track_label`,
+       returning id, reference, first_name, last_name, email, track_label, scholarship_decision_source`,
       [id],
     );
 
@@ -91,6 +101,7 @@ export async function acceptRaynovationApplicant(formData) {
           lastName: row.last_name,
           email: row.email,
           trackLabel: row.track_label,
+          decisionSource: row.scholarship_decision_source,
         }
       : null;
   } catch (error) {
@@ -126,7 +137,7 @@ export async function acceptRaynovationApplicant(formData) {
 
   let emailStatus = 'failed';
   try {
-    const result = await sendRaynovationAcceptance({ application });
+    const result = await sendRaynovationAcceptance({ application, decisionSource: application.decisionSource });
     emailStatus = result?.skipped ? 'unconfigured' : 'sent';
   } catch (error) {
     console.error('Raynovation acceptance email failed', error);
@@ -168,13 +179,17 @@ export async function declineRaynovationApplicant(formData) {
   try {
     const claimed = await query(
       `update raynovation_applications
-       set status = 'not_selected', decline_email_claimed_at = now()
+       set status = 'not_selected',
+           scholarship_decision_source = case when scholarship_decision_source = 'quiz_fail'
+             then scholarship_decision_source else 'admin_review' end,
+           scholarship_decided_at = coalesce(scholarship_decided_at, now()), decline_email_claimed_at = now()
        where id = $1
          and status in ('submitted', 'reviewing', 'not_selected')
          and declined_email_sent_at is null
          and (decline_email_claimed_at is null
               or decline_email_claimed_at < now() - interval '10 minutes')
-       returning id, reference, first_name, last_name, email, track_label`,
+       returning id, reference, first_name, last_name, email, track_label,
+                 has_laptop, has_smartphone, has_internet_access, available_for_sessions, has_guarantor`,
       [id],
     );
     const row = claimed.rows[0];
@@ -186,6 +201,8 @@ export async function declineRaynovationApplicant(formData) {
           lastName: row.last_name,
           email: row.email,
           trackLabel: row.track_label,
+          readinessEligible: row.has_laptop && row.has_smartphone && row.has_internet_access &&
+            row.available_for_sessions && row.has_guarantor,
         }
       : null;
   } catch (error) {
@@ -221,7 +238,7 @@ export async function declineRaynovationApplicant(formData) {
 
   let emailStatus = 'failed';
   try {
-    const result = await sendRaynovationDecline({ application });
+    const result = await sendRaynovationDecline({ application, readinessEligible: application.readinessEligible });
     emailStatus = result?.skipped ? 'unconfigured' : 'sent';
   } catch (error) {
     console.error('Raynovation decline email failed', error);

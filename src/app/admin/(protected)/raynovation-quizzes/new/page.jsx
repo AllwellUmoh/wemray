@@ -13,7 +13,7 @@ export default function NewRaynovationQuizPage() {
         <div>
           <p className="ra-quiz-eyebrow">Raynovation 1.0 <span aria-hidden="true">/</span> Quiz library</p>
           <h1>Create a quiz</h1>
-          <p>Add quiz details and upload the full question bank. Students receive a fresh randomized set of 60 questions.</p>
+          <p>Add quiz details and upload the full question bank. Each student gets a fresh randomized set of 30 questions and 20 minutes to complete it.</p>
         </div>
         <Link className="btn btn-secondary" href="/admin/raynovation-quizzes">Back to quizzes</Link>
       </header>

@@ -3,6 +3,7 @@ import { pool } from '@/lib/db';
 import { isAllowedOrigin } from '@/lib/contact';
 import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
 import { finalizeRaynovationQuizAttempt, validateRaynovationQuizAnswer } from '@/lib/raynovation/quiz';
+import { applyRaynovationQuizOutcome } from '@/lib/raynovation/quiz-outcome';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -65,6 +66,9 @@ export async function PUT(request, { params }) {
     if (new Date(attempt.expires_at).getTime() <= Date.now()) {
       await finalizeRaynovationQuizAttempt(client, attempt.id, context.student.user_id);
       await client.query('commit');
+      await applyRaynovationQuizOutcome({ attemptId: attempt.id }).catch((error) => {
+        console.error('Raynovation quiz outcome could not be applied', error);
+      });
       return json({ error: 'Time is up. Your saved answers have been submitted.' }, 410);
     }
 

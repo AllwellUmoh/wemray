@@ -61,6 +61,8 @@ try {
   await client.query(schedulingMigration);
   const questionPoolsMigration = await readFile(resolve(process.cwd(), 'db/raynovation-quiz-question-pools.sql'), 'utf8');
   await client.query(questionPoolsMigration);
+  const scholarshipFlowMigration = await readFile(resolve(process.cwd(), 'db/raynovation-scholarship-flow.sql'), 'utf8');
+  await client.query(scholarshipFlowMigration);
   await client.query('begin');
 
   let quizResult = await client.query(

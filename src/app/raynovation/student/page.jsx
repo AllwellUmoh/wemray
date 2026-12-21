@@ -3,9 +3,14 @@ import StudentDashboardShell from './StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getRaynovationQuizAlert, getRaynovationStudentQuiz } from '@/lib/raynovation/student-quiz';
 
-function scholarshipStatus(status) {
+function scholarshipStatus(status, decisionSource) {
   if (status === 'accepted' || status === 'selected') {
-    return { title: 'Scholarship confirmed', detail: 'You have been selected for a scholarship place. The Raynovation team will share your next steps.', tone: 'success' };
+    const detail = decisionSource === 'quiz_pass'
+      ? 'You passed the quiz and your scholarship was granted automatically. The Raynovation team will share your next steps.'
+      : decisionSource === 'admin_override'
+        ? 'The Raynovation team reviewed your readiness commitments and granted you a scholarship place.'
+        : 'You have been selected for a scholarship place. The Raynovation team will share your next steps.';
+    return { title: 'Scholarship confirmed', detail, tone: 'success' };
   }
   if (status === 'revoked') {
     return { title: 'Scholarship place withdrawn', detail: 'Your scholarship status has changed. Please check your email for an update from the Raynovation team, or contact us if you need to discuss it.', tone: 'neutral' };
@@ -22,7 +27,7 @@ function scholarshipStatus(status) {
 export default async function RaynovationStudentDashboardPage() {
   const { student } = await requireRaynovationStudent();
   if (student.must_change_password) redirect('/student/change-password');
-  const status = scholarshipStatus(student.status);
+  const status = scholarshipStatus(student.status, student.scholarship_decision_source);
   const firstName = student.name?.trim().split(/\s+/)[0] || 'there';
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));
   const quiz = await getRaynovationStudentQuiz(student.user_id);

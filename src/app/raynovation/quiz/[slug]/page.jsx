@@ -22,7 +22,7 @@ export default async function RaynovationQuizPage({ params }) {
                  when opens_at is not null and opens_at > now() then 'scheduled'
                  when closes_at is not null and closes_at <= now() then 'ended'
                  else 'open' end as window_state,
-            60 as question_count
+            30 as question_count
      from raynovation_quizzes where slug = $1 limit 1`,
     [slug],
   );

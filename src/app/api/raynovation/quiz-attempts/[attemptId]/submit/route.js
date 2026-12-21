@@ -3,6 +3,7 @@ import { pool } from '@/lib/db';
 import { isAllowedOrigin } from '@/lib/contact';
 import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
 import { finalizeRaynovationQuizAttempt } from '@/lib/raynovation/quiz';
+import { applyRaynovationQuizOutcome } from '@/lib/raynovation/quiz-outcome';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,9 @@ export async function POST(request, { params }) {
       return json({ error: 'Attempt not found.' }, 404);
     }
     await client.query('commit');
+    await applyRaynovationQuizOutcome({ attemptId: attempt.id }).catch((error) => {
+      console.error('Raynovation quiz outcome could not be applied', error);
+    });
     return json({
       status: attempt.status,
       submittedAt: attempt.submitted_at,

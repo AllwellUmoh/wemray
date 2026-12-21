@@ -96,7 +96,7 @@ export default async function RaynovationStudentQuizPage() {
             </div>
 
             {canOpenQuiz ? (
-              <Link className="ryst-primary-button ryst-quiz-start-button" href={`/quiz/${quiz.slug}`}>
+              <Link className="ryst-primary-button ryst-quiz-start-button" href={quiz.attempt_id && quiz.attempt_status !== 'in_progress' ? '/student/quiz/result' : `/quiz/${quiz.slug}`}>
                 {actionLabel}
               </Link>
             ) : null}

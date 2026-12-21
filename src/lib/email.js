@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { getRaynovationSiteOrigin } from './raynovation/site-url';
+import { getRaynovationCommunityUrl, getRaynovationSiteOrigin } from './raynovation/site-url';
 
 const DEFAULT_FROM = 'Wemray Technology <no-reply@mail.wemray.com>';
 const ADMIN_EMAIL = (process.env.CONTACT_NOTIFICATION_EMAIL || 'hello@wemray.com').trim();
@@ -557,26 +557,38 @@ export async function sendRaynovationApplicationNotification({ application }) {
   });
 }
 
-/** Sent after an administrator accepts an applicant for the scholarship program. */
-export async function sendRaynovationAcceptance({ application }) {
+/** Sent when an applicant receives a Raynovation scholarship place. */
+export async function sendRaynovationAcceptance({ application, decisionSource = 'admin_review', score, possibleScore }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
   const dashboardUrl = `${raynovationSiteUrl()}/student`;
+  const communityUrl = getRaynovationCommunityUrl();
+  const isQuizPass = decisionSource === 'quiz_pass';
+  const isAdminOverride = decisionSource === 'admin_override';
+  const scoreLine = Number.isFinite(Number(score)) && Number(possibleScore) > 0
+    ? `Quiz score: ${score}/${possibleScore} (${Math.round(Number(score) / Number(possibleScore) * 100)}%).`
+    : null;
+  const decisionMessage = isQuizPass
+    ? 'You reached the 50% pass mark, and your scholarship has been granted automatically. Your effort, focus, and courage brought you to this moment. We are proud to welcome you into Raynovation 1.0.'
+    : isAdminOverride
+      ? 'Your quiz score was below the automatic pass mark, but our team reviewed your readiness commitments and decided to grant you a scholarship place. We believe in what you can build when you are given the opportunity.'
+      : 'We are delighted to let you know that you have been accepted for the Raynovation 1.0 scholarship program. Your curiosity, commitment, and willingness to grow have brought you to this moment. We are honoured to welcome you into the program.';
 
   return sendRaynovationEmail({
     to: application.email,
-    subject: `Your Raynovation scholarship decision — ${application.reference}`,
+    subject: `${isQuizPass ? 'You earned a Raynovation scholarship' : 'Your Raynovation scholarship is confirmed'} — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
     text: [
       `Hello ${application.firstName},`,
       '',
-      'We are delighted to let you know that you have been accepted for the Raynovation 1.0 scholarship program.',
-      'Your curiosity, commitment, and willingness to grow have brought you to this moment. We are honoured to welcome you into the program.',
+      decisionMessage,
+      ...(scoreLine ? [scoreLine] : []),
       `Application reference: ${application.reference}`,
       `Training track: ${application.trackLabel}`,
-      `Check your scholarship status and selected track: ${dashboardUrl}`,
+      `Open your student dashboard: ${dashboardUrl}`,
+      `Join the Raynovation WhatsApp community: ${communityUrl}`,
       '',
-      'Your scholarship place is for your selected training track. The Raynovation team will be in touch with your next steps and program information.',
+      'Your scholarship place is for your selected training track. Join the community to stay close to cohort updates and next steps.',
       'Take a moment to celebrate what you have achieved. We look forward to learning and building with you.',
       '',
       'Warmly,',
@@ -585,22 +597,22 @@ export async function sendRaynovationAcceptance({ application }) {
     ].join('\n'),
     html: emailShell(
       'Your scholarship place',
-      `Congratulations, ${firstName} — you are in.`,
+      isQuizPass ? `Congratulations, ${firstName} — you earned it.` : `Congratulations, ${firstName} — your place is confirmed.`,
       `
         <p style="margin:0 0 16px;line-height:1.6;color:#656590">
-          We are delighted to let you know that you have been accepted for the
-          <strong>Raynovation 1.0 scholarship program</strong>. Your curiosity, commitment, and willingness to grow
-          have brought you to this moment. We are honoured to welcome you into the program.
+          ${escapeHtml(decisionMessage)}
         </p>
+        ${scoreLine ? `<p style="margin:0 0 16px;color:#656590"><strong>${escapeHtml(scoreLine)}</strong></p>` : ''}
         ${summaryTable([
           ['Application reference', application.reference],
           ['Training track', trackLabel],
         ])}
         <p style="margin:0 0 16px"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Open your student dashboard</a></p>
         <p style="margin:0 0 14px;line-height:1.6;color:#656590">
-          Your scholarship place is for your selected training track. The Raynovation team will be in touch with
-          your next steps and program information.
+          Your scholarship place is for your selected training track. Join your cohort in the official WhatsApp community for updates and next steps.
         </p>
+        <p style="margin:0 0 9px"><a href="${escapeHtml(communityUrl)}" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Join the WhatsApp community</a></p>
+        <p style="margin:0 0 18px;font-size:12px;line-height:1.6"><a href="${escapeHtml(communityUrl)}" style="color:#5125d2;word-break:break-all">${escapeHtml(communityUrl)}</a></p>
         <p style="margin:0;line-height:1.6;color:#656590">
           Take a moment to celebrate what you have achieved. We look forward to learning and building with you.<br />
           <strong style="color:#000066">Warmly,<br />The Raynovation Team</strong>
@@ -664,26 +676,36 @@ export async function sendRaynovationScholarshipRevocation({ application }) {
 }
 
 /** Sent when an applicant is not offered a scholarship place in this round. */
-export async function sendRaynovationDecline({ application }) {
+export async function sendRaynovationDecline({ application, score, possibleScore, readinessEligible = false }) {
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
   const dashboardUrl = `${raynovationSiteUrl()}/student`;
+  const hasQuizScore = Number.isFinite(Number(score)) && Number(possibleScore) > 0;
+  const scoreLine = hasQuizScore
+    ? `Your quiz score was ${score}/${possibleScore} (${Math.round(Number(score) / Number(possibleScore) * 100)}%), below this cohort's 50% automatic scholarship mark.`
+    : null;
+  const reviewNote = readinessEligible
+    ? 'Your application confirms the equipment, internet access, availability, and guarantor needed for training. The admin team may still review your application and grant a scholarship manually. This is not a promise of selection, but your readiness commitments have been recorded.'
+    : null;
 
   return sendRaynovationEmail({
     to: application.email,
-    subject: `An update on your Raynovation application — ${application.reference}`,
+    subject: `${hasQuizScore ? 'Your Raynovation quiz result' : 'An update on your Raynovation application'} — ${application.reference}`,
     replyTo: ADMIN_EMAIL,
     text: [
       `Hello ${application.firstName},`,
       '',
-      'Thank you for the time, care, and hope you brought to your Raynovation 1.0 scholarship application.',
-      'After reviewing your application, we are sorry to let you know that we are unable to offer you a scholarship place in this round.',
-      'We understand this may be disappointing. This decision does not define your ability, your ideas, or the contribution you can make.',
+      hasQuizScore
+        ? 'Thank you for showing up and giving the Raynovation assessment your effort.'
+        : 'Thank you for the time, care, and hope you brought to your Raynovation 1.0 scholarship application.',
+      ...(scoreLine ? [scoreLine] : []),
+      ...(reviewNote ? [reviewNote] : []),
+      'We are sorry that we cannot offer an automatic scholarship place for this cohort. Please come back and apply for the next cohort. This result does not define your ability, your ideas, or the contribution you can make.',
       `Application reference: ${application.reference}`,
       `Training track: ${application.trackLabel}`,
       `You can see your application status in your student dashboard: ${dashboardUrl}`,
       '',
-      'We are grateful you considered building with us and wish you courage and momentum in your next steps.',
+      'We are grateful you considered building with us and hope to welcome you in a future cohort.',
       '',
       'With respect,',
       'The Raynovation Team',
@@ -694,21 +716,22 @@ export async function sendRaynovationDecline({ application }) {
       `Thank you for applying, ${firstName}.`,
       `
         <p style="margin:0 0 16px;line-height:1.6;color:#656590">
-          Thank you for the time, care, and hope you brought to your Raynovation 1.0 scholarship application.
-          We are grateful you considered building with us.
+          ${hasQuizScore
+            ? 'Thank you for showing up and giving the Raynovation assessment your effort. We are grateful you considered building with us.'
+            : 'Thank you for the time, care, and hope you brought to your Raynovation 1.0 scholarship application. We are grateful you considered building with us.'}
         </p>
         <p style="margin:0 0 16px;line-height:1.6;color:#656590">
-          After reviewing your application, we are sorry to let you know that we are unable to offer you a
-          scholarship place in this round. We understand this may be disappointing.
+          ${scoreLine ? `${escapeHtml(scoreLine)} ` : ''}We are sorry that we cannot offer an automatic scholarship place for this cohort. We understand this may be disappointing.
         </p>
+        ${reviewNote ? `<p style="margin:0 0 16px;line-height:1.6;color:#656590">${escapeHtml(reviewNote)}</p>` : ''}
+        <p style="margin:0 0 16px;line-height:1.6;color:#656590">Please come back and apply for the next cohort. This result does not define your ability, your ideas, or the contribution you can make.</p>
         ${summaryTable([
           ['Application reference', application.reference],
           ['Training track', trackLabel],
         ])}
         <p style="margin:0 0 16px"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">View your application status</a></p>
         <p style="margin:0 0 14px;line-height:1.6;color:#656590">
-          This decision does not define your ability, your ideas, or the contribution you can make. We wish you
-          courage and momentum in your next steps.
+          We wish you courage and momentum in your next steps, and hope to welcome you into a future cohort.
         </p>
         <p style="margin:0;line-height:1.6;color:#656590">
           With respect,<br /><strong style="color:#000066">The Raynovation Team</strong>

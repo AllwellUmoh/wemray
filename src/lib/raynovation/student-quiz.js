@@ -5,7 +5,7 @@ export async function getRaynovationStudentQuiz(userId) {
   const result = await query(
     `select q.id, q.slug, q.title, q.description, q.duration_seconds, q.status,
             q.opens_at, q.closes_at,
-            60 as question_count,
+            30 as question_count,
             a.id as attempt_id, a.status as attempt_status
      from raynovation_quizzes q
      left join raynovation_quiz_attempts a

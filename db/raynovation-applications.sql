@@ -33,6 +33,8 @@ create table if not exists raynovation_applications (
   motivation text not null,
   consent boolean not null check (consent),
   status text not null default 'submitted' check (status in ('submitted', 'reviewing', 'accepted', 'selected', 'not_selected', 'revoked', 'deleted')),
+  scholarship_decision_source text check (scholarship_decision_source is null or scholarship_decision_source in ('quiz_pass', 'quiz_fail', 'admin_override', 'admin_review')),
+  scholarship_decided_at timestamptz,
   ip_hash text not null,
   user_agent text not null default '',
   confirmation_sent_at timestamptz,
@@ -51,7 +53,16 @@ alter table raynovation_applications
   add column if not exists decline_email_claimed_at timestamptz,
   add column if not exists revocation_email_sent_at timestamptz,
   add column if not exists revocation_email_claimed_at timestamptz,
+  add column if not exists scholarship_decision_source text,
+  add column if not exists scholarship_decided_at timestamptz,
   add column if not exists has_internet_access boolean not null default false;
+
+alter table raynovation_applications
+  drop constraint if exists raynovation_applications_scholarship_decision_source_check;
+
+alter table raynovation_applications
+  add constraint raynovation_applications_scholarship_decision_source_check
+  check (scholarship_decision_source is null or scholarship_decision_source in ('quiz_pass', 'quiz_fail', 'admin_override', 'admin_review'));
 
 alter table raynovation_applications
   drop constraint if exists raynovation_applications_status_check;

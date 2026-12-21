@@ -3,7 +3,7 @@ import { RAYNOVATION_EXTRA_QUESTIONS } from './raynovation-general-quiz-extra.js
 export const RAYNOVATION_GENERAL_QUIZ = {
   slug: 'raynovation-general-skills-2027',
   title: 'Raynovation General Skills Quiz',
-  description: 'A 200-question bank covering computer knowledge, mathematics, English, and problem solving. Each attempt draws 60 questions at random.',
+  description: 'A 200-question bank covering computer knowledge, mathematics, English, and problem solving. Each attempt draws 30 questions at random.',
   durationSeconds: 20 * 60,
   questions: [
     { number: 1, subject: 'computer', type: 'single_choice', prompt: 'Which computer component executes most program instructions?', options: [['a', 'Monitor'], ['b', 'CPU'], ['c', 'Keyboard'], ['d', 'Speaker']], answer: 'b' },

@@ -104,6 +104,7 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
         </div>
         <div className="ra-review-actions">
           <span className={`status status-${application.status}`}>{application.status.replaceAll('_', ' ')}</span>
+          {application.scholarship_decision_source ? <span className="ra-decision-source">{application.scholarship_decision_source.replaceAll('_', ' ')}</span> : null}
           {application.status === 'deleted' ? (
             canPermanentlyDelete ? <PermanentlyDeleteApplicationForm id={application.id} /> : null
           ) : (
@@ -112,11 +113,17 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
                 <input type="hidden" name="id" value={application.id} />
                 <button className="btn line" type="submit">Resend application receipt</button>
               </form>
-              {['submitted', 'reviewing'].includes(application.status) || (['accepted', 'selected'].includes(application.status) && !application.accepted_email_sent_at) ? (
+              {['submitted', 'reviewing'].includes(application.status) ||
+              (application.status === 'not_selected' && application.scholarship_decision_source === 'quiz_fail' &&
+                application.has_laptop && application.has_smartphone && application.has_internet_access &&
+                application.available_for_sessions && application.has_guarantor) ||
+              (['accepted', 'selected'].includes(application.status) && !application.accepted_email_sent_at) ? (
                 <form action={acceptRaynovationApplicant}>
                   <input type="hidden" name="id" value={application.id} />
                   <button className="btn pur" type="submit">
-                    {['accepted', 'selected'].includes(application.status) ? 'Retry acceptance email' : 'Accept applicant and email'}
+                    {application.status === 'not_selected' ? 'Award scholarship after readiness review' :
+                      ['accepted', 'selected'].includes(application.status) ? 'Retry acceptance email' : 'Accept applicant and email'
+                    }
                   </button>
                 </form>
               ) : (
@@ -131,6 +138,11 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
                 </form>
               ) : application.declined_email_sent_at ? (
                 <span className="ra-email-sent">Decline email sent</span>
+              ) : null}
+              {application.status === 'not_selected' && application.scholarship_decision_source === 'quiz_fail' &&
+              !(application.has_laptop && application.has_smartphone && application.has_internet_access &&
+                application.available_for_sessions && application.has_guarantor) ? (
+                <span className="ra-email-sent">Scholarship override requires Yes for laptop, smartphone, internet, session availability, and guarantor.</span>
               ) : null}
               {['accepted', 'selected', 'revoked'].includes(application.status) && !application.revocation_email_sent_at ? (
                 <ScholarshipRevocationForm id={application.id} retry={application.status === 'revoked'} />
@@ -193,6 +205,9 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
             ['Internet access', displayBoolean(application.has_internet_access)],
             ['Available for sessions', displayBoolean(application.available_for_sessions)],
             ['Has a guarantor', displayBoolean(application.has_guarantor)],
+            ['Scholarship decision source', application.scholarship_decision_source?.replaceAll('_', ' ')],
+            ['Decision date', application.scholarship_decided_at ? displayDate(application.scholarship_decided_at) : '—'],
+            ['Quiz score', application.quiz_score !== null && application.quiz_score !== undefined ? `${application.quiz_score}/${application.quiz_possible_score}` : 'Not taken'],
             ['Application details confirmed', displayBoolean(application.consent)],
             ['Application receipt email', application.confirmation_sent_at ? `Sent ${displayDate(application.confirmation_sent_at)}` : 'Not sent'],
             ['Acceptance email', application.accepted_email_sent_at ? `Sent ${displayDate(application.accepted_email_sent_at)}` : 'Not sent'],

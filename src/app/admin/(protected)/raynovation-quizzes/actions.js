@@ -29,13 +29,13 @@ export async function saveRaynovationQuiz(formData) {
   const title = String(formData.get('title') || '').trim();
   const slug = String(formData.get('slug') || '').trim().toLowerCase();
   const description = String(formData.get('description') || '').trim();
-  const durationMinutes = Number(formData.get('durationMinutes'));
+  const durationMinutes = 20;
   const file = formData.get('questionFile');
   const hasQuestionFile = Boolean(file && typeof file.text === 'function' && file.size > 0);
 
   if (quizId && !/^\d{1,18}$/.test(quizId)) redirect(noticePath('invalid'));
   if (!title || title.length > 120 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
-      description.length > 2000 || !Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 120) {
+      description.length > 2000) {
     redirect(noticePath('import-invalid'));
   }
   if (!quizId && !hasQuestionFile) redirect(noticePath('import-required'));

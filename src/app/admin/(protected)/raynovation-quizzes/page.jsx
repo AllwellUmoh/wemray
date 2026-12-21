@@ -134,7 +134,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
         const scheduleLine = quiz.opens_at && quiz.closes_at
           ? `\nOpens (Nigeria time): ${dateTime(quiz.opens_at)}\nStops (Nigeria time): ${dateTime(quiz.closes_at)}\n`
           : '';
-        const announcement = `${quiz.title}\n\n60 questions selected at random from a ${quiz.question_count}-question bank · ${Math.floor(quiz.duration_seconds / 60)} minutes · one attempt per student.${scheduleLine}\nSign in with your Raynovation student account before starting.\n\nStart here: ${quizUrl}`;
+        const announcement = `${quiz.title}\n\n30 questions selected at random from a ${quiz.question_count}-question bank · 20 minutes · one attempt per student.${scheduleLine}\nSign in with your Raynovation student account before starting.\n\nStart here: ${quizUrl}`;
         const details = detailsByQuiz.get(quiz.id) || { breakdown: [], questions: [] };
         const breakdown = details.breakdown;
         return (
@@ -156,7 +156,7 @@ export default async function RaynovationQuizzesAdminPage({ searchParams }) {
               <div><dt>{quiz.status === 'closed' ? 'Stopped manually' : 'Scheduled stop'}</dt><dd>{quiz.status === 'closed' && quiz.closed_at ? dateTime(quiz.closed_at) : quiz.closes_at ? dateTime(quiz.closes_at) : 'When stopped manually'}</dd></div>
             </dl>
 
-            <p className="ra-quiz-random-draw">Each attempt receives 60 randomly selected questions · 15 from each subject.</p>
+            <p className="ra-quiz-random-draw">Each attempt receives 30 questions selected at random from the full question bank · 20 minutes.</p>
 
             <details className="ra-quiz-breakdown">
               <summary><span>Question balance</span><small>Review distribution by subject and question type</small></summary>

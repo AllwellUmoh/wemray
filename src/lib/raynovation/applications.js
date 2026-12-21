@@ -35,7 +35,7 @@ export async function listRaynovationApplications(filters = {}) {
   const result = await query(
     `select id, reference, first_name, last_name, email, track_label, status,
             has_laptop, has_smartphone, has_internet_access, available_for_sessions,
-            has_guarantor, computer_knowledge, confirmation_sent_at,
+            has_guarantor, computer_knowledge, scholarship_decision_source, scholarship_decided_at, confirmation_sent_at,
             accepted_email_sent_at, declined_email_sent_at, revocation_email_sent_at, created_at
      from raynovation_applications
      where (($1::text is null and status <> 'deleted') or status = $1)
@@ -69,6 +69,15 @@ export async function getRaynovationApplication(id) {
             city, state, country, occupation, qualification, work_experience,
             computer_knowledge, track_key, track_label, has_laptop, has_smartphone,
             has_internet_access, available_for_sessions, has_guarantor, motivation, consent, status,
+            scholarship_decision_source, scholarship_decided_at,
+            (select qa.score from raynovation_students rs
+             join raynovation_quiz_attempts qa on qa.student_user_id = rs.user_id
+             where rs.email = lower(raynovation_applications.email)
+             order by qa.submitted_at desc nulls last limit 1) as quiz_score,
+            (select qa.possible_score from raynovation_students rs
+             join raynovation_quiz_attempts qa on qa.student_user_id = rs.user_id
+             where rs.email = lower(raynovation_applications.email)
+             order by qa.submitted_at desc nulls last limit 1) as quiz_possible_score,
             confirmation_sent_at, accepted_email_sent_at, declined_email_sent_at,
             revocation_email_sent_at, created_at
      from raynovation_applications

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 const SUBJECTS = {
   computer: 'Computer knowledge',
@@ -30,6 +31,7 @@ function hasAnswer(value) {
 }
 
 export default function QuizRunner({ quiz, existingAttempt, studentName }) {
+  const router = useRouter();
   const [phase, setPhase] = useState(existingAttempt ? 'loading' : quiz.status === 'published' ? 'ready' : 'closed');
   const [attempt, setAttempt] = useState(existingAttempt);
   const [questions, setQuestions] = useState([]);
@@ -46,6 +48,10 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
   const questionsRef = useRef([]);
   const submitting = useRef(false);
   const autoSubmitAttempted = useRef(false);
+
+  useEffect(() => {
+    if (phase === 'complete') router.replace('/student/quiz/result');
+  }, [phase, router]);
 
   const loadAttempt = useCallback(async (attemptId) => {
     try {
@@ -252,7 +258,7 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
         <h1>{quiz.title}</h1>
         <p>{quiz.description}</p>
         <div className="ryst-quiz-facts">
-          <div><strong>{quiz.questionCount || 60}</strong><span>questions</span></div>
+          <div><strong>{quiz.questionCount || 30}</strong><span>questions</span></div>
           <div><strong>{Math.ceil(quiz.durationSeconds / 60)} min</strong><span>time limit</span></div>
           <div><strong>1</strong><span>attempt only</span></div>
         </div>
@@ -289,18 +295,13 @@ export default function QuizRunner({ quiz, existingAttempt, studentName }) {
   }
 
   if (phase === 'complete') {
-    const score = Number(attempt?.score ?? 0);
-    const possible = Number(attempt?.possible_score ?? attempt?.possibleScore ?? 60);
-    const percent = possible > 0 ? Math.round(score / possible * 100) : 0;
     return (
       <section className="ryst-quiz-card ryst-quiz-result" aria-live="polite">
         <span className="ryst-success-mark" aria-hidden="true">✓</span>
         <span className="ryst-eyebrow">RAYNOVATION 1.0 · GENERAL SKILLS</span>
-        <h1>{attempt?.status === 'expired' ? 'Time is up' : 'Quiz submitted'}</h1>
-        <p>Your attempt is recorded. This account cannot start another attempt for this quiz.</p>
-        <div className="ryst-quiz-score"><strong>{score}<small>/{possible}</small></strong><span>{percent}%</span></div>
-        <p className="ryst-quiz-result-note">Your score is recorded with your student account.</p>
-        <Link className="ryst-primary-button ryst-quiz-button-link" href="/student">Return to dashboard</Link>
+        <h1>Preparing your result</h1>
+        <p>Your attempt is recorded. Your scholarship decision and next steps are being prepared.</p>
+        <Link className="ryst-primary-button ryst-quiz-button-link" href="/student/quiz/result">Open quiz result</Link>
       </section>
     );
   }
