@@ -18,7 +18,7 @@ export async function getRaynovationStudentContext() {
     if (!userId || !email) return null;
 
     const result = await query(
-      `select rs.user_id, rs.email, rs.must_change_password, rs.last_login_at,
+      `select rs.user_id, rs.email, rs.must_change_password, rs.last_login_at, rs.community_joined_at,
               u.name, a.id as application_id, a.reference, a.track_key, a.track_label,
               a.status, a.scholarship_decision_source, a.scholarship_decided_at,
               a.created_at as applied_at

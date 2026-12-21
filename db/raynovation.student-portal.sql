@@ -7,6 +7,7 @@ create table if not exists raynovation_students (
   user_id text primary key references "user" (id) on delete cascade,
   email text not null unique check (email = lower(email)),
   must_change_password boolean not null default true,
+  community_joined_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   last_login_at timestamptz

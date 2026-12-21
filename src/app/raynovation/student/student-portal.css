@@ -146,3 +146,15 @@
 .ryst-quiz-alert-later:hover{color:#5125d2;text-decoration:underline;text-underline-offset:3px}
 .ryst-quiz-alert-modal :focus-visible{outline:3px solid rgba(81,37,210,.28);outline-offset:3px}
 @media(max-width:580px){.ryst-quiz-alert-backdrop{align-items:end;padding:12px}.ryst-quiz-alert-modal{padding:25px 20px;border-radius:20px}.ryst-quiz-alert-brand{width:45px;height:45px;margin-bottom:17px;font-size:27px}.ryst-quiz-alert-modal h2{font-size:25px}.ryst-quiz-alert-copy{font-size:12px}.ryst-quiz-alert-deadline{margin-top:16px;padding:12px 13px}}
+.ryst-community-prompt-backdrop{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;overflow-y:auto;padding:20px;background:rgba(5,5,48,.64);backdrop-filter:blur(5px)}
+.ryst-community-prompt{width:min(100%,460px);padding:clamp(25px,5vw,38px);border:1px solid rgba(196,181,255,.6);border-radius:22px;background:#fff;box-shadow:0 28px 90px rgba(3,3,35,.32);color:#101044}
+.ryst-community-prompt-mark{display:grid;width:52px;height:52px;place-items:center;margin-bottom:20px;border:1px solid rgba(81,37,210,.18);border-radius:16px;background:linear-gradient(145deg,#fff,#eeebff);color:#5125d2;font-size:31px;font-weight:850;letter-spacing:-.09em;transform:rotate(-5deg)}
+.ryst-community-prompt h2{margin:8px 0 9px;color:#09094f;font-size:clamp(24px,5vw,32px);letter-spacing:-.05em;line-height:1.12}
+.ryst-community-prompt>p:not(.ryst-community-prompt-error){margin:0;color:#686883;font-size:13px;line-height:1.65}
+.ryst-community-prompt-join{display:flex;align-items:center;justify-content:center;width:100%;margin-top:21px;color:#fff;text-decoration:none}
+.ryst-community-prompt-confirm{display:flex;width:100%;min-height:45px;align-items:center;justify-content:center;margin-top:12px;border:1px solid #dcd5f2;border-radius:10px;background:#f7f5ff;color:#2f218b;font:700 12px var(--f-body);cursor:pointer}
+.ryst-community-prompt-confirm:hover{border-color:#bcb0ea;background:#efebff}
+.ryst-community-prompt-confirm:disabled{opacity:.65;cursor:wait}
+.ryst-community-prompt-error{margin:11px 0 0;color:#a22936;font-size:11px;line-height:1.5}
+.ryst-community-prompt :focus-visible{outline:3px solid rgba(81,37,210,.3);outline-offset:3px}
+@media(max-width:580px){.ryst-community-prompt-backdrop{align-items:end;padding:12px}.ryst-community-prompt{padding:25px 20px;border-radius:20px}.ryst-community-prompt-mark{width:45px;height:45px;margin-bottom:17px;font-size:27px}.ryst-community-prompt h2{font-size:25px}.ryst-community-prompt>p:not(.ryst-community-prompt-error){font-size:12px}}

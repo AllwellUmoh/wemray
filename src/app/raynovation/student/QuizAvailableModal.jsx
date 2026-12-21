@@ -17,6 +17,7 @@ export default function QuizAvailableModal({ quiz }) {
       // Keep the modal dismissible when storage is unavailable.
     }
     setOpen(false);
+    window.dispatchEvent(new Event('raynovation-quiz-alert-dismissed'));
   }, [dismissalKey]);
 
   useEffect(() => {

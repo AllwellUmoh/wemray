@@ -1,6 +1,8 @@
 import { notFound, redirect } from 'next/navigation';
 import QuizRunner from './QuizRunner';
+import CommunityInvitePrompt from '../../student/CommunityInvitePrompt';
 import { getRaynovationStudentContext } from '@/lib/raynovation/student-auth';
+import { getRaynovationCommunityUrl } from '@/lib/raynovation/site-url';
 import { query } from '@/lib/db';
 import { formatLagosDateTime } from '@/lib/raynovation/quiz-schedule';
 
@@ -39,7 +41,8 @@ export default async function RaynovationQuizPage({ params }) {
   if (quiz.status === 'draft' && !attempt) notFound();
 
   return (
-    <div className="ryst-quiz-page">
+    <>
+      <div className="ryst-quiz-page">
       <QuizRunner
         quiz={{
           slug: quiz.slug,
@@ -61,6 +64,13 @@ export default async function RaynovationQuizPage({ params }) {
         } : null}
         studentName={context.student.name}
       />
-    </div>
+      </div>
+      <CommunityInvitePrompt
+        studentId={context.student.user_id}
+        loginAt={context.student.last_login_at}
+        joinedAt={context.student.community_joined_at}
+        communityUrl={getRaynovationCommunityUrl()}
+      />
+    </>
   );
 }

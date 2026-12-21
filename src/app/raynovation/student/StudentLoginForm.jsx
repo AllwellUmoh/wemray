@@ -28,6 +28,7 @@ export default function StudentLoginForm({ passwordReset = false, callbackURL = 
         setBusy(false);
         return;
       }
+      await fetch('/api/raynovation/student-login', { method: 'POST' }).catch(() => null);
       router.replace(callbackURL);
       router.refresh();
     } catch {

@@ -98,6 +98,7 @@ marketing site, contact enquiries, and a restricted admin area.
 - Publish only after the program owner approves the questions, scoring, link, and cohort timing. Once published, the question set is locked and each signed-in Raynovation student can make one attempt.
 - Students sign in using the account created by their application, open the quiz from their dashboard or shared link, and get 20 minutes from their start time. Responses autosave. At 50% or more, the scholarship is granted automatically and an acceptance email is sent with the community link. Applicants below 50% receive a next-cohort email; administrators can grant a manual override when every final-stage readiness answer is Yes. Results are shown at `/student/quiz/result` with a community invitation.
 - Set the WhatsApp invite URL in `RAYNOVATION_WHATSAPP_GROUP_URL`; the supplied community URL is also a safe source fallback.
+- Run `db/raynovation-community-membership.sql` on existing installs. New installs get the same `community_joined_at` column from `db/raynovation.student-portal.sql`.
 
 ## Scripts
 
