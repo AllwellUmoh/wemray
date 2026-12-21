@@ -33,7 +33,7 @@ export default async function RaynovationStudentDashboardPage() {
   const quiz = await getRaynovationStudentQuiz(student.user_id);
 
   return (
-    <StudentDashboardShell student={student} quizAlert={getRaynovationQuizAlert(quiz)}>
+    <StudentDashboardShell student={student} quizAlert={getRaynovationQuizAlert(quiz)} communityEligible={['submitted', 'expired'].includes(quiz?.attempt_status)}>
       <main className="ryst-content">
         <div className="ryst-welcome">
           <div><p className="ryst-eyebrow">YOUR NEXT CHAPTER STARTS HERE</p><h1>Hello, {firstName}.</h1><p>Here’s where things stand with your Raynovation application.</p></div>

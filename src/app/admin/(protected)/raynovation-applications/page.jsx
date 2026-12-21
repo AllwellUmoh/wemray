@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { listRaynovationApplications } from '@/lib/raynovation/applications';
-import { RAYNOVATION_TRACKS } from '@/data/raynovation-tracks';
+import { listRaynovationTracks } from '@/lib/raynovation/tracks';
 import { isSuperAdmin, requireAdmin } from '@/lib/admin-auth';
 import {
   HideApplicationForm,
@@ -60,7 +60,10 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
   if (filters.status === 'deleted' && !canPermanentlyDelete) {
     redirect('/admin/raynovation-applications');
   }
-  const applications = await listRaynovationApplications(filters);
+  const [applications, tracks] = await Promise.all([
+    listRaynovationApplications(filters),
+    listRaynovationTracks({ includeInactive: true }),
+  ]);
   const notice = formValue(params, 'notice');
 
   const noticeText = {
@@ -114,7 +117,7 @@ export default async function RaynovationApplicationsPage({ searchParams }) {
           <label className="admin-field">Training track
             <select name="track" defaultValue={filters.track}>
               <option value="">All tracks</option>
-              {RAYNOVATION_TRACKS.map((track) => <option key={track.key} value={track.key}>{track.label}</option>)}
+              {tracks.map((track) => <option key={track.key} value={track.key}>{track.label}</option>)}
             </select>
           </label>
           {yesNoOptions.map(([name, label]) => (

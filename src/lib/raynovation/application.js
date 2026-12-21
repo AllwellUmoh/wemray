@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { RAYNOVATION_TRACKS } from '../../data/raynovation-tracks';
 
 const yesNo = z.preprocess((value) => {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
@@ -44,8 +43,6 @@ const qualifications = [
 ];
 
 const workExperiences = ['Worked Before', 'Currently Working', 'Not Worked Before'];
-const trackKeys = RAYNOVATION_TRACKS.map((track) => track.key);
-
 function isValidDateOfBirth(value) {
   const date = new Date(`${value}T00:00:00.000Z`);
   return (
@@ -81,7 +78,7 @@ export const raynovationApplicationSchema = z
     qualification: z.enum(qualifications),
     workExperience: z.enum(workExperiences),
     computerKnowledge: yesNo,
-    trackKey: z.enum(trackKeys),
+    trackKey: z.string().trim().min(1, 'Choose a training track.').max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Choose a valid training track.'),
     hasLaptop: yesNo,
     hasSmartphone: yesNo,
     hasInternetAccess: yesNo,

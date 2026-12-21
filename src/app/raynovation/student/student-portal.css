@@ -158,3 +158,10 @@
 .ryst-community-prompt-error{margin:11px 0 0;color:#a22936;font-size:11px;line-height:1.5}
 .ryst-community-prompt :focus-visible{outline:3px solid rgba(81,37,210,.3);outline-offset:3px}
 @media(max-width:580px){.ryst-community-prompt-backdrop{align-items:end;padding:12px}.ryst-community-prompt{padding:25px 20px;border-radius:20px}.ryst-community-prompt-mark{width:45px;height:45px;margin-bottom:17px;font-size:27px}.ryst-community-prompt h2{font-size:25px}.ryst-community-prompt>p:not(.ryst-community-prompt-error){font-size:12px}}
+.ryst-quiz-compact .ryst-quiz-detail-heading { border-bottom: 0; }
+.ryst-quiz-compact .ryst-quiz-availability { margin-bottom: 12px; }
+.ryst-quiz-compact-action { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 0 clamp(20px, 3vw, 30px) clamp(20px, 3vw, 30px); }
+.ryst-quiz-compact-action p, .ryst-quiz-compact-message { margin: 0; color: #686883; font-size: 13px; line-height: 1.6; }
+.ryst-quiz-compact .ryst-quiz-start-button { margin: 0; width: auto; }
+.ryst-quiz-compact-message { padding: 0 clamp(20px, 3vw, 30px) clamp(20px, 3vw, 30px); }
+@media (max-width: 580px) { .ryst-quiz-compact .ryst-quiz-start-button { width: 100%; } }

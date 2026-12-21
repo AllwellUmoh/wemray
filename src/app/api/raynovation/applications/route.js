@@ -4,7 +4,6 @@ import { hashPassword } from 'better-auth/crypto';
 import { ADMIN_EMAILS } from '../../../../lib/admin-emails';
 import { pool, query } from '../../../../lib/db';
 import { applicationBoolean, parseRaynovationApplication } from '../../../../lib/raynovation/application';
-import { RAYNOVATION_TRACKS } from '../../../../data/raynovation-tracks';
 import { clientIp, hashIp, isAllowedOrigin } from '../../../../lib/contact';
 import {
   sendRaynovationApplicationConfirmation,
@@ -72,7 +71,11 @@ export async function POST(request) {
   }
 
   const data = parsed.data;
-  const track = RAYNOVATION_TRACKS.find((item) => item.key === data.trackKey);
+  const trackResult = await query(
+    'select key, label from raynovation_tracks where key = $1 and is_active = true limit 1',
+    [data.trackKey],
+  );
+  const track = trackResult.rows[0];
   if (!track) {
     return json(
       { error: 'Please choose a current training track.', fieldErrors: { trackKey: 'Choose a track.' } },

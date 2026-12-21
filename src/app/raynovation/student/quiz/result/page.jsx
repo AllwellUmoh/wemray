@@ -69,7 +69,7 @@ export default async function RaynovationQuizResultPage() {
   }
 
   return (
-    <StudentDashboardShell student={student} activeSection="quiz">
+    <StudentDashboardShell student={student} activeSection="quiz" communityEligible>
       <main className="ryst-content ryst-quiz-page">
         <div className="ryst-quiz-page-heading">
           <p className="ryst-eyebrow">RAYNOVATION 1.0 · YOUR ASSESSMENT</p>

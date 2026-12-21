@@ -6,7 +6,7 @@ import { getRaynovationCommunityUrl } from '@/lib/raynovation/site-url';
 
 const disabledItems = ['Learning materials', 'Session schedule', 'Certificates'];
 
-export default function StudentDashboardShell({ student, children, activeSection = 'overview', quizAlert = null }) {
+export default function StudentDashboardShell({ student, children, activeSection = 'overview', quizAlert = null, communityEligible = false }) {
   const firstName = student.name?.trim().split(/\s+/)[0] || 'Student';
   return (
     <div className="ryst-dashboard">
@@ -27,13 +27,13 @@ export default function StudentDashboardShell({ student, children, activeSection
         <footer className="ryst-footer">Wemray Technology <span>·</span> In partnership with Nexab Solutions Ltd</footer>
       </section>
       {quizAlert ? <QuizAvailableModal quiz={quizAlert} /> : null}
-      <CommunityInvitePrompt
+      {communityEligible ? <CommunityInvitePrompt
         studentId={student.user_id}
         loginAt={student.last_login_at}
         joinedAt={student.community_joined_at}
         quizSlug={quizAlert?.slug || null}
         communityUrl={getRaynovationCommunityUrl()}
-      />
+      /> : null}
     </div>
   );
 }

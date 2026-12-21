@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
+import PasswordInput from '@/components/PasswordInput';
 
 export default function StudentLoginForm({ passwordReset = false, callbackURL = '/student' }) {
   const router = useRouter();
@@ -45,7 +46,7 @@ export default function StudentLoginForm({ passwordReset = false, callbackURL = 
       {passwordReset ? <p className="ryst-alert ryst-alert-success" role="status">Your password has been updated. You can sign in now.</p> : null}
       <form onSubmit={submit} className="ryst-form">
         <label>Email address<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
-        <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={128} /></label>
+        <PasswordInput label="Password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={128} />
         {error ? <p className="ryst-alert" role="alert">{error}</p> : null}
         <button className="ryst-primary-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to dashboard'}</button>
       </form>

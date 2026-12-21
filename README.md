@@ -76,6 +76,7 @@ marketing site, contact enquiries, and a restricted admin area.
    psql "$DATABASE_URL" -f db/academy.admin-enhancements.sql
    psql "$DATABASE_URL" -f db/academy.image-directories.sql
    psql "$DATABASE_URL" -f db/raynovation-applications.sql
+   psql "$DATABASE_URL" -f db/raynovation-tracks.sql
    psql "$DATABASE_URL" -f db/raynovation.student-portal.sql
    npm run db:raynovation-quiz
    psql "$DATABASE_URL" -f db/raynovation-admin-controls.sql
@@ -91,6 +92,8 @@ marketing site, contact enquiries, and a restricted admin area.
    `npm run db:raynovation-quiz` applies the Raynovation quiz schema, schedule fields, per-attempt question-selection table, and scholarship-decision fields, then seeds the 200-question general-skills quiz as a **draft**. It uses the current `DATABASE_URL` loaded from the environment, including `.env.local`. Confirm that it points to the intended database before running it. When it finds the original 60-question bank, it appends the new questions without changing those original questions or existing attempts.
 
 ## Raynovation quiz operations
+
+- Manage Raynovation training choices at `/admin/raynovation-tracks`. They are stored separately from Academy course tracks. Run `db/raynovation-tracks.sql` when upgrading an existing database.
 
 - Configure `RAYNOVATION_SITE_URL=https://raynovation.wemray.com` and `RAYNOVATION_WHATSAPP_GROUP_URL=https://chat.whatsapp.com/...` in the deployment environment. The supplied Raynovation community invite is used as the source fallback. Raynovation public pages, applications, student dashboards, and quizzes use this subdomain; `/admin/...` remains on the main Wemray site.
 - Sign in as an administrator and open `/admin/raynovation-quizzes`. Use **Add a quiz** to open the dedicated quiz editor. Download the starter JSON, create or revise a draft with at least 50 questions in each of the four subjects, and review its question preview and balance before publishing. Each student receives 30 randomly selected questions from the full bank, saved to that attempt, with 20 minutes to finish. Set the opening and stopping date and time in Nigeria time (Africa/Lagos); the server automatically accepts or stops new attempts at those times. An admin can also stop the quiz immediately.

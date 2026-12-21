@@ -19,6 +19,7 @@ const LINKS = [
   { href: '/admin', label: 'Enquiries', exact: true, Icon: ContactRound },
   { href: '/admin/enrolments', label: 'Enrolments', Icon: GraduationCap },
   { href: '/admin/raynovation-applications', label: 'Raynovation Applications', Icon: Sparkles },
+  { href: '/admin/raynovation-tracks', label: 'Raynovation Tracks', Icon: Tags },
   { href: '/admin/raynovation-quizzes', label: 'Raynovation Quizzes', Icon: ClipboardCheck },
   { href: '/admin/courses', label: 'Courses', Icon: BookOpen },
   { href: '/admin/tracks', label: 'Tracks', Icon: Tags },

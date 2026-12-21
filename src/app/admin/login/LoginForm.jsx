@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import Button from '@/components/ui/Button';
+import PasswordInput from '@/components/PasswordInput';
 import { authClient } from '@/lib/auth-client';
 
 export default function LoginForm({ invitationAccepted = false }) {
@@ -65,18 +66,15 @@ export default function LoginForm({ invitationAccepted = false }) {
             placeholder="name@wemray.com"
           />
         </label>
-        <label>
-          Password
-          <input
-            type="password"
+        <PasswordInput
+            label="Password"
             name="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
             required
             maxLength={128}
-          />
-        </label>
+        />
         <Button variant="pur" type="submit" disabled={status === 'submitting' || status === 'success'}>
           {status === 'submitting' ? 'Signing in…' : status === 'success' ? 'Signed in…' : 'Sign in'}
         </Button>

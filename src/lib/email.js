@@ -565,6 +565,7 @@ export async function sendRaynovationAcceptance({ application, decisionSource = 
   const communityUrl = getRaynovationCommunityUrl();
   const isQuizPass = decisionSource === 'quiz_pass';
   const isAdminOverride = decisionSource === 'admin_override';
+  const includeCommunity = isQuizPass || isAdminOverride;
   const scoreLine = Number.isFinite(Number(score)) && Number(possibleScore) > 0
     ? `Quiz score: ${score}/${possibleScore} (${Math.round(Number(score) / Number(possibleScore) * 100)}%).`
     : null;
@@ -586,9 +587,9 @@ export async function sendRaynovationAcceptance({ application, decisionSource = 
       `Application reference: ${application.reference}`,
       `Training track: ${application.trackLabel}`,
       `Open your student dashboard: ${dashboardUrl}`,
-      `Join the Raynovation WhatsApp community: ${communityUrl}`,
+      ...(includeCommunity ? [`Join the Raynovation WhatsApp community: ${communityUrl}`] : []),
       '',
-      'Your scholarship place is for your selected training track. Join the community to stay close to cohort updates and next steps.',
+      'Your scholarship place is for your selected training track. Visit your dashboard for updates and next steps.',
       'Take a moment to celebrate what you have achieved. We look forward to learning and building with you.',
       '',
       'Warmly,',
@@ -608,11 +609,11 @@ export async function sendRaynovationAcceptance({ application, decisionSource = 
           ['Training track', trackLabel],
         ])}
         <p style="margin:0 0 16px"><a href="${escapeHtml(dashboardUrl)}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Open your student dashboard</a></p>
-        <p style="margin:0 0 14px;line-height:1.6;color:#656590">
+        ${includeCommunity ? `<p style="margin:0 0 14px;line-height:1.6;color:#656590">
           Your scholarship place is for your selected training track. Join your cohort in the official WhatsApp community for updates and next steps.
         </p>
         <p style="margin:0 0 9px"><a href="${escapeHtml(communityUrl)}" style="display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:700">Join the WhatsApp community</a></p>
-        <p style="margin:0 0 18px;font-size:12px;line-height:1.6"><a href="${escapeHtml(communityUrl)}" style="color:#5125d2;word-break:break-all">${escapeHtml(communityUrl)}</a></p>
+        <p style="margin:0 0 18px;font-size:12px;line-height:1.6"><a href="${escapeHtml(communityUrl)}" style="color:#5125d2;word-break:break-all">${escapeHtml(communityUrl)}</a></p>` : ''}
         <p style="margin:0;line-height:1.6;color:#656590">
           Take a moment to celebrate what you have achieved. We look forward to learning and building with you.<br />
           <strong style="color:#000066">Warmly,<br />The Raynovation Team</strong>

@@ -1,7 +1,27 @@
 -- Raynovation 1.0 applications
--- Run after db/academy.sql has created academy_tracks.
+-- Raynovation training tracks and 1.0 applications.
 
 begin;
+
+create table if not exists raynovation_tracks (
+  key text primary key check (key ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  label text not null,
+  description text not null default '',
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists raynovation_tracks_label_unique_idx
+  on raynovation_tracks (lower(label));
+
+insert into raynovation_tracks (key, label, sort_order) values
+  ('web-design-development', 'Web design and development', 1),
+  ('graphics-product-design', 'Graphics & Product Design', 2),
+  ('ai-essential', 'AI Essential', 3),
+  ('digital-marketing', 'Digital Marketing', 4)
+on conflict (key) do nothing;
 
 create table if not exists raynovation_applications (
   id bigserial primary key,
@@ -23,7 +43,7 @@ create table if not exists raynovation_applications (
   qualification text not null,
   work_experience text not null,
   computer_knowledge boolean not null,
-  track_key text not null references academy_tracks (key) on update cascade on delete restrict,
+  track_key text not null references raynovation_tracks (key) on update cascade on delete restrict,
   track_label text not null,
   has_laptop boolean not null,
   has_smartphone boolean not null,

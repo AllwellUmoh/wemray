@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import RaynovationApplicationForm from '../../../../components/raynovation/RaynovationApplicationForm';
-import { RAYNOVATION_TRACKS } from '../../../../data/raynovation-tracks';
-import { getRaynovationCommunityUrl } from '../../../../lib/raynovation/site-url';
+import { listRaynovationTracks } from '@/lib/raynovation/tracks';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Apply for Raynovation 1.0 | Wemray Technology',
@@ -9,8 +10,8 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function RaynovationApplicationPage() {
-  const whatsappGroupUrl = getRaynovationCommunityUrl();
+export default async function RaynovationApplicationPage() {
+  const tracks = await listRaynovationTracks();
 
   return (
     <main className="raynovation-page rn-application-page">
@@ -21,7 +22,7 @@ export default function RaynovationApplicationPage() {
           <h1>Application form</h1>
           <p>Complete each step to apply for the Raynovation training program.</p>
         </header>
-        <RaynovationApplicationForm tracks={RAYNOVATION_TRACKS} whatsappGroupUrl={whatsappGroupUrl} />
+        <RaynovationApplicationForm tracks={tracks} />
       </div>
     </main>
   );
