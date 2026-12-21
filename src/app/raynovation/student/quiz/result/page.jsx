@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ArrowRight, ArrowUpRight, CheckCircle2, CircleAlert, Clock3, LayoutDashboard, Mail, MessageCircle } from 'lucide-react';
 import StudentDashboardShell from '../../StudentDashboardShell';
 import { query } from '@/lib/db';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { applyRaynovationQuizOutcome } from '@/lib/raynovation/quiz-outcome';
 import { getRaynovationCommunityUrl } from '@/lib/raynovation/site-url';
+import './result.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -53,59 +55,93 @@ export default async function RaynovationQuizResultPage() {
 
   let resultTitle;
   let resultCopy;
+  let resultStatus;
+  let outcome;
   if (awarded && application.scholarship_decision_source === 'quiz_pass') {
+    resultStatus = 'Scholarship awarded';
+    outcome = 'awarded';
     resultTitle = 'You earned a scholarship place';
     resultCopy = 'You reached the 50% pass mark. Congratulations: your Raynovation scholarship has been granted automatically, and your selected training track is now confirmed.';
   } else if (awarded && application.scholarship_decision_source === 'admin_override') {
+    resultStatus = 'Scholarship awarded';
+    outcome = 'awarded';
     resultTitle = 'Your scholarship has been granted';
     resultCopy = 'Your quiz score was below the automatic pass mark, but the Raynovation team reviewed your readiness commitments and granted you a scholarship place.';
   } else if (awarded) {
+    resultStatus = 'Scholarship confirmed';
+    outcome = 'awarded';
     resultTitle = 'Your scholarship is confirmed';
     resultCopy = 'The Raynovation team has granted your scholarship. Check your student dashboard and email for the next steps.';
   } else if (application?.status === 'revoked') {
+    resultStatus = 'Status updated';
+    outcome = 'updated';
     resultTitle = 'Your scholarship status has changed';
     resultCopy = 'The Raynovation team has updated your scholarship status. Please check your email or contact the team if you need help.';
   } else if (application?.status === 'not_selected' && application.scholarship_decision_source === 'quiz_fail' && readinessEligible) {
+    resultStatus = 'Eligible for review';
+    outcome = 'review';
     resultTitle = 'Your result is ready for review';
-    resultCopy = 'You did not reach the 50% automatic scholarship pass mark. Your application confirms that you have the required equipment, internet, availability, and guarantor, so the admin team can still review it and grant a scholarship manually. If you are not selected this cohort, we hope you will return for the next one.';
+    resultCopy = 'You scored below the 50% automatic pass mark. Your application confirms the required equipment, internet, availability, and guarantor. The Raynovation team can still review your application for a scholarship.';
   } else {
+    resultStatus = 'Not selected this cohort';
+    outcome = 'not-selected';
     resultTitle = 'We hope to see you next cohort';
     resultCopy = 'You did not reach the 50% scholarship pass mark for this cohort. Thank you for showing up and giving the assessment your effort. We would be glad to welcome you back for the next cohort.';
   }
 
+  const StatusIcon = outcome === 'awarded' ? CheckCircle2 : outcome === 'review' ? Clock3 : CircleAlert;
+  const scoreProgress = Math.max(0, Math.min(100, percentage));
+
   return (
-    <StudentDashboardShell student={student} activeSection="quiz" communityEligible={attempt.has_answers}>
-      <main className="ryst-content ryst-quiz-page">
-        <div className="ryst-quiz-page-heading">
-          <p className="ryst-eyebrow">RAYNOVATION 1.0 · YOUR ASSESSMENT</p>
+    <StudentDashboardShell student={student} activeSection="quiz">
+      <div className="ryst-content rr-result-page">
+        <header className="rr-result-heading">
+          <p className="ryst-eyebrow">RAYNOVATION 1.0 · ASSESSMENT</p>
           <h1>Quiz result</h1>
-          <p>Your 20-minute attempt has been recorded. Here is your result and what happens next.</p>
-        </div>
+          <p>{attempt.title}</p>
+        </header>
 
-        <section className="ryst-result-card" aria-live="polite">
-          <div className={`ryst-result-symbol ${awarded ? 'ryst-result-symbol-success' : ''}`} aria-hidden="true">{awarded ? '✓' : 'R'}</div>
-          <span className="ryst-eyebrow">{attempt.title}</span>
-          <h2>{resultTitle}</h2>
-          <p className="ryst-result-copy">{resultCopy}</p>
-          <div className="ryst-quiz-score"><strong>{score}<small>/{possibleScore}</small></strong><span>{percentage}%</span></div>
-          <p className="ryst-result-score-note">Automatic scholarship awards require a score of at least 50%.</p>
-
-          {attempt.has_answers ? <div className="ryst-community-card">
-            <span className="ryst-eyebrow">RAYNOVATION COMMUNITY</span>
-            <h3>Stay connected with your cohort</h3>
-            <p>Join the official WhatsApp community for program updates, encouragement, and next steps.</p>
-            <a className="ryst-primary-button ryst-community-button" href={communityUrl} target="_blank" rel="noopener noreferrer">
-              Join the WhatsApp community
-            </a>
-            <a className="ryst-community-url" href={communityUrl} target="_blank" rel="noopener noreferrer">{communityUrl}</a>
-          </div> : null}
-
-          <div className="ryst-result-actions">
-            <Link className="ryst-primary-button" href="/student">Return to dashboard</Link>
-            <a className="ryst-result-help" href="mailto:hello@wemray.com">Need help? Email the Raynovation team</a>
+        <section className="rr-result-summary" data-outcome={outcome} aria-labelledby="rr-result-title">
+          <div className="rr-result-message">
+            <span className="rr-result-status"><StatusIcon size={16} aria-hidden="true" />{resultStatus}</span>
+            <h2 id="rr-result-title">{resultTitle}</h2>
+            <p>{resultCopy}</p>
+          </div>
+          <div className="rr-result-score">
+            <div className="rr-result-ring" style={{ '--rr-score-progress': `${scoreProgress}%` }} aria-hidden="true">
+              <div><strong>{percentage}%</strong></div>
+            </div>
+            <p><strong>{score} / {possibleScore}</strong> points</p>
+            <small>50% automatic pass mark</small>
           </div>
         </section>
-      </main>
+
+        <section className="rr-result-next" aria-labelledby="rr-next-title">
+          <h2 id="rr-next-title">What’s next</h2>
+          {attempt.has_answers ? <div className="rr-result-next-row">
+            <span className="rr-result-next-icon" aria-hidden="true"><MessageCircle size={22} /></span>
+            <div className="rr-result-next-copy">
+              <h3>Join the WhatsApp community</h3>
+              <p>Get program updates and stay connected with your cohort.</p>
+            </div>
+            <a className="rr-result-primary" href={communityUrl} target="_blank" rel="noopener noreferrer">
+              Join community <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </div> : null}
+
+          <div className="rr-result-next-row">
+            <span className="rr-result-next-icon" aria-hidden="true"><LayoutDashboard size={22} /></span>
+            <div className="rr-result-next-copy">
+              <h3>Student dashboard</h3>
+              <p>Check your scholarship status and program information.</p>
+            </div>
+            <Link className={attempt.has_answers ? 'rr-result-secondary' : 'rr-result-primary'} href="/student">
+              Go to dashboard <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+        <a className="rr-result-help" href="mailto:hello@wemray.com"><Mail size={16} aria-hidden="true" /> Need help? Email the Raynovation team</a>
+      </div>
     </StudentDashboardShell>
   );
 }
