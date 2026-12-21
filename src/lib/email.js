@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
-import { getRaynovationCommunityUrl, getRaynovationSiteOrigin } from './raynovation/site-url';
+import { getRaynovationSiteOrigin } from './raynovation/site-url';
+import { getRaynovationCommunityUrl } from './raynovation/community';
 
 const DEFAULT_FROM = 'Wemray Technology <no-reply@mail.wemray.com>';
 const ADMIN_EMAIL = (process.env.CONTACT_NOTIFICATION_EMAIL || 'hello@wemray.com').trim();
@@ -562,10 +563,10 @@ export async function sendRaynovationAcceptance({ application, decisionSource = 
   const firstName = escapeHtml(application.firstName);
   const trackLabel = escapeHtml(application.trackLabel);
   const dashboardUrl = `${raynovationSiteUrl()}/student`;
-  const communityUrl = getRaynovationCommunityUrl();
   const isQuizPass = decisionSource === 'quiz_pass';
   const isAdminOverride = decisionSource === 'admin_override';
   const includeCommunity = isQuizPass;
+  const communityUrl = includeCommunity ? await getRaynovationCommunityUrl() : null;
   const scoreLine = Number.isFinite(Number(score)) && Number(possibleScore) > 0
     ? `Quiz score: ${score}/${possibleScore} (${Math.round(Number(score) / Number(possibleScore) * 100)}%).`
     : null;

@@ -2,12 +2,13 @@ import Link from 'next/link';
 import StudentLogoutButton from './StudentLogoutButton';
 import QuizAvailableModal from './QuizAvailableModal';
 import CommunityInvitePrompt from './CommunityInvitePrompt';
-import { getRaynovationCommunityUrl } from '@/lib/raynovation/site-url';
+import { getRaynovationCommunityUrl } from '@/lib/raynovation/community';
 
 const disabledItems = ['Learning materials', 'Session schedule', 'Certificates'];
 
-export default function StudentDashboardShell({ student, children, activeSection = 'overview', quizAlert = null, communityEligible = false }) {
+export default async function StudentDashboardShell({ student, children, activeSection = 'overview', quizAlert = null, communityEligible = false }) {
   const firstName = student.name?.trim().split(/\s+/)[0] || 'Student';
+  const communityUrl = communityEligible ? await getRaynovationCommunityUrl() : null;
   return (
     <div className="ryst-dashboard">
       <aside className="ryst-sidebar">
@@ -32,7 +33,7 @@ export default function StudentDashboardShell({ student, children, activeSection
         loginAt={student.last_login_at}
         joinedAt={student.community_joined_at}
         quizSlug={quizAlert?.slug || null}
-        communityUrl={getRaynovationCommunityUrl()}
+        communityUrl={communityUrl}
       /> : null}
     </div>
   );

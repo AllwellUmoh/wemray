@@ -5,7 +5,7 @@ import StudentDashboardShell from '../../StudentDashboardShell';
 import { query } from '@/lib/db';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { applyRaynovationQuizOutcome } from '@/lib/raynovation/quiz-outcome';
-import { getRaynovationCommunityUrl } from '@/lib/raynovation/site-url';
+import { getRaynovationCommunityUrl } from '@/lib/raynovation/community';
 import './result.css';
 
 export const dynamic = 'force-dynamic';
@@ -51,7 +51,7 @@ export default async function RaynovationQuizResultPage() {
   const readinessEligible = application && application.has_laptop && application.has_smartphone &&
     application.has_internet_access && application.available_for_sessions && application.has_guarantor;
   const awarded = ['accepted', 'selected'].includes(application?.status);
-  const communityUrl = getRaynovationCommunityUrl();
+  const communityUrl = attempt.has_answers ? await getRaynovationCommunityUrl() : null;
 
   let resultTitle;
   let resultCopy;

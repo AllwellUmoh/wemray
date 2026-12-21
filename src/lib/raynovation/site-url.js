@@ -1,6 +1,6 @@
 export const RAYNOVATION_HOST = 'raynovation.wemray.com';
 export const RAYNOVATION_ORIGIN = `https://${RAYNOVATION_HOST}`;
-export const DEFAULT_RAYNOVATION_COMMUNITY_URL = 'https://chat.whatsapp.com/H7UXKijy0cKFk5ju0qE5Da';
+export const DEFAULT_RAYNOVATION_COMMUNITY_URL = 'https://chat.whatsapp.com/Dam6IqtEixW2lS1zZK9NnN?s=cl&p=i&iam=2';
 
 export function getRaynovationSiteOrigin() {
   const configured = process.env.RAYNOVATION_SITE_URL?.trim();
@@ -19,16 +19,14 @@ export function getRaynovationSiteOrigin() {
   return RAYNOVATION_ORIGIN;
 }
 
-export function getRaynovationCommunityUrl() {
-  const configured = process.env.RAYNOVATION_WHATSAPP_GROUP_URL?.trim();
-  if (!configured) return DEFAULT_RAYNOVATION_COMMUNITY_URL;
-
+export function normalizeRaynovationCommunityUrl(value) {
   try {
-    const url = new URL(configured);
-    if (url.protocol === 'https:' && url.hostname === 'chat.whatsapp.com') return url.toString();
+    const url = new URL(String(value || '').trim());
+    if (url.protocol === 'https:' && url.hostname === 'chat.whatsapp.com' && url.pathname.length > 1) {
+      return url.toString();
+    }
   } catch {
-    // Use the supplied program link when the environment value is invalid.
+    // An invite must be a complete WhatsApp group URL.
   }
-
-  return DEFAULT_RAYNOVATION_COMMUNITY_URL;
+  return null;
 }
