@@ -92,6 +92,14 @@ marketing site, contact enquiries, and a restricted admin area.
 
    `npm run db:raynovation-quiz` applies the Raynovation quiz schema, schedule fields, per-attempt question-selection table, and scholarship-decision fields, then seeds the 200-question general-skills quiz as a **draft**. It uses the current `DATABASE_URL` loaded from the environment, including `.env.local`. Confirm that it points to the intended database before running it. When it finds the original 60-question bank, it appends the new questions without changing those original questions or existing attempts.
 
+## Raynovation learning calendar
+
+Phase 1 adds the Raynovation admin workspace, cohort scheduling and the student calendar. Open **Raynovation** in the admin sidebar, then **Calendar**. Create a draft cohort, preview its generated Monday and Thursday classes, add meeting links, assign approved students in the matching track, and publish the cohort. Individual classes can be edited or cancelled. Future, unedited generated classes can also be updated together.
+
+The Digital Marketing option generates the 12 class titles from the six-week outline. Other tracks can use the same weekly pattern with a configurable duration. Student task dashboards, submissions and reviews are reserved for Phase 2.
+
+Vercel production builds apply `db/raynovation-learning-calendar.sql` automatically. For another installation, first apply the existing Raynovation tracks and student portal migrations, then run `npm run db:raynovation-calendar` with the intended `DATABASE_URL` set. To use a local environment file, run `node --env-file=.env.local scripts/apply-raynovation-learning-calendar.mjs` after confirming its database target.
+
 ## Raynovation quiz operations
 
 - Manage Raynovation training choices at `/admin/raynovation-tracks`. They are stored separately from Academy course tracks. Run `db/raynovation-tracks.sql` when upgrading an existing database.

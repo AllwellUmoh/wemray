@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "db:raynovation-quiz": "node scripts/seed-raynovation-quiz.mjs",
     "db:raynovation-community": "node scripts/apply-raynovation-community-settings.mjs",
+    "db:raynovation-calendar": "node scripts/apply-raynovation-learning-calendar.mjs",
     "images:optimize": "node scripts/optimize-site-images.mjs"
   },
   "dependencies": {

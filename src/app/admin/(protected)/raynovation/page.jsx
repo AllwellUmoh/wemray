@@ -1,0 +1,36 @@
+import Link from 'next/link';
+import { CalendarDays, ClipboardCheck, GraduationCap, MessageCircle, Sparkles, Tags } from 'lucide-react';
+import { requireAdmin } from '@/lib/admin-auth';
+
+export const metadata = { title: 'Raynovation Workspace | Wemray Admin' };
+
+const areas = [
+  { href: '/admin/raynovation-applications', title: 'Applications', Icon: GraduationCap, description: 'Review applicants and scholarship decisions.' },
+  { href: '/admin/raynovation-tracks', title: 'Tracks', Icon: Tags, description: 'Manage the training choices available to applicants.' },
+  { href: '/admin/raynovation-quizzes', title: 'Quizzes', Icon: ClipboardCheck, description: 'Create, schedule and manage assessments.' },
+  { href: '/admin/raynovation-community', title: 'Community', Icon: MessageCircle, description: 'Update the student WhatsApp invitation.' },
+  { href: '/admin/raynovation/calendar', title: 'Calendar', Icon: CalendarDays, description: 'Create cohorts, schedule classes and assign students.' },
+];
+
+export default async function RaynovationAdminHome() {
+  await requireAdmin();
+  return (
+    <div className="rl-admin-page">
+      <header className="rl-admin-heading">
+        <span className="rl-kicker"><Sparkles size={15} aria-hidden="true" /> Raynovation workspace</span>
+        <h1>Raynovation</h1>
+        <p>Manage the scholarship programme and its learning schedule from one place.</p>
+      </header>
+      <div className="rl-hub-grid">
+        {areas.map(({ href, title, description, Icon }) => (
+          <Link className="rl-hub-card" href={href} key={href}>
+            <span className="rl-hub-icon"><Icon size={23} aria-hidden="true" /></span>
+            <strong>{title}</strong><span>{description}</span>
+            <span className="rl-hub-open">Open {title} <span aria-hidden="true">→</span></span>
+          </Link>
+        ))}
+      </div>
+      <p className="rl-muted">Task management and submission review are planned for Phase 2.</p>
+    </div>
+  );
+}

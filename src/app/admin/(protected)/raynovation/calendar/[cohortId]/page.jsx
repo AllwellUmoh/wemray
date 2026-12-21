@@ -1,0 +1,95 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireAdmin } from '@/lib/admin-auth';
+import { getCalendarCohort, getCohortMembers, getCohortSessions } from '@/lib/raynovation/learning-calendar-data';
+import { formatCalendarDate, isCalendarId, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
+import { AssignStudentForm, CohortSettingsForm, RemoveStudentForm, SeriesForm } from '../CalendarForms';
+import AdminCalendarBoard from '../AdminCalendarBoard';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Edit Raynovation Cohort | Wemray Admin' };
+
+const notices = {
+  created: 'Draft cohort and classes created.',
+  updated: 'Cohort settings saved.',
+  session: 'Class saved.',
+  series: 'Future class times updated.',
+  assigned: 'Student assigned to this cohort.',
+  removed: 'Student removed from this cohort.',
+};
+
+export default async function CohortPage({ params, searchParams }) {
+  await requireAdmin();
+  const { cohortId } = await params;
+  if (!isCalendarId(cohortId)) notFound();
+  const [cohort, sessions, members, search] = await Promise.all([
+    getCalendarCohort(cohortId), getCohortSessions(cohortId), getCohortMembers(cohortId), searchParams,
+  ]);
+  if (!cohort) notFound();
+  const groups = new Map();
+  for (const session of sessions) {
+    const month = session.session_date.slice(0, 7);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push(session);
+  }
+  const affected = sessions.filter((s) => s.future && s.generated && !s.edited && s.status === 'scheduled');
+  const base = '/admin/raynovation/calendar/' + cohort.id;
+  const today = todayInTimeZone(cohort.time_zone);
+  const initialDate = cohort.start_date > today ? cohort.start_date : today;
+  return (
+    <div className="rl-admin-page">
+      <Link className="rl-back" href="/admin/raynovation/calendar">← All cohorts</Link>
+      <header className="rl-admin-heading">
+        <span className="rl-kicker">{cohort.track_label}</span>
+        <h1>{cohort.name}</h1>
+        <p>{cohort.duration_weeks} weeks · {cohort.time_zone} · <span className={'rl-pill rl-' + cohort.status}>{cohort.status}</span></p>
+      </header>
+      {notices[search?.notice] ? <p className="rl-success" role="status">{notices[search.notice]}</p> : null}
+      <section className="rl-panel">
+        <h2>Cohort settings</h2>
+        <CohortSettingsForm key={cohort.name + cohort.status} cohort={cohort} />
+      </section>
+      <section className="rl-panel">
+        <h2>Adjust class times</h2>
+        <p className="rl-muted">Update the future generated classes together. Classes edited individually and cancelled classes stay unchanged.</p>
+        <SeriesForm key={cohort.monday_time + cohort.thursday_time + cohort.duration_minutes} cohort={cohort} affected={affected} />
+      </section>
+      <section className="rl-panel">
+        <div className="rl-panel-heading"><div><h2>Classes</h2><p className="rl-muted">Open a class to edit its time, notes or join link.</p></div>
+          <Link className="rl-button" href={base + '/sessions/new'}>Add class</Link>
+        </div>
+        <AdminCalendarBoard cohortId={cohort.id} sessions={sessions} initialDate={initialDate} timeZone={cohort.time_zone} />
+        <details className="rl-month-group">
+          <summary>All classes by month</summary>
+          <div className="rl-list">
+        {groups.size ? [...groups.entries()].map(([month, items], index) => (
+          <details className="rl-month-group" key={month} open={index === 0}>
+            <summary>{formatCalendarDate(month + '-01', { month: 'long', year: 'numeric' })} <small>({items.length} classes)</small></summary>
+            <div className="rl-list">
+              {items.map((session) => (
+                <Link className="rl-list-link" href={base + '/sessions/' + session.id} key={session.id}>
+                  <span><strong>{session.title}</strong><small>{formatCalendarDate(session.session_date, { weekday: 'short', day: 'numeric', month: 'short' })} · {session.start_time} · {session.duration_minutes} min</small></span>
+                  <span className={'rl-pill rl-' + session.status}>{session.status}</span>
+                </Link>
+              ))}
+            </div>
+          </details>
+        )) : <p className="rl-muted">No classes in this cohort yet.</p>}
+          </div>
+        </details>
+      </section>
+      <section className="rl-panel">
+        <h2>Student assignments</h2>
+        <AssignStudentForm cohortId={cohort.id} />
+        {members.length ? <div className="rl-list">
+          {members.map((member) => (
+            <div className="rl-member-row" key={member.id}>
+              <span><strong>{member.name || 'Student'}</strong><small>{member.email}</small></span>
+              <RemoveStudentForm cohortId={cohort.id} membershipId={member.id} />
+            </div>
+          ))}
+        </div> : <p className="rl-muted">No students assigned yet.</p>}
+      </section>
+    </div>
+  );
+}

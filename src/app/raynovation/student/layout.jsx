@@ -1,4 +1,5 @@
 import './student-portal.css';
+import './calendar/calendar.css';
 
 export const metadata = {
   title: 'Raynovation Student Portal | Wemray Technology',

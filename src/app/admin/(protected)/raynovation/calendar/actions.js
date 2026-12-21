@@ -1,0 +1,292 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { requireAdmin } from '@/lib/admin-auth';
+import {
+  addCalendarDays, calendarWeekStart, isCalendarTime, isCalendarTimeZone, isDateOnly, makeCalendarSessions,
+} from '@/lib/raynovation/learning-calendar';
+import {
+  assertCalendarSlot, calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort,
+} from '@/lib/raynovation/learning-calendar-data';
+
+function value(data, key) {
+  return String(data.get(key) || '').trim();
+}
+
+function idValue(data, key) {
+  const id = value(data, key);
+  if (!/^[1-9]\d{0,17}$/.test(id)) throw new CalendarInputError('Choose a valid calendar item.');
+  return id;
+}
+
+function textValue(data, key, label, max, required = false) {
+  const text = value(data, key);
+  if ((required && !text) || text.length > max) {
+    throw new CalendarInputError(label + ' must ' + (required ? 'contain 1 to ' : 'contain at most ') + max + ' characters.');
+  }
+  return text;
+}
+
+function numberValue(data, key, label, min, max) {
+  const raw = value(data, key);
+  const number = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(number) || number < min || number > max) {
+    throw new CalendarInputError(label + ' must be between ' + min + ' and ' + max + '.');
+  }
+  return number;
+}
+
+function dateValue(data, key) {
+  const date = value(data, key);
+  if (!isDateOnly(date) || date < '2000-01-01' || date > '2100-12-31') throw new CalendarInputError('Choose a valid date.');
+  return date;
+}
+
+function timeValue(data, key) {
+  const time = value(data, key);
+  if (!isCalendarTime(time)) throw new CalendarInputError('Choose a valid class start time.');
+  return time;
+}
+
+function joinUrlValue(data, key = 'join_url') {
+  const raw = value(data, key);
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    if (raw.length <= 2048 && ['https:', 'http:'].includes(url.protocol)) return url.toString();
+  } catch {}
+  throw new CalendarInputError('Enter a complete meeting link, starting with https:// or http://.');
+}
+
+async function perform(work) {
+  try {
+    return { result: await calendarTransaction(work) };
+  } catch (error) {
+    if (error instanceof CalendarInputError) return { error: error.message };
+    if (error.code === '23505') return { error: 'This student already belongs to an active cohort.' };
+    console.error('Unable to save Raynovation calendar', error);
+    return { error: 'The calendar could not be saved. Please try again.' };
+  }
+}
+
+function refresh(id) {
+  revalidatePath('/admin/raynovation');
+  revalidatePath('/admin/raynovation/calendar');
+  revalidatePath('/admin/raynovation/calendar/' + id);
+  revalidatePath('/raynovation/student', 'layout');
+}
+
+async function validateLocalSlots(client, dates, times, zone, futureOnly = false) {
+  const result = await client.query(`
+    select 1 from unnest($1::date[], $2::time[]) as v(day, clock)
+    where ((((day + clock) at time zone $3) at time zone $3) <> day + clock)
+       or ($4::boolean and ((day + clock) at time zone $3) <= now())
+    limit 1
+  `, [dates, times, zone, futureOnly]);
+  if (result.rows.length) throw new CalendarInputError('One or more times are unavailable or in the past. Choose another time.');
+}
+
+export async function createCohortAction(_state, data) {
+  await requireAdmin();
+  const response = await perform(async (client) => {
+    const name = textValue(data, 'name', 'Cohort name', 120, true);
+    const track = value(data, 'track_key');
+    const start = dateValue(data, 'start_date');
+    const weeks = numberValue(data, 'duration_weeks', 'Duration in weeks', 1, 52);
+    const zone = value(data, 'time_zone');
+    const monday = timeValue(data, 'monday_time');
+    const thursday = timeValue(data, 'thursday_time');
+    const minutes = numberValue(data, 'duration_minutes', 'Class length', 15, 720);
+    const joinUrl = joinUrlValue(data);
+    const outline = data.get('use_outline') === 'on';
+    if (calendarWeekStart(start) !== start) throw new CalendarInputError('Choose a Monday for the cohort start date.');
+    if (!isCalendarTimeZone(zone)) throw new CalendarInputError('Choose a valid timezone, such as Africa/Lagos.');
+    if (outline && (track !== 'digital-marketing' || weeks !== 6)) {
+      throw new CalendarInputError('The Digital Marketing outline requires its track and six weeks.');
+    }
+    const trackResult = await client.query('select key from raynovation_tracks where key = $1 and is_active', [track]);
+    if (!trackResult.rows.length) throw new CalendarInputError('Choose an active Raynovation track.');
+    const sessions = makeCalendarSessions({
+      startDate: start, weeks, mondayTime: monday, thursdayTime: thursday,
+      durationMinutes: minutes, useDigitalOutline: outline,
+    });
+    await validateLocalSlots(client, sessions.map((s) => s.date), sessions.map((s) => s.startTime), zone);
+    const cohort = await client.query(`
+      insert into raynovation_cohorts
+        (name, track_key, start_date, duration_weeks, time_zone, monday_time, thursday_time, duration_minutes)
+      values ($1, $2, $3, $4, $5, $6, $7, $8) returning id::text
+    `, [name, track, start, weeks, zone, monday, thursday, minutes]);
+    const id = cohort.rows[0].id;
+    await client.query(`
+      insert into raynovation_calendar_sessions
+        (cohort_id, title, description, starts_at, duration_minutes, generated, join_url)
+      select $1, v.title, v.description, (v.day + v.clock) at time zone $6, $7, true, $8
+      from unnest($2::text[], $3::text[], $4::date[], $5::time[]) as v(title, description, day, clock)
+    `, [id, sessions.map((s) => s.title), sessions.map((s) => s.description),
+      sessions.map((s) => s.date), sessions.map((s) => s.startTime), zone, minutes, joinUrl]);
+    return id;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  redirect('/admin/raynovation/calendar/' + response.result + '?notice=created');
+}
+
+export async function updateCohortAction(_state, data) {
+  await requireAdmin();
+  const response = await perform(async (client) => {
+    const id = idValue(data, 'cohort_id');
+    await lockCalendarCohort(client, id);
+    const name = textValue(data, 'name', 'Cohort name', 120, true);
+    const status = value(data, 'status');
+    if (!['draft', 'published'].includes(status)) throw new CalendarInputError('Choose a valid publication status.');
+    if (status === 'published') {
+      const count = await client.query("select 1 from raynovation_calendar_sessions where cohort_id = $1 and status = 'scheduled' limit 1", [id]);
+      if (!count.rows.length) throw new CalendarInputError('Add at least one scheduled class before publishing.');
+    }
+    await client.query('update raynovation_cohorts set name = $2, status = $3, updated_at = now() where id = $1', [id, name, status]);
+    return id;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  redirect('/admin/raynovation/calendar/' + response.result + '?notice=updated');
+}
+
+export async function saveSessionAction(_state, data) {
+  await requireAdmin();
+  const response = await perform(async (client) => {
+    const cohortId = idValue(data, 'cohort_id');
+    const cohort = await lockCalendarCohort(client, cohortId);
+    const sessionId = value(data, 'session_id') ? idValue(data, 'session_id') : null;
+    if (sessionId) {
+      const exists = await client.query('select 1 from raynovation_calendar_sessions where id = $1 and cohort_id = $2', [sessionId, cohortId]);
+      if (!exists.rows.length) throw new CalendarInputError('This class could not be found.');
+    }
+    const title = textValue(data, 'title', 'Class title', 160, true);
+    const description = textValue(data, 'description', 'Description', 4000);
+    const facilitator = textValue(data, 'facilitator', 'Facilitator', 120);
+    const date = dateValue(data, 'session_date');
+    const time = timeValue(data, 'start_time');
+    const minutes = numberValue(data, 'duration_minutes', 'Class length', 15, 720);
+    const link = joinUrlValue(data);
+    const status = value(data, 'status') || 'scheduled';
+    if (!['scheduled', 'cancelled'].includes(status)) throw new CalendarInputError('Choose a valid class status.');
+    const startsAt = await calendarStart(client, date, time, cohort.time_zone);
+    if (status === 'scheduled') await assertCalendarSlot(client, cohortId, startsAt, minutes, sessionId);
+    if (sessionId) {
+      await client.query(`
+        update raynovation_calendar_sessions set title = $3, description = $4, facilitator = $5,
+          starts_at = $6, duration_minutes = $7, join_url = $8, status = $9, edited = true, updated_at = now()
+        where id = $1 and cohort_id = $2
+      `, [sessionId, cohortId, title, description, facilitator, startsAt, minutes, link, status]);
+    } else {
+      await client.query(`
+        insert into raynovation_calendar_sessions
+          (cohort_id, title, description, facilitator, starts_at, duration_minutes, join_url, status, edited)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, true)
+      `, [cohortId, title, description, facilitator, startsAt, minutes, link, status]);
+    }
+    return cohortId;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  redirect('/admin/raynovation/calendar/' + response.result + '?notice=session');
+}
+
+export async function updateSeriesAction(_state, data) {
+  await requireAdmin();
+  const response = await perform(async (client) => {
+    const id = idValue(data, 'cohort_id');
+    const cohort = await lockCalendarCohort(client, id);
+    const monday = timeValue(data, 'monday_time');
+    const thursday = timeValue(data, 'thursday_time');
+    const minutes = numberValue(data, 'duration_minutes', 'Class length', 15, 720);
+    const sharedLink = joinUrlValue(data, 'shared_join_url');
+    if (data.get('confirm_series') !== 'on') throw new CalendarInputError('Confirm the affected classes before saving.');
+    const targets = await client.query(`
+      select id::text, to_char(starts_at at time zone $2, 'YYYY-MM-DD') as day,
+             extract(isodow from starts_at at time zone $2)::int as weekday
+      from raynovation_calendar_sessions
+      where cohort_id = $1 and generated and not edited and status = 'scheduled' and starts_at > now()
+    `, [id, cohort.time_zone]);
+    const rows = targets.rows;
+    const dates = rows.map((s) => s.day);
+    const times = rows.map((s) => s.weekday === 1 ? monday : thursday);
+    await validateLocalSlots(client, dates, times, cohort.time_zone, true);
+    await client.query(`
+      update raynovation_calendar_sessions s
+      set starts_at = (v.day + v.clock) at time zone $4, duration_minutes = $5,
+          join_url = case when $6::text = '' then s.join_url else $6 end, updated_at = now()
+      from unnest($1::bigint[], $2::date[], $3::time[]) as v(id, day, clock)
+      where s.id = v.id
+    `, [rows.map((s) => s.id), dates, times, cohort.time_zone, minutes, sharedLink]);
+    const overlap = await client.query(`
+      select 1 from raynovation_calendar_sessions a join raynovation_calendar_sessions b
+        on a.cohort_id = b.cohort_id and a.id < b.id
+      where a.cohort_id = $1 and a.status = 'scheduled' and b.status = 'scheduled'
+        and a.starts_at < b.starts_at + b.duration_minutes * interval '1 minute'
+        and b.starts_at < a.starts_at + a.duration_minutes * interval '1 minute'
+      limit 1
+    `, [id]);
+    if (overlap.rows.length) throw new CalendarInputError('The new times overlap another class. Adjust the times and try again.');
+    await client.query(`
+      update raynovation_cohorts set monday_time = $2, thursday_time = $3,
+        duration_minutes = $4, updated_at = now() where id = $1
+    `, [id, monday, thursday, minutes]);
+    return id;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  redirect('/admin/raynovation/calendar/' + response.result + '?notice=series');
+}
+
+export async function assignStudentAction(_state, data) {
+  await requireAdmin();
+  const response = await perform(async (client) => {
+    const id = idValue(data, 'cohort_id');
+    const cohort = await lockCalendarCohort(client, id);
+    const email = value(data, 'email').toLowerCase();
+    if (!email || email.length > 254) throw new CalendarInputError('Enter the student’s registered email.');
+    const result = await client.query(`
+      select s.user_id, a.track_key, a.status
+      from raynovation_students s
+      join lateral (
+        select track_key, status from raynovation_applications
+        where lower(email) = s.email and status <> 'deleted'
+        order by created_at desc, id desc limit 1
+      ) a on true where s.email = $1
+    `, [email]);
+    const student = result.rows[0];
+    if (!student || !['accepted', 'selected'].includes(student.status)) {
+      throw new CalendarInputError('No scholarship-approved student was found with that email.');
+    }
+    if (student.track_key !== cohort.track_key) throw new CalendarInputError('The student’s selected track does not match this cohort.');
+    const active = await client.query(
+      'select 1 from raynovation_cohort_memberships where student_user_id = $1 and ended_at is null', [student.user_id],
+    );
+    if (active.rows.length) throw new CalendarInputError('This student already belongs to an active cohort.');
+    await client.query('insert into raynovation_cohort_memberships (cohort_id, student_user_id) values ($1, $2)', [id, student.user_id]);
+    return id;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  redirect('/admin/raynovation/calendar/' + response.result + '?notice=assigned');
+}
+
+export async function removeStudentAction(_state, data) {
+  await requireAdmin();
+  const response = await perform(async (client) => {
+    const id = idValue(data, 'cohort_id');
+    const membership = idValue(data, 'membership_id');
+    await lockCalendarCohort(client, id);
+    const result = await client.query(`
+      update raynovation_cohort_memberships set ended_at = now()
+      where id = $1 and cohort_id = $2 and ended_at is null returning id
+    `, [membership, id]);
+    if (!result.rows.length) throw new CalendarInputError('This membership could not be found.');
+    return id;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  redirect('/admin/raynovation/calendar/' + response.result + '?notice=removed');
+}

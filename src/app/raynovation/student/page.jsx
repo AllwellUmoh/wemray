@@ -1,7 +1,11 @@
 import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import { CalendarDays } from 'lucide-react';
 import StudentDashboardShell from './StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getRaynovationQuizAlert, getRaynovationStudentQuiz } from '@/lib/raynovation/student-quiz';
+import { getStudentCalendar } from '@/lib/raynovation/learning-calendar-data';
+import { formatCalendarDate, formatCalendarTime } from '@/lib/raynovation/learning-calendar';
 
 function scholarshipStatus(status, decisionSource) {
   if (status === 'accepted' || status === 'selected') {
@@ -30,7 +34,8 @@ export default async function RaynovationStudentDashboardPage() {
   const status = scholarshipStatus(student.status, student.scholarship_decision_source);
   const firstName = student.name?.trim().split(/\s+/)[0] || 'there';
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));
-  const quiz = await getRaynovationStudentQuiz(student.user_id);
+  const [quiz, calendar] = await Promise.all([getRaynovationStudentQuiz(student.user_id), getStudentCalendar(student, { nextOnly: true })]);
+  const nextClass = calendar?.sessions.find((session) => session.future && session.status === 'scheduled');
 
   return (
     <StudentDashboardShell student={student} quizAlert={getRaynovationQuizAlert(quiz)} communityEligible={quiz?.has_answers && ['submitted', 'expired'].includes(quiz.attempt_status)}>
@@ -47,6 +52,16 @@ export default async function RaynovationStudentDashboardPage() {
           <section className="ryst-info-card ryst-track-card"><div className="ryst-card-heading"><span className="ryst-card-icon">↗</span><span className="ryst-eyebrow">YOUR SELECTED TRACK</span></div><h2>{student.track_label}</h2><p>This is the training track you chose on your application. Your scholarship place, if awarded, is tied to this track.</p></section>
           <section className="ryst-info-card"><div className="ryst-card-heading"><span className="ryst-card-icon ryst-card-icon-soft">▤</span><span className="ryst-eyebrow">APPLICATION DETAILS</span></div><dl className="ryst-detail-list"><div><dt>Reference</dt><dd>{student.reference}</dd></div><div><dt>Submitted</dt><dd>{applied}</dd></div><div><dt>Contact email</dt><dd>{student.email}</dd></div></dl></section>
         </div>
+        <section className="rl-overview-calendar">
+          <span className="rl-overview-icon" aria-hidden="true"><CalendarDays size={22} /></span>
+          <div><span className="ryst-eyebrow">NEXT CLASS</span>
+            <h2>{nextClass?.title || 'Your class calendar'}</h2>
+            <p>{nextClass
+              ? formatCalendarDate(nextClass.session_date, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + formatCalendarTime(nextClass.start_time) + ' · ' + calendar.cohort.time_zone
+              : 'Open the calendar to see your published schedule when it is ready.'}</p>
+          </div>
+          <Link href="/student/calendar">View calendar →</Link>
+        </section>
         <aside className="ryst-support-note"><span aria-hidden="true">✦</span><p>We’re glad you took this step. If you have questions or need help, email <a href="mailto:hello@wemray.com">hello@wemray.com</a> and include your application reference.</p></aside>
       </main>
     </StudentDashboardShell>

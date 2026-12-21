@@ -1,0 +1,120 @@
+import { pool, query } from '@/lib/db';
+
+export class CalendarInputError extends Error {}
+
+export async function calendarTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const result = await work(client);
+    await client.query('commit');
+    return result;
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function listCalendarCohorts() {
+  const result = await query(`
+    select c.id::text, c.name, c.track_key, t.label as track_label, c.status,
+           to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
+           (select count(*)::int from raynovation_cohort_memberships m
+             where m.cohort_id = c.id and m.ended_at is null) as student_count,
+           (select count(*)::int from raynovation_calendar_sessions s
+             where s.cohort_id = c.id and s.status = 'scheduled') as session_count
+    from raynovation_cohorts c join raynovation_tracks t on t.key = c.track_key
+    order by c.start_date desc, c.id desc
+  `);
+  return result.rows;
+}
+
+export async function getCalendarCohort(id) {
+  const result = await query(`
+    select c.id::text, c.name, c.track_key, t.label as track_label, c.status,
+           to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
+           left(c.monday_time::text, 5) as monday_time,
+           left(c.thursday_time::text, 5) as thursday_time, c.duration_minutes
+    from raynovation_cohorts c join raynovation_tracks t on t.key = c.track_key
+    where c.id = $1
+  `, [id]);
+  return result.rows[0] || null;
+}
+
+export async function getCohortSessions(id, { nextOnly = false } = {}) {
+  const result = await query(`
+    select s.id::text, s.title, s.description, s.facilitator, s.join_url, s.status,
+           s.duration_minutes, s.generated, s.edited, s.starts_at > now() as future,
+           to_char(s.starts_at at time zone c.time_zone, 'YYYY-MM-DD') as session_date,
+           to_char(s.starts_at at time zone c.time_zone, 'HH24:MI') as start_time,
+           to_char((s.starts_at + s.duration_minutes * interval '1 minute') at time zone c.time_zone, 'HH24:MI') as end_time,
+           to_char((s.starts_at + s.duration_minutes * interval '1 minute') at time zone c.time_zone, 'YYYY-MM-DD') as end_date
+    from raynovation_calendar_sessions s join raynovation_cohorts c on c.id = s.cohort_id
+    where s.cohort_id = $1 and (not $2::boolean or (s.status = 'scheduled' and s.starts_at > now()))
+    order by s.starts_at, s.id limit case when $2::boolean then 1 else null end
+  `, [id, nextOnly]);
+  return result.rows;
+}
+
+export async function getCohortMembers(id) {
+  const result = await query(`
+    select m.id::text, u.name, s.email
+    from raynovation_cohort_memberships m
+    join raynovation_students s on s.user_id = m.student_user_id
+    join "user" u on u.id = s.user_id
+    where m.cohort_id = $1 and m.ended_at is null order by u.name, s.email
+  `, [id]);
+  return result.rows;
+}
+
+export async function getStudentCalendar(student, options = {}) {
+  if (!['accepted', 'selected'].includes(student.status)) return null;
+  try {
+    const result = await query(`
+      select c.id::text, c.name, c.time_zone, t.label as track_label
+      from raynovation_cohort_memberships m
+      join raynovation_cohorts c on c.id = m.cohort_id
+      join raynovation_tracks t on t.key = c.track_key
+      where m.student_user_id = $1 and m.ended_at is null and c.status = 'published'
+        and c.track_key = $2
+      limit 1
+    `, [student.user_id, student.track_key]);
+    const cohort = result.rows[0];
+    if (!cohort) return null;
+    return { cohort, sessions: await getCohortSessions(cohort.id, options) };
+  } catch (error) {
+    if (error.code === '42P01') return null;
+    throw error;
+  }
+}
+
+export async function lockCalendarCohort(client, id) {
+  const result = await client.query(
+    'select id::text, track_key, time_zone from raynovation_cohorts where id = $1 for update', [id],
+  );
+  if (!result.rows[0]) throw new CalendarInputError('This cohort could not be found.');
+  return result.rows[0];
+}
+
+export async function calendarStart(client, date, time, zone) {
+  const result = await client.query(`
+    select (($1::date + $2::time) at time zone $3) as starts_at,
+           (((($1::date + $2::time) at time zone $3) at time zone $3) = ($1::date + $2::time)) as valid
+  `, [date, time, zone]);
+  if (!result.rows[0].valid) throw new CalendarInputError('That local time does not exist in the selected timezone. Choose another time.');
+  return result.rows[0].starts_at;
+}
+
+export async function assertCalendarSlot(client, cohortId, startsAt, minutes, excludedId = null) {
+  const result = await client.query(`
+    select 1 from raynovation_calendar_sessions
+    where cohort_id = $1 and status = 'scheduled'
+      and ($4::bigint is null or id <> $4::bigint)
+      and starts_at < $2::timestamptz + $3::int * interval '1 minute'
+      and starts_at + duration_minutes * interval '1 minute' > $2::timestamptz
+    limit 1
+  `, [cohortId, startsAt, minutes, excludedId]);
+  if (result.rows.length) throw new CalendarInputError('This time overlaps another class in the cohort. Choose a different time.');
+}

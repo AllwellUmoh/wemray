@@ -1,10 +1,11 @@
 import Link from 'next/link';
+import { CalendarDays } from 'lucide-react';
 import StudentLogoutButton from './StudentLogoutButton';
 import QuizAvailableModal from './QuizAvailableModal';
 import CommunityInvitePrompt from './CommunityInvitePrompt';
 import { getRaynovationCommunityUrl } from '@/lib/raynovation/community';
 
-const disabledItems = ['Learning materials', 'Session schedule', 'Certificates'];
+const disabledItems = ['Learning materials', 'Certificates'];
 
 export default async function StudentDashboardShell({ student, children, activeSection = 'overview', quizAlert = null, communityEligible = false }) {
   const firstName = student.name?.trim().split(/\s+/)[0] || 'Student';
@@ -16,6 +17,7 @@ export default async function StudentDashboardShell({ student, children, activeS
         <p className="ryst-nav-caption">STUDENT SPACE</p>
         <nav className="ryst-nav" aria-label="Student dashboard">
           <Link className={`ryst-nav-item${activeSection === 'overview' ? ' ryst-nav-active' : ''}`} href="/student" aria-current={activeSection === 'overview' ? 'page' : undefined}><i>01</i> Overview</Link>
+          <Link className={`ryst-nav-item ryst-nav-calendar${activeSection === 'calendar' ? ' ryst-nav-active' : ''}`} href="/student/calendar" aria-current={activeSection === 'calendar' ? 'page' : undefined}><i aria-hidden="true"><CalendarDays size={15} /></i> Calendar</Link>
           <Link className={`ryst-nav-item${activeSection === 'quiz' ? ' ryst-nav-active' : ''}`} href="/student/quiz" aria-current={activeSection === 'quiz' ? 'page' : undefined}><i>02</i> Quiz</Link>
           <span className="ryst-nav-caption ryst-nav-section-title">YOUR PROGRAM</span>
           {disabledItems.map((item) => <span key={item} className="ryst-nav-item ryst-nav-disabled" aria-disabled="true"><i>—</i>{item}<small>Coming soon</small></span>)}
