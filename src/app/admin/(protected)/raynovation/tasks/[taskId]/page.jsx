@@ -1,0 +1,55 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { requireAdmin } from '@/lib/admin-auth';
+import { listCalendarCohorts } from '@/lib/raynovation/learning-calendar-data';
+import { isCalendarId } from '@/lib/raynovation/learning-calendar';
+import { getAdminLearningTask, listAdminTaskSubmissions, listAdminTaskCompletions, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
+import { TaskForm } from '../TaskForms';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Edit Learning Activity | Wemray Admin' };
+
+export default async function EditActivityPage({ params, searchParams }) {
+  await requireAdmin();
+  const { taskId } = await params;
+  if (!isCalendarId(taskId)) notFound();
+  const [task, cohorts, search] = await Promise.all([getAdminLearningTask(taskId), listCalendarCohorts(), searchParams]);
+  if (!task) notFound();
+  const state = ['submitted', 'returned', 'reviewed'].includes(search?.state) ? search.state : null;
+  const query = typeof search?.search === 'string' ? search.search.trim().slice(0, 120) : '';
+  const submissions = await listAdminTaskSubmissions(taskId, state, query);
+  const completions = task.submission_mode === 'complete' ? await listAdminTaskCompletions(taskId) : [];
+  return (
+    <div className="rl-admin-page">
+      <Link className="rl-back" href={'/admin/raynovation/tasks?cohort=' + task.cohort_id}>← Cohort activities</Link>
+      <header className="rl-admin-heading"><span className="rl-kicker">{task.cohort_name} · {task.kind}</span>
+        <h1>{task.title}</h1><p><span className={'rl-pill rl-' + task.status}>{task.status}</span> · {task.completion_count} completions</p>
+      </header>
+      {search?.saved === '1' ? <p className="rl-success" role="status">Activity saved.</p> : null}
+      <div className="rl-form-actions"><Link className="rl-outline-button" href={'/admin/raynovation/tasks/' + taskId + '/preview'}>Preview student view</Link></div>
+      <p className="rl-notice">Changes apply to future work. Submitted versions retain the instructions and rubric in effect when they were submitted.</p>
+      <section className="rl-panel"><h2>Edit activity</h2><TaskForm key={task.id + task.status + task.title} cohorts={cohorts} task={task} /></section>
+      {task.submission_mode === 'submit' ? <section className="rl-panel">
+        <h2>Student submissions</h2>
+        <form className="rl-task-filters" method="get">
+          <label className="rl-field"><span>Review status</span><select name="state" defaultValue={state || ''}>
+            <option value="">All statuses</option>{['submitted', 'returned', 'reviewed'].map((s) => <option key={s} value={s}>{s}</option>)}
+          </select></label>
+          <label className="rl-field"><span>Student name or email</span><input name="search" defaultValue={query} maxLength={120} /></label>
+          <button className="rl-outline-button" type="submit">Filter</button>
+        </form>
+        {submissions.length ? <div className="rl-list">{submissions.map((s) => (
+          <Link className="rl-list-link" key={s.id} href={'/admin/raynovation/tasks/' + taskId + '/submissions/' + s.id}>
+            <span><strong>{s.name || s.email}</strong><small>{s.email} · Version {s.version} · {formatTaskMoment(s.submitted_at, task.time_zone)}</small></span>
+            <span className="rl-list-meta"><span className="rl-pill">{s.review_state}</span>{!s.is_latest ? <small>Earlier version</small> : null}</span>
+          </Link>
+        ))}</div> : <p className="rl-muted">No matching submissions yet.</p>}
+      </section> : <section className="rl-panel"><h2>Activity completions</h2>
+        {completions.length ? <div className="rl-list">{completions.map((item) => <div className="rl-member-row" key={item.student_user_id}>
+          <span><strong>{item.name || item.email}</strong><small>{formatTaskMoment(item.completed_at, task.time_zone)}</small>
+            {item.reflection ? <p className="rl-task-text">{item.reflection}</p> : null}</span>
+        </div>)}</div> : <p className="rl-muted">No completions yet.</p>}
+      </section>}
+    </div>
+  );
+}

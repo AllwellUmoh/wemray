@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, CalendarDays, Clock3, UserRound } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, CalendarDays, Clock3, ListChecks, UserRound } from 'lucide-react';
 import {
   addCalendarDays, calendarMonthStart, calendarWeekStart, formatCalendarDate,
   formatCalendarTime, moveCalendarMonth, todayInTimeZone,
@@ -63,7 +64,16 @@ function SessionRow({ session, onOpen, showDate = false }) {
   );
 }
 
-export default function CalendarBrowser({ sessions, timeZone, today }) {
+function ActivityRow({ activity, showDate = false }) {
+  return <Link className="rl-session-row rl-activity-row" href={'/student/tasks/' + activity.id}>
+    <span className="rl-session-mark"><ListChecks size={20} aria-hidden="true" /></span>
+    <span className="rl-session-row-copy"><strong>{activity.title}</strong>
+      <small>{showDate ? dateLabel(activity.calendar_date) + ' · ' : ''}{activity.kind}</small></span>
+    <span className={'rl-calendar-badge' + (activity.status === 'cancelled' ? ' is-cancelled' : '')}>{activity.status === 'cancelled' ? 'Cancelled' : 'Activity'}</span>
+  </Link>;
+}
+
+export default function CalendarBrowser({ sessions, activities = [], timeZone, today }) {
   const [view, setView] = useState('week');
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
@@ -72,10 +82,14 @@ export default function CalendarBrowser({ sessions, timeZone, today }) {
     const map = new Map();
     for (const session of sessions) {
       if (!map.has(session.session_date)) map.set(session.session_date, []);
-      map.get(session.session_date).push(session);
+      map.get(session.session_date).push({ ...session, itemType: 'class' });
+    }
+    for (const activity of activities) {
+      if (!map.has(activity.calendar_date)) map.set(activity.calendar_date, []);
+      map.get(activity.calendar_date).push({ ...activity, itemType: 'activity' });
     }
     return map;
-  }, [sessions]);
+  }, [sessions, activities]);
 
   const weekStart = calendarWeekStart(anchor);
   const monthStart = calendarMonthStart(anchor);
@@ -85,7 +99,11 @@ export default function CalendarBrowser({ sessions, timeZone, today }) {
     ? Math.ceil((Math.round((new Date(monthEnd + 'T00:00:00Z') - new Date(gridStart + 'T00:00:00Z')) / 86400000) + 1) / 7) * 7
     : 7;
   const days = Array.from({ length: gridLength }, (_, index) => addCalendarDays(gridStart, index));
-  const selectedSessions = byDate.get(selected) || [];
+  const selectedItems = byDate.get(selected) || [];
+  const agendaItems = useMemo(() => [
+    ...sessions.map((s) => ({ ...s, itemType: 'class', date: s.session_date })),
+    ...activities.map((a) => ({ ...a, itemType: 'activity', date: a.calendar_date })),
+  ].sort((a, b) => a.date.localeCompare(b.date)), [sessions, activities]);
   const nextClass = sessions.find((session) => session.future && session.status === 'scheduled');
 
   function move(direction) {
@@ -139,15 +157,19 @@ export default function CalendarBrowser({ sessions, timeZone, today }) {
             return (
               <div className={'rl-calendar-cell' + (outside ? ' is-outside' : '')} key={day}>
                 <button type="button" className="rl-day-button" aria-pressed={day === selected}
-                  aria-label={formatCalendarDate(day) + ', ' + items.length + ' classes'} onClick={() => selectDay(day)}>
+                  aria-label={formatCalendarDate(day) + ', ' + items.length + ' items'} onClick={() => selectDay(day)}>
                   <span>{formatCalendarDate(day, { weekday: 'short' })}</span>
                   <strong className={day === today ? 'is-today' : ''}>{Number(day.slice(-2))}</strong>
                   {items.length ? <i aria-hidden="true" /> : null}
                 </button>
                 <div className="rl-cell-events">
-                  {items.slice(0, view === 'month' ? 2 : 20).map((session) => (
+                  {items.slice(0, view === 'month' ? 2 : 20).map((session) => session.itemType === 'activity' ? (
+                    <Link className={'rl-cell-event is-activity' + (session.status === 'cancelled' ? ' is-cancelled' : '')} key={'activity-' + session.id} href={'/student/tasks/' + session.id}>
+                      <small>{session.status === 'cancelled' ? 'Cancelled' : session.kind}</small><strong>{session.title}</strong>
+                    </Link>
+                  ) : (
                     <button type="button" className={'rl-cell-event' + (session.status === 'cancelled' ? ' is-cancelled' : '')}
-                      key={session.id} onClick={() => setActive(session)}>
+                      key={'class-' + session.id} onClick={() => setActive(session)}>
                       <small>{formatCalendarTime(session.start_time)}</small><strong>{session.title}</strong>
                     </button>
                   ))}
@@ -159,13 +181,17 @@ export default function CalendarBrowser({ sessions, timeZone, today }) {
         </div>
         <section className="rl-day-agenda">
           <h2>{formatCalendarDate(selected)}</h2>
-          {selectedSessions.length ? selectedSessions.map((session) => <SessionRow key={session.id} session={session} onOpen={setActive} />)
-            : <p className="rl-calendar-muted">No classes scheduled for this day.</p>}
+          {selectedItems.length ? selectedItems.map((item) => item.itemType === 'activity'
+            ? <ActivityRow key={'activity-' + item.id} activity={item} />
+            : <SessionRow key={'class-' + item.id} session={item} onOpen={setActive} />)
+            : <p className="rl-calendar-muted">No classes or learning activities scheduled for this day.</p>}
         </section>
       </> : <section className="rl-day-agenda">
-        <h2>All classes</h2>
-        {sessions.length ? sessions.map((session) => <SessionRow key={session.id} session={session} onOpen={setActive} showDate />)
-          : <p className="rl-calendar-muted">No classes have been published yet.</p>}
+        <h2>All classes and activities</h2>
+        {agendaItems.length ? agendaItems.map((item) => item.itemType === 'activity'
+          ? <ActivityRow key={'activity-' + item.id} activity={item} showDate />
+          : <SessionRow key={'class-' + item.id} session={item} onOpen={setActive} showDate />)
+          : <p className="rl-calendar-muted">No classes or activities have been published yet.</p>}
       </section>}
       <SessionDialog session={active} timeZone={timeZone} onClose={() => setActive(null)} />
     </div>

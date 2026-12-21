@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
 import { getCalendarCohort, getCohortMembers, getCohortSessions } from '@/lib/raynovation/learning-calendar-data';
+import { listAdminLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { formatCalendarDate, isCalendarId, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
 import { AssignStudentForm, CohortSettingsForm, RemoveStudentForm, SeriesForm } from '../CalendarForms';
 import AdminCalendarBoard from '../AdminCalendarBoard';
@@ -22,8 +23,8 @@ export default async function CohortPage({ params, searchParams }) {
   await requireAdmin();
   const { cohortId } = await params;
   if (!isCalendarId(cohortId)) notFound();
-  const [cohort, sessions, members, search] = await Promise.all([
-    getCalendarCohort(cohortId), getCohortSessions(cohortId), getCohortMembers(cohortId), searchParams,
+  const [cohort, sessions, members, tasks, search] = await Promise.all([
+    getCalendarCohort(cohortId), getCohortSessions(cohortId), getCohortMembers(cohortId), listAdminLearningTasks({ cohortId }), searchParams,
   ]);
   if (!cohort) notFound();
   const groups = new Map();
@@ -55,10 +56,12 @@ export default async function CohortPage({ params, searchParams }) {
         <SeriesForm key={cohort.monday_time + cohort.thursday_time + cohort.duration_minutes} cohort={cohort} affected={affected} />
       </section>
       <section className="rl-panel">
-        <div className="rl-panel-heading"><div><h2>Classes</h2><p className="rl-muted">Open a class to edit its time, notes or join link.</p></div>
+        <div className="rl-panel-heading"><div><h2>Classes and activities</h2><p className="rl-muted">Open a class or activity to edit its details.</p></div>
           <Link className="rl-button" href={base + '/sessions/new'}>Add class</Link>
         </div>
-        <AdminCalendarBoard cohortId={cohort.id} sessions={sessions} initialDate={initialDate} timeZone={cohort.time_zone} />
+        <AdminCalendarBoard cohortId={cohort.id} sessions={sessions}
+          activities={tasks.map(({ id, title, kind, calendar_date, status }) => ({ id, title, kind, calendar_date, status }))}
+          initialDate={initialDate} timeZone={cohort.time_zone} />
         <details className="rl-month-group">
           <summary>All classes by month</summary>
           <div className="rl-list">

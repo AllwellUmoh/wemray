@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, ListChecks } from 'lucide-react';
 import StudentDashboardShell from './StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getRaynovationQuizAlert, getRaynovationStudentQuiz } from '@/lib/raynovation/student-quiz';
 import { getStudentCalendar } from '@/lib/raynovation/learning-calendar-data';
+import { listStudentLearningTasks, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
 import { formatCalendarDate, formatCalendarTime } from '@/lib/raynovation/learning-calendar';
 
 function scholarshipStatus(status, decisionSource) {
@@ -34,7 +35,10 @@ export default async function RaynovationStudentDashboardPage() {
   const status = scholarshipStatus(student.status, student.scholarship_decision_source);
   const firstName = student.name?.trim().split(/\s+/)[0] || 'there';
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));
-  const [quiz, calendar] = await Promise.all([getRaynovationStudentQuiz(student.user_id), getStudentCalendar(student, { nextOnly: true })]);
+  const [quiz, calendar, tasks] = await Promise.all([
+    getRaynovationStudentQuiz(student.user_id), getStudentCalendar(student, { nextOnly: true }),
+    listStudentLearningTasks(student, null, { highlights: true }),
+  ]);
   const nextClass = calendar?.sessions.find((session) => session.future && session.status === 'scheduled');
 
   return (
@@ -47,6 +51,15 @@ export default async function RaynovationStudentDashboardPage() {
         <section className={`ryst-status-card ryst-status-${status.tone}`} aria-label="Scholarship status">
           <div className="ryst-status-icon" aria-hidden="true">{status.tone === 'success' ? '✓' : '…'}</div>
           <div><span className="ryst-eyebrow">SCHOLARSHIP STATUS</span><h2>{status.title}</h2><p>{status.detail}</p></div>
+        </section>
+        <section className="rl-overview-calendar">
+          <span className="rl-overview-icon" aria-hidden="true"><ListChecks size={22} /></span>
+          <div><span className="ryst-eyebrow">LEARNING TASKS</span>
+            <h2>{tasks[0]?.title || 'Your learning tasks'}</h2>
+            <p>{tasks[0] ? (tasks[0].due_at ? 'Due ' : 'Opens ') + formatTaskMoment(tasks[0].due_at || tasks[0].release_at, tasks[0].time_zone)
+              : 'Find published videos, practice and projects for your cohort.'}</p>
+          </div>
+          <Link href="/student/tasks">View tasks →</Link>
         </section>
         <div className="ryst-info-grid">
           <section className="ryst-info-card ryst-track-card"><div className="ryst-card-heading"><span className="ryst-card-icon">↗</span><span className="ryst-eyebrow">YOUR SELECTED TRACK</span></div><h2>{student.track_label}</h2><p>This is the training track you chose on your application. Your scholarship place, if awarded, is tied to this track.</p></section>

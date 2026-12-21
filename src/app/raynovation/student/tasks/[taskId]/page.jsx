@@ -1,0 +1,64 @@
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
+import { isCalendarId } from '@/lib/raynovation/learning-calendar';
+import { listStudentLearningTasks, getStudentTaskHistory, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
+import { LEARNING_STATE_LABELS, learningTaskState } from '@/lib/raynovation/learning-tasks';
+import StudentDashboardShell from '../../StudentDashboardShell';
+import { CompletionForm, SubmissionForm } from '../StudentTaskForms';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Learning Activity | Raynovation' };
+
+export default async function StudentActivityPage({ params, searchParams }) {
+  const { student } = await requireRaynovationStudent();
+  if (student.must_change_password) redirect('/student/change-password');
+  const { taskId } = await params;
+  if (!isCalendarId(taskId)) notFound();
+  const [tasks, search] = await Promise.all([listStudentLearningTasks(student, taskId), searchParams]);
+  const task = tasks[0];
+  if (!task) notFound();
+  const history = task.submission_mode === 'submit' ? await getStudentTaskHistory(taskId, student.user_id) : [];
+  const latest = history[0] || null;
+  const state = learningTaskState(task);
+  return <StudentDashboardShell student={student} activeSection="tasks">
+    <div className="ryst-content rl-student-tasks">
+      <Link className="rl-task-back" href="/student/tasks">← All learning tasks</Link>
+      <header className="rl-student-heading"><span className="rl-student-kicker">{task.kind} activity</span>
+        <h1>{task.title}</h1><span className={'rl-task-badge is-' + state}>{LEARNING_STATE_LABELS[state]}</span>
+      </header>
+      {search?.submitted === '1' ? <p className="rl-task-success" role="status">Your work was submitted.</p> : null}
+      {search?.updated === '1' ? <p className="rl-task-success" role="status">Activity status updated.</p> : null}
+      <section className="rl-task-panel">
+        <h2>Activity details</h2>
+        <p className="rl-calendar-muted">Opens {formatTaskMoment(task.release_at, task.time_zone)} · {task.time_zone}</p>
+        {task.due_at ? <p className="rl-calendar-muted">Due {formatTaskMoment(task.due_at, task.time_zone)}{task.is_overdue ? ' · Late submissions are accepted.' : ''}</p> : null}
+        {task.status === 'cancelled' ? <p className="rl-task-notice">This activity has been cancelled.</p>
+          : !task.is_open ? <p className="rl-task-notice">This activity will be available when it opens.</p> : <>
+          <p className="rl-task-text">{task.instructions}</p>
+          {task.suggested_minutes ? <p className="rl-calendar-muted">Suggested viewing time · {task.suggested_minutes} minutes</p> : null}
+          {task.resources?.length ? <div className="rl-task-resources"><h3>Resources</h3>{task.resources.map((resource, index) =>
+            <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label} ↗</a>)}</div> : null}
+          {task.text_alternative ? <details className="rl-task-feedback"><summary>Text alternative</summary><p className="rl-task-text">{task.text_alternative}</p></details> : null}
+          {task.reflection ? <div className="rl-task-feedback"><strong>Your reflection</strong><p className="rl-task-text">{task.reflection}</p></div> : null}
+          {task.submission_mode === 'complete' ? <CompletionForm taskId={taskId} completed={Boolean(task.completed_at)} video={task.kind === 'video'} /> : null}
+        </>}
+      </section>
+      {history.length ? <section className="rl-task-panel"><h2>Submission history</h2>
+        {history.map((item) => <article className="rl-task-history" key={item.id}>
+          <div className="rl-task-card-top"><strong>Version {item.version}</strong><span className={'rl-task-badge is-' + item.review_state}>{LEARNING_STATE_LABELS[item.review_state]}</span></div>
+          <small>{formatTaskMoment(item.submitted_at, task.time_zone)}</small>
+          {item.response_text ? <p className="rl-task-text">{item.response_text}</p> : null}
+          {item.response_url ? <a href={item.response_url} target="_blank" rel="noopener noreferrer">Open submitted link ↗</a> : null}
+          {item.feedback ? <div className="rl-task-feedback"><strong>Team feedback</strong><p className="rl-task-text">{item.feedback}</p>
+            {item.score != null ? <p>Score: {item.score} / 100</p> : null}</div> : null}
+        </article>)}
+      </section> : null}
+      {task.is_open && task.submission_mode === 'submit' && (!latest || latest.review_state === 'returned') ? (
+        <section className="rl-task-panel"><h2>{latest ? 'Revise your work' : 'Submit your work'}</h2>
+          <SubmissionForm taskId={taskId} previous={latest ? { response_text: latest.response_text, response_url: latest.response_url } : null} />
+        </section>
+      ) : null}
+    </div>
+  </StudentDashboardShell>;
+}

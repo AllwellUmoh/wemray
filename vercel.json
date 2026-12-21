@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "node scripts/prepare-raynovation-community.mjs && node scripts/prepare-raynovation-learning.mjs && next build",
+  "buildCommand": "node scripts/prepare-raynovation-community.mjs && node scripts/prepare-raynovation-learning.mjs && node scripts/prepare-raynovation-learning-tasks.mjs && next build",
   "installCommand": "npm install"
 }

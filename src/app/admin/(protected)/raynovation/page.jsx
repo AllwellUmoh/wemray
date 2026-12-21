@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays, ClipboardCheck, GraduationCap, MessageCircle, Sparkles, Tags } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, GraduationCap, ListChecks, MessageCircle, Sparkles, Tags } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin-auth';
 
 export const metadata = { title: 'Raynovation Workspace | Wemray Admin' };
@@ -10,6 +10,7 @@ const areas = [
   { href: '/admin/raynovation-quizzes', title: 'Quizzes', Icon: ClipboardCheck, description: 'Create, schedule and manage assessments.' },
   { href: '/admin/raynovation-community', title: 'Community', Icon: MessageCircle, description: 'Update the student WhatsApp invitation.' },
   { href: '/admin/raynovation/calendar', title: 'Calendar', Icon: CalendarDays, description: 'Create cohorts, schedule classes and assign students.' },
+  { href: '/admin/raynovation/tasks', title: 'Tasks', Icon: ListChecks, description: 'Publish learning activities, review submissions and give feedback.' },
 ];
 
 export default async function RaynovationAdminHome() {
@@ -30,7 +31,6 @@ export default async function RaynovationAdminHome() {
           </Link>
         ))}
       </div>
-      <p className="rl-muted">Task management and submission review are planned for Phase 2.</p>
     </div>
   );
 }

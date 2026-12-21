@@ -47,6 +47,24 @@
 .rl-notice { background: #fff6e5; color: #80540b; }
 .rl-success { background: #eaf8ef; color: #176344; }
 .rl-admin-page :focus-visible { outline: 3px solid #9277ef; outline-offset: 2px; }
+
+.rl-panel > summary { color: #302269; font-weight: 750; cursor: pointer; }
+.rl-panel[open] > summary { margin-bottom: 12px; }
+.rl-form-section { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px; border: 1px solid #e5e0f1; border-radius: 11px; }
+.rl-form-section legend { padding: 0 5px; color: #383066; font-size: .85rem; font-weight: 750; }
+.rl-resource-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 9px; }
+.rl-outline-button, .rl-text-button { width: fit-content; border: 1px solid #dcd4f1; border-radius: 9px; background: #fff; color: #4825b0; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.rl-outline-button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; padding: 8px 13px; }
+.rl-text-button { min-height: 35px; padding: 6px 8px; border-color: transparent; }
+.rl-outline-button:hover, .rl-text-button:hover { background: #f4f0ff; }
+.rl-task-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; padding: 12px; border: 1px solid #ebe7f4; border-radius: 11px; background: #faf9ff; }
+.rl-task-filters .rl-field { flex: 1 1 135px; }
+.rl-task-text { margin: 0; color: #393459; font-size: .93rem; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+.rl-admin-day-events a.is-activity { background: #e6f5ef; color: #196147; }
+@media (max-width: 620px) {
+  .rl-resource-fields { grid-template-columns: 1fr; }
+  .rl-task-filters .rl-outline-button { width: 100%; }
+}
 .rl-admin-calendar { display: grid; gap: 12px; }
 .rl-admin-calendar-bar, .rl-admin-day-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .rl-admin-calendar-bar h3 { margin: 0; color: #201952; font-size: 1.1rem; }

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getStudentCalendar } from '@/lib/raynovation/learning-calendar-data';
+import { listStudentLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { todayInTimeZone } from '@/lib/raynovation/learning-calendar';
 import StudentDashboardShell from '../StudentDashboardShell';
 import CalendarBrowser from './CalendarBrowser';
@@ -13,18 +14,19 @@ export const metadata = { title: 'Class Calendar | Raynovation' };
 export default async function StudentCalendarPage() {
   const { student } = await requireRaynovationStudent();
   if (student.must_change_password) redirect('/student/change-password');
-  const calendar = await getStudentCalendar(student);
+  const [calendar, tasks] = await Promise.all([getStudentCalendar(student), listStudentLearningTasks(student)]);
+  const activities = tasks.map(({ id, title, kind, calendar_date, status }) => ({ id, title, kind, calendar_date, status }));
   return (
     <StudentDashboardShell student={student} activeSection="calendar">
       <div className="ryst-content rl-student-calendar">
         <header className="rl-student-heading">
           <span className="rl-student-kicker"><CalendarDays size={16} aria-hidden="true" /> Your programme</span>
-          <h1>Class calendar</h1>
+          <h1>Learning calendar</h1>
           <p>{calendar ? calendar.cohort.name + ' · ' + calendar.cohort.track_label : 'Your cohort schedule will appear here when it is published.'}</p>
         </header>
         {calendar ? <>
           <p className="rl-zone-note"><MapPin size={15} aria-hidden="true" /> Times shown in {calendar.cohort.time_zone}</p>
-          <CalendarBrowser sessions={calendar.sessions} timeZone={calendar.cohort.time_zone} today={todayInTimeZone(calendar.cohort.time_zone)} />
+          <CalendarBrowser sessions={calendar.sessions} activities={activities} timeZone={calendar.cohort.time_zone} today={todayInTimeZone(calendar.cohort.time_zone)} />
         </> : <section className="rl-calendar-empty">
           <span><CalendarDays size={26} aria-hidden="true" /></span>
           <h2>No published calendar yet</h2>
