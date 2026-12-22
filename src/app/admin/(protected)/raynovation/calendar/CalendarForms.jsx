@@ -100,12 +100,13 @@ export function CohortCreateForm({ tracks }) {
 }
 
 export function CohortSettingsForm({ cohort }) {
-  const [fields, change] = useFields({ name: cohort.name, status: cohort.status });
+  const [fields, change] = useFields({ name: cohort.name, start_date: cohort.start_date, status: cohort.status });
   return (
     <ActionForm action={updateCohortAction} label="Save cohort settings">
       <input type="hidden" name="cohort_id" value={cohort.id} />
       <div className="rl-field-grid">
         <Field label="Cohort name" name="name" fields={fields} change={change} required maxLength={120} />
+        <Field label="First Monday" name="start_date" fields={fields} change={change} type="date" required min="2000-01-01" max="2100-12-31" hint="Changing this date shifts generated class dates. Individually edited classes keep their dates." />
         <SelectField label="Publication status" name="status" fields={fields} change={change}>
           <option value="draft">Draft</option><option value="published">Published</option>
         </SelectField>

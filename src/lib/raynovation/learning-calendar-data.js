@@ -110,7 +110,9 @@ export async function getStudentCalendar(student, options = {}) {
 
 export async function lockCalendarCohort(client, id) {
   const result = await client.query(
-    'select id::text, track_key, time_zone from raynovation_cohorts where id = $1 for update', [id],
+    `select id::text, track_key, time_zone, to_char(start_date, 'YYYY-MM-DD') as start_date,
+      left(monday_time::text, 5) as monday_time, left(thursday_time::text, 5) as thursday_time,
+      duration_minutes from raynovation_cohorts where id = $1 for update`, [id],
   );
   if (!result.rows[0]) throw new CalendarInputError('This cohort could not be found.');
   return result.rows[0];

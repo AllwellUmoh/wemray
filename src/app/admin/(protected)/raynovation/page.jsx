@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Award, CalendarDays, ClipboardCheck, FlaskConical, GraduationCap, ListChecks, MessageCircle, Sparkles, Tags } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin-auth';
+import { getTrackSwitchingState } from '@/lib/raynovation/track-switching';
+import TrackSwitchingControl from './TrackSwitchingControl';
 
 export const metadata = { title: 'Raynovation Workspace | Wemray Admin' };
 
@@ -17,6 +19,7 @@ const areas = [
 
 export default async function RaynovationAdminHome() {
   await requireAdmin();
+  const switching = await getTrackSwitchingState();
   return (
     <div className="rl-admin-page">
       <header className="rl-admin-heading">
@@ -24,6 +27,11 @@ export default async function RaynovationAdminHome() {
         <h1>Raynovation</h1>
         <p>Manage the scholarship programme and its learning schedule from one place.</p>
       </header>
+      <section className="rl-panel">
+        <h2>Student track changes</h2>
+        <p className="rl-muted">Open a window for scholarship students to switch tracks once. Close it when the window ends.</p>
+        <TrackSwitchingControl initialOpen={switching.isOpen} />
+      </section>
       <div className="rl-hub-grid">
         {areas.map(({ href, title, description, Icon }) => (
           <Link className="rl-hub-card" href={href} key={href}>

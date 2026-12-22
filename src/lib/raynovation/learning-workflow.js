@@ -78,6 +78,11 @@ export async function submitLearningWork(client, student, { taskId, text, rawUrl
     select version, review_state, revised_due_at from raynovation_learning_submissions
     where task_id = $1 and student_user_id = $2 order by version desc limit 1
   `, [taskId, student.user_id]);
+  const deadline = previous.rows[0]?.revised_due_at || task.due_at;
+  if (task.template_key?.match(/^weekly-week-[1-5]-friday-task$/)
+    && deadline && new Date(deadline).getTime() <= Date.now()) {
+    throw new CalendarInputError('The Sunday 12:00 AM deadline for this Friday task has passed.');
+  }
   if (previous.rows[0] && previous.rows[0].review_state !== 'returned') {
     throw new CalendarInputError('Your work is already submitted. You can revise it if the team returns it.');
   }

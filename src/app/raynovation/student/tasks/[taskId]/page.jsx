@@ -39,10 +39,12 @@ export default async function StudentActivityPage({ params, searchParams }) {
       <section className="rl-task-panel">
         <h2>Activity details</h2>
         <p className="rl-calendar-muted">Opens {formatTaskMoment(task.release_at, task.time_zone)} · {task.time_zone}</p>
-        {task.due_at ? <p className="rl-calendar-muted">Due {formatTaskMoment(task.due_at, task.time_zone)}{task.is_overdue ? ' · Late submissions are accepted.' : ''}</p> : null}
+        {task.due_at ? <p className="rl-calendar-muted">Due {formatTaskMoment(task.due_at, task.time_zone)}
+          {task.is_submission_closed ? ' · Submission deadline passed.' : task.is_overdue ? ' · Late submissions are accepted.' : ''}</p> : null}
         {task.status === 'cancelled' ? <p className="rl-task-notice">This activity has been cancelled.</p>
           : !task.is_open ? <p className="rl-task-notice">This activity will be available when it opens.</p> : <>
           <p className="rl-task-text">{task.instructions}</p>
+          {task.is_submission_closed ? <p className="rl-task-notice">The deadline has passed. You can still review the task details.</p> : null}
           {task.kind === 'collaboration' ? <div className="rl-task-feedback">
             <strong>{team.length ? 'Team ' + team[0].group_number : 'Waiting for a team'}</strong>
             <p className="rl-task-text">{team.length ? team.map((member) => member.name || 'Student').join(' · ')
@@ -70,7 +72,7 @@ export default async function StudentActivityPage({ params, searchParams }) {
             {item.score != null ? <p>Score: {item.score} / 100</p> : null}</div> : null}
         </article>)}
       </section> : null}
-      {task.is_open && task.submission_mode === 'submit' && (task.kind !== 'collaboration' || team.length >= 2)
+      {task.is_open && !task.is_submission_closed && task.submission_mode === 'submit' && (task.kind !== 'collaboration' || team.length >= 2)
         && (!latest || latest.review_state === 'returned') ? (
         <section className="rl-task-panel"><h2>{latest ? 'Revise your work' : 'Submit your work'}</h2>
           <SubmissionForm taskId={taskId} previous={latest ? { response_text: latest.response_text, response_url: latest.response_url } : null} />

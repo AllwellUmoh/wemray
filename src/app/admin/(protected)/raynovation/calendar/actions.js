@@ -157,8 +157,10 @@ export async function updateCohortAction(_state, data) {
   await requireAdmin();
   const response = await perform(async (client) => {
     const id = idValue(data, 'cohort_id');
-    await lockCalendarCohort(client, id);
+    const cohort = await lockCalendarCohort(client, id);
     const name = textValue(data, 'name', 'Cohort name', 120, true);
+    const startDate = dateValue(data, 'start_date');
+    if (calendarWeekStart(startDate) !== startDate) throw new CalendarInputError('Choose a Monday for the cohort start date.');
     const status = value(data, 'status');
     if (!['draft', 'published'].includes(status)) throw new CalendarInputError('Choose a valid publication status.');
     const pilot = await client.query("select 1 from raynovation_cohort_pilots where cohort_id = $1 and status = 'active'", [id]);
@@ -169,7 +171,69 @@ export async function updateCohortAction(_state, data) {
       const count = await client.query("select 1 from raynovation_calendar_sessions where cohort_id = $1 and status = 'scheduled' limit 1", [id]);
       if (!count.rows.length) throw new CalendarInputError('Add at least one scheduled class before publishing.');
     }
-    await client.query('update raynovation_cohorts set name = $2, status = $3, updated_at = now() where id = $1', [id, name, status]);
+    if (startDate !== cohort.start_date) {
+      const targets = await client.query(`
+        select s.id::text,
+          ((s.starts_at at time zone $2)::date - $3::date) / 7 as week_index,
+          extract(isodow from s.starts_at at time zone $2)::int as weekday
+        from raynovation_calendar_sessions s
+        where s.cohort_id = $1 and s.generated and not s.edited and s.status = 'scheduled'
+          and not exists (select 1 from raynovation_class_attendance a where a.session_id = s.id)
+      `, [id, cohort.time_zone, cohort.start_date]);
+      const rows = targets.rows;
+      const dates = rows.map((session) => addCalendarDays(startDate,
+        Number(session.week_index) * 7 + (session.weekday === 4 ? 3 : 0)));
+      const times = rows.map((session) => session.weekday === 4 ? cohort.thursday_time : cohort.monday_time);
+      await validateLocalSlots(client, dates, times, cohort.time_zone);
+      await client.query(`
+        update raynovation_calendar_sessions s
+        set previous_starts_at = case when s.starts_at <> ((v.day + v.clock) at time zone $4) then s.starts_at else s.previous_starts_at end,
+            rescheduled_at = case when s.starts_at <> ((v.day + v.clock) at time zone $4) then now() else s.rescheduled_at end,
+            starts_at = (v.day + v.clock) at time zone $4, updated_at = now()
+        from unnest($1::bigint[], $2::date[], $3::time[]) as v(id, day, clock)
+        where s.id = v.id
+      `, [rows.map((session) => session.id), dates, times, cohort.time_zone]);
+      const overlap = await client.query(`
+        select 1 from raynovation_calendar_sessions a join raynovation_calendar_sessions b
+          on a.cohort_id = b.cohort_id and a.id < b.id
+        where a.cohort_id = $1 and a.status = 'scheduled' and b.status = 'scheduled'
+          and a.starts_at < b.starts_at + b.duration_minutes * interval '1 minute'
+          and b.starts_at < a.starts_at + a.duration_minutes * interval '1 minute'
+        limit 1
+      `, [id]);
+      if (overlap.rows.length) throw new CalendarInputError('The new start date makes classes overlap an individually scheduled class. Adjust the individual class first.');
+
+      const tasks = await client.query(`
+        select id::text, template_key, to_char(release_at at time zone $2, 'HH24:MI') as release_time,
+          to_char(due_at at time zone $2, 'HH24:MI') as due_time
+        from raynovation_learning_tasks t
+        where cohort_id = $1 and (template_key ~ '^weekly-week-[1-5]-(video|friday-task)$'
+            or template_key = 'track-collaboration-weeks-4-6')
+          and status in ('draft', 'published') and archived_at is null
+          and not exists (select 1 from raynovation_learning_completions p where p.task_id = t.id)
+          and not exists (select 1 from raynovation_learning_submissions s where s.task_id = t.id)
+      `, [id, cohort.time_zone]);
+      for (const task of tasks.rows) {
+        if (task.template_key === 'track-collaboration-weeks-4-6') {
+          const releaseAt = await calendarStart(client, addCalendarDays(startDate, 21), task.release_time, cohort.time_zone);
+          const dueAt = await calendarStart(client, addCalendarDays(startDate, 39), task.due_time || '18:00', cohort.time_zone);
+          await client.query('update raynovation_learning_tasks set release_at = $2, due_at = $3, updated_at = now() where id = $1',
+            [task.id, releaseAt, dueAt]);
+          continue;
+        }
+        const match = task.template_key.match(/^weekly-week-(\d+)-(video|friday-task)$/);
+        const weekOffset = (Number(match[1]) - 1) * 7;
+        const isFridayTask = match[2] === 'friday-task';
+        const releaseDate = addCalendarDays(startDate, weekOffset + (isFridayTask ? 4 : 1));
+        const releaseAt = await calendarStart(client, releaseDate, task.release_time, cohort.time_zone);
+        const dueAt = isFridayTask
+          ? await calendarStart(client, addCalendarDays(startDate, weekOffset + 6), '00:00', cohort.time_zone) : null;
+        await client.query('update raynovation_learning_tasks set release_at = $2, due_at = $3, updated_at = now() where id = $1',
+          [task.id, releaseAt, dueAt]);
+      }
+    }
+    await client.query('update raynovation_cohorts set name = $2, start_date = $3, status = $4, updated_at = now() where id = $1',
+      [id, name, startDate, status]);
     return id;
   });
   if (response.error) return response;

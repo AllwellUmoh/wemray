@@ -32,43 +32,39 @@ const VIDEOS = {
   ],
 };
 
-const READINGS = {
+const FRIDAY_TASKS = {
   'web-design-development': [
-    'HTML describes the purpose of content. Use a main element for the central content, headings to organise sections and labels to identify form fields. A good structure helps people navigate the page with assistive technology. Review a page you use regularly and sketch its heading order.',
-    'CSS controls presentation. Flexbox works well for arranging items along one axis, while Grid helps organise rows and columns together. Use spacing and alignment consistently. Sketch a card layout, then decide which parts belong in a grid and which can use a flexible row.',
-    'Responsive layouts adapt to available space. Start with a narrow layout, then use media queries when the content needs more room. Test text, forms and navigation at several widths. Explain one change you would make when a phone layout grows to desktop size.',
-    'JavaScript can respond to user actions through event listeners. Keep the state of an interface clear, update only what changes and give users useful feedback. Describe how a button could update a message, including what should happen on repeated clicks.',
-    'JSON represents structured data as text. A program can read it into objects and arrays, then render a list. Plan for loading, empty and error states so the interface remains understandable. Draw the three states for a small course list.',
-    'Testing a website includes checking its content, keyboard navigation and layout at different widths. Record what failed, make a focused change and test again. In your presentation, show one improvement and explain how you verified it.',
+    'Create a semantic HTML outline for a small business landing page. Include a main heading, two section headings, a form with labelled fields and a clear call to action. Submit your code or a link and briefly explain how the structure helps people navigate.',
+    'Build a card layout for three services using Flexbox or CSS Grid. Keep spacing consistent and make the cards readable on a narrow screen. Submit a link or screenshots and name the layout method you chose.',
+    'Create an accessible contact form with labels and useful field types. Test it at phone and desktop widths, then submit a link or screenshots and describe one change you made after testing.',
+    'Build a button that updates a message when clicked. Add a clear label and make repeated clicks behave predictably. Submit your link or code and explain how you tested the interaction.',
+    'Render a small list from JSON data. Show a loading message, a helpful empty state and the list when data is available. Submit your code or link and describe how each state is displayed.',
   ],
   'graphics-product-design': [
-    'Visual hierarchy guides attention through size, contrast, spacing and placement. Choose a clear primary message, then arrange supporting details around it. Compare two posters and identify the first element you notice in each. Explain which design choices influenced your attention.',
-    'A component is a reusable design element such as a button or input. Consistent spacing and states make repeated elements easier to recognise. Sketch a button in its default, focused and disabled states, then explain how you would reuse it across screens.',
-    'A persona summarises patterns found in research. A journey map describes the steps a person takes toward a goal, including friction and opportunities. Choose a booking task and map its main steps. Separate observations from assumptions you still need to test.',
-    'A wireframe shows the structure of a screen before visual details are final. A prototype connects screens so people can try a flow. Sketch three screens for a booking journey and identify which interaction will help you learn whether the flow makes sense.',
-    'Usability testing observes how people complete a task. Give a participant a realistic goal, avoid leading them and record where they hesitate. Check contrast, readable text and control labels as part of the review. Write one improvement based on an observation.',
-    'A design handoff should explain reusable components, states and important decisions. A case study connects the original problem to research, iterations and outcomes. Choose one design decision and describe the evidence that informed it.',
+    'Design a simple promotional poster with one clear headline, supporting details and a call to action. Submit a shareable link or image and explain two choices that guide the viewer’s attention.',
+    'Create a reusable button component with default, focused and disabled states. Submit a shareable design link or screenshots and explain how consistent spacing supports reuse.',
+    'Create a short user persona and journey map for a booking task. Mark research observations separately from assumptions. Submit your map and describe one question you would investigate next.',
+    'Wireframe a three-screen booking flow and connect it as a simple prototype. Submit a link or screenshots and explain one interaction you want a user to test.',
+    'Ask someone to try a simple task in your prototype. Record one point where they pause, make one improvement and submit before-and-after screens with a brief note about the observation.',
   ],
   'ai-essential': [
-    'Machine learning finds patterns from examples. Generative models can produce text or images based on learned patterns, and their outputs can be inaccurate. List a useful application and a limitation. Explain where a human review step would make the result more useful.',
-    'A clear prompt states the goal, relevant context and desired format. Examples can clarify the expected result. Write a prompt for a short lesson summary, review the response and revise the prompt to address one missing detail.',
-    'Models can differ in their training, capabilities and outputs. Compare responses against the same criteria and verify important claims using reliable sources. Record one difference in two responses and explain what evidence would help you choose between them.',
-    'AI tools can help draft text and organise research, but a person remains responsible for checking accuracy and context. Avoid including unnecessary personal information. Review a draft presentation and mark any claims that need a source or clearer wording.',
-    'A repeatable workflow defines its inputs, the steps taken and where a person checks the result. Document limitations and decide what to do when output is uncertain. Draw a workflow that includes a review step and a way to correct mistakes.',
-    'An AI project should be judged against a clear goal and observed results. Explain what the tool did, what people reviewed and what limitations remain. Prepare a short demonstration that includes one example of a useful output and one improvement.',
+    'Describe a useful AI application and one limitation. Create a small example workflow with a human review step, then submit a screenshot or short explanation of how the person checks the result.',
+    'Write a prompt with a clear goal, context and output format. Try it, revise one part and submit both versions with a note explaining what changed in the response.',
+    'Compare two AI responses to the same prompt. Identify one meaningful difference and verify one factual claim with a reliable source. Submit the comparison and the source you used.',
+    'Prepare a short AI-assisted draft on a familiar topic. Check its claims, add a source where needed and submit the revised draft with one example of a correction you made.',
+    'Map a repeatable AI workflow with inputs, steps, a human review point and a fallback for uncertain results. Submit the workflow and explain how it avoids sharing unnecessary personal information.',
   ],
   'digital-marketing': [
-    'Digital marketing connects an offer with an audience through online channels. Start with the audience’s needs and a measurable objective. Describe one customer group, its problem and a goal that would show whether the campaign is helping.',
-    'A content calendar connects topics, channels, dates and goals. Choose platforms based on audience behaviour and the content you can produce consistently. Draft a week of posts and explain the purpose of each one.',
-    'Useful copy makes the offer and next step clear. A headline can introduce a benefit, while a call to action invites a specific response. Draft two captions for the same offer and explain which audience need each addresses.',
-    'A strong content idea can be adapted for a blog, email or social post. Change the format and level of detail to suit the channel while keeping the core message consistent. Plan three versions of one idea.',
-    'A conversion is a desired action, such as an enquiry or purchase. A campaign brief should define the audience, offer, message and measurement plan. Sketch a lead journey and identify the point where a visitor takes the next step.',
-    'A KPI is a measure linked to an objective. Choose a small set of metrics that show both reach and meaningful actions. Review a mock campaign and explain what you would change if visits increased but enquiries stayed flat.',
+    'Choose a small business and describe its audience, one audience need and a measurable marketing objective. Submit a short profile and explain how your objective could be measured.',
+    'Create a seven-day content calendar for a small business. Include the platform, topic, goal and call to action for each post. Submit the calendar and three sample captions.',
+    'Write two captions for the same offer using either AIDA or PAS. Include a clear call to action and explain which audience need each caption addresses.',
+    'Take one useful customer question and adapt it into a social post, an email and a short blog outline. Submit all three formats and explain how the message stays consistent.',
+    'Prepare a mock campaign brief with an audience, offer, objective, channel choice, lead journey and three KPIs. Submit the brief and explain how each KPI relates to the objective.',
   ],
 };
 
 export function weeklyMaterials(track, startDate) {
-  if (!VIDEOS[track] || !READINGS[track]) return [];
+  if (!VIDEOS[track] || !FRIDAY_TASKS[track]) return [];
   const items = [];
   for (let index = 0; index < 6; index += 1) {
     const week = index + 1;
@@ -81,9 +77,10 @@ export function weeklyMaterials(track, startDate) {
         resources: [{ label: 'Watch on YouTube', url: 'https://www.youtube.com/watch?v=' + videoId }] });
     }
     if (index < 5) {
-      items.push({ key: 'weekly-week-' + week + '-reading', kind: 'reading', date: date(4),
-        title: 'Week ' + week + ' Friday reading',
-        instructions: READINGS[track][index], resources: [] });
+      items.push({ key: 'weekly-week-' + week + '-friday-task', kind: 'project', date: date(4),
+        dueDate: date(6), submissionMode: 'submit',
+        title: 'Week ' + week + ' Friday task',
+        instructions: FRIDAY_TASKS[track][index], resources: [] });
     }
   }
   return items;

@@ -77,7 +77,7 @@ function ActivityRow({ activity, showDate = false }) {
   return <div className="rl-activity-entry"><Link className="rl-session-row rl-activity-row" href={'/student/tasks/' + activity.id}>
     <span className="rl-session-mark"><ListChecks size={20} aria-hidden="true" /></span>
     <span className="rl-session-row-copy"><strong>{activity.title}</strong>
-      <small>{showDate ? dateLabel(activity.calendar_date) + ' · ' : ''}{activity.kind}</small></span>
+      <small>{showDate ? dateLabel(activity.calendar_date) + ' · ' : ''}{activity.due_label ? 'Due ' + activity.due_label : activity.kind}</small></span>
     <span className={'rl-calendar-badge' + (activity.status === 'cancelled' ? ' is-cancelled' : '')}>{activity.status === 'cancelled' ? 'Cancelled' : activity.completed ? 'Completed' : activity.kind === 'quiz' ? 'Quiz' : 'Activity'}</span>
   </Link><CalendarTaskToggle activity={activity} /></div>;
 }
@@ -178,7 +178,7 @@ export default function CalendarBrowser({ sessions, activities = [], timeZone, t
                 <div className="rl-cell-events">
                   {items.slice(0, view === 'month' ? 2 : 20).map((session) => session.itemType === 'activity' ? (
                     <Link className={'rl-cell-event is-activity' + (session.status === 'cancelled' ? ' is-cancelled' : '')} key={'activity-' + (session.occurrence_key || session.id)} href={'/student/tasks/' + session.id}>
-                      <small>{session.status === 'cancelled' ? 'Cancelled' : session.kind}</small><strong>{session.title}</strong>
+                      <small>{session.status === 'cancelled' ? 'Cancelled' : session.due_label ? 'Due ' + session.due_label : session.kind}</small><strong>{session.title}</strong>
                     </Link>
                   ) : (
                     <button type="button" className={'rl-cell-event' + (session.status === 'cancelled' ? ' is-cancelled' : '')}

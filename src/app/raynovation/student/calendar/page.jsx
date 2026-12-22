@@ -16,8 +16,11 @@ export default async function StudentCalendarPage({ searchParams }) {
   if (student.must_change_password) redirect('/student/change-password');
   const [calendar, tasks] = await Promise.all([getStudentCalendar(student), listStudentLearningTasks(student)]);
   const search = await searchParams;
-  const activities = tasks.flatMap(({ id, title, kind, calendar_date, release_date, due_date, status, is_open, submission_mode, completed_at, review_state }) => {
-    const item = { id, title, kind, calendar_date, status, is_open, submission_mode, completed: Boolean(completed_at || review_state === 'reviewed') };
+  const activities = tasks.flatMap(({ id, title, kind, template_key, calendar_date, release_date, due_date, due_at, time_zone, status, is_open, submission_mode, completed_at, review_state }) => {
+    const displayDate = /^weekly-week-[1-5]-friday-task$/.test(template_key || '') ? release_date : calendar_date;
+    const item = { id, title, kind, calendar_date: displayDate, status, is_open, submission_mode,
+      due_label: /^weekly-week-[1-5]-friday-task$/.test(template_key || '') && due_at ? formatTaskMoment(due_at, time_zone) : null,
+      completed: Boolean(completed_at || review_state === 'reviewed') };
     if (kind !== 'collaboration' || !release_date || !due_date) return [item];
     return [
       { date: release_date, label: 'Kickoff' },

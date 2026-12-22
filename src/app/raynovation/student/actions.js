@@ -2,6 +2,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ADMIN_EMAILS } from '@/lib/admin-emails';
 import { pool, query } from '@/lib/db';
@@ -207,4 +208,66 @@ export async function resetStudentPasswordAction(_previousState, formData) {
   }
 
   redirect('/student/login?reset=1');
+}
+
+class TrackSwitchError extends Error {}
+
+export async function switchRaynovationTrackAction(_state, data) {
+  const { student } = await requireRaynovationStudent();
+  if (student.must_change_password) redirect('/student/change-password');
+  const nextTrackKey = String(data.get('track_key') || '').trim();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(nextTrackKey)) return { error: 'Choose an available training track.' };
+
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const switching = (await client.query(
+      'select is_open from raynovation_track_switch_settings where id = 1 for update',
+    )).rows[0];
+    if (!switching?.is_open) throw new TrackSwitchError('Track changes are currently closed.');
+    if (!['accepted', 'selected'].includes(student.status)) {
+      throw new TrackSwitchError('Only scholarship-approved students can change tracks.');
+    }
+
+    const application = (await client.query(`
+      select id, track_key, status from raynovation_applications
+      where lower(email) = $1 and status <> 'deleted'
+      order by created_at desc, id desc limit 1 for update
+    `, [student.email])).rows[0];
+    if (!application || !['accepted', 'selected'].includes(application.status)) {
+      throw new TrackSwitchError('Your scholarship application is not currently eligible for a track change.');
+    }
+    if (application.track_key === nextTrackKey) throw new TrackSwitchError('Choose a different training track.');
+    const previous = await client.query(
+      'select 1 from raynovation_track_switch_history where student_user_id = $1', [student.user_id],
+    );
+    if (previous.rowCount) throw new TrackSwitchError('You have already used your one track change.');
+    const track = (await client.query(
+      'select key, label from raynovation_tracks where key = $1 and is_active', [nextTrackKey],
+    )).rows[0];
+    if (!track) throw new TrackSwitchError('That training track is no longer available.');
+
+    await client.query(`
+      update raynovation_applications set track_key = $2, track_label = $3 where id = $1
+    `, [application.id, track.key, track.label]);
+    await client.query(`
+      insert into raynovation_track_switch_history
+        (student_user_id, application_id, from_track_key, to_track_key)
+      values ($1, $2, $3, $4)
+    `, [student.user_id, application.id, application.track_key, track.key]);
+    await client.query('commit');
+    revalidatePath('/student');
+    revalidatePath('/student/calendar');
+    revalidatePath('/student/tasks');
+    revalidatePath('/student/certificates');
+    return { success: true, trackLabel: track.label };
+  } catch (error) {
+    await client.query('rollback').catch(() => {});
+    if (error.code === '23505') return { error: 'You have already used your one track change.' };
+    if (error instanceof TrackSwitchError) return { error: error.message };
+    console.error('Unable to switch Raynovation student track', error);
+    return { error: 'Your training track could not be changed. Please try again.' };
+  } finally {
+    client.release();
+  }
 }

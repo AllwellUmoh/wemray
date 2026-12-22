@@ -12,7 +12,8 @@ const TASK_FIELDS = `
   to_char(t.release_at at time zone c.time_zone, 'HH24:MI') as release_time,
   to_char(t.due_at at time zone c.time_zone, 'YYYY-MM-DD') as due_date,
   to_char(t.due_at at time zone c.time_zone, 'HH24:MI') as due_time,
-  to_char((case when t.submission_mode = 'submit' and t.due_at is not null then t.due_at else t.release_at end)
+  to_char((case when t.template_key ~ '^weekly-week-[1-5]-friday-task$' then t.release_at
+    when t.submission_mode = 'submit' and t.due_at is not null then t.due_at else t.release_at end)
     at time zone c.time_zone, 'YYYY-MM-DD') as calendar_date,
   t.release_at, t.due_at, (t.status = 'published' and t.release_at <= now()) as is_open,
   (t.due_at is not null and t.due_at < now()) as is_overdue
@@ -66,6 +67,9 @@ export async function listStudentLearningTasks(student, taskId = null, { highlig
           then coalesce(latest.revised_due_at, t.due_at) else t.release_at end)
           at time zone c.time_zone, 'YYYY-MM-DD') as effective_calendar_date,
         (coalesce(latest.revised_due_at, t.due_at) < now()) as effective_overdue,
+        (t.template_key ~ '^weekly-week-[1-5]-friday-task$'
+          and coalesce(latest.revised_due_at, t.due_at) is not null
+          and coalesce(latest.revised_due_at, t.due_at) <= now()) as is_submission_closed,
         to_char(c.start_date, 'YYYY-MM-DD') as cohort_start_date
       from raynovation_cohorts c
       join raynovation_learning_tasks t on t.cohort_id = c.id
