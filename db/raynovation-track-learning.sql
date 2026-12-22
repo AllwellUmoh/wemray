@@ -4,7 +4,7 @@ alter table raynovation_learning_tasks
   add column if not exists quiz_questions jsonb not null default '[]'::jsonb;
 alter table raynovation_learning_tasks drop constraint if exists raynovation_learning_tasks_kind_check;
 alter table raynovation_learning_tasks add constraint raynovation_learning_tasks_kind_check
-  check (kind in ('video', 'practice', 'project', 'quiz'));
+  check (kind in ('video', 'practice', 'project', 'quiz', 'reading', 'collaboration'));
 
 create table if not exists raynovation_learning_quiz_attempts (
   task_id bigint not null references raynovation_learning_tasks(id),
