@@ -20,10 +20,7 @@
   align-self: start;
   height: 100vh;
   height: 100dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: rgba(196, 181, 255, .42) transparent;
-  scrollbar-width: thin;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 26px;
@@ -31,11 +28,6 @@
   background: var(--navy);
   color: #fff;
 }
-
-.admin-sidebar::-webkit-scrollbar { width: 6px; }
-.admin-sidebar::-webkit-scrollbar-track { background: transparent; }
-.admin-sidebar::-webkit-scrollbar-thumb { border: 1px solid var(--navy); border-radius: 99px; background: rgba(196, 181, 255, .42); }
-.admin-sidebar::-webkit-scrollbar-thumb:hover { background: rgba(196, 181, 255, .72); }
 
 .admin-brand {
   display: flex;
@@ -68,9 +60,20 @@
 
 .admin-nav {
   display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
   gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(196, 181, 255, .42) transparent;
+  scrollbar-width: thin;
 }
+
+.admin-nav::-webkit-scrollbar { width: 6px; }
+.admin-nav::-webkit-scrollbar-track { background: transparent; }
+.admin-nav::-webkit-scrollbar-thumb { border-radius: 99px; background: rgba(196, 181, 255, .42); }
+.admin-nav::-webkit-scrollbar-thumb:hover { background: rgba(196, 181, 255, .72); }
 
 .admin-nav a {
   display: flex;
@@ -758,7 +761,7 @@
     height: 100vh;
     height: 100dvh;
     padding: 20px 16px 16px;
-    overflow-y: auto;
+    overflow: hidden;
     overscroll-behavior: contain;
     transform: translateX(-105%);
     visibility: hidden;
