@@ -7,7 +7,7 @@ import {
   formatCalendarTime, moveCalendarMonth, todayInTimeZone,
 } from '@/lib/raynovation/learning-calendar';
 
-export default function AdminCalendarBoard({ cohortId, sessions, activities = [], initialDate, timeZone }) {
+export default function AdminCalendarBoard({ cohortId, cohortSlug, sessions, activities = [], initialDate, timeZone }) {
   const [selected, setSelected] = useState(initialDate);
   const [month, setMonth] = useState(calendarMonthStart(initialDate));
   const byDate = useMemo(() => {
@@ -27,7 +27,7 @@ export default function AdminCalendarBoard({ cohortId, sessions, activities = []
   const dayCount = Math.ceil((Math.round((new Date(lastDay + 'T00:00:00Z') - new Date(firstDay + 'T00:00:00Z')) / 86400000) + 1) / 7) * 7;
   const days = Array.from({ length: dayCount }, (_, index) => addCalendarDays(firstDay, index));
   const selectedItems = byDate.get(selected) || [];
-  const base = '/admin/raynovation/calendar/' + cohortId + '/sessions/';
+  const base = '/admin/raynovation/calendar/' + cohortSlug + '/sessions/';
 
   function goTo(day) {
     setSelected(day);

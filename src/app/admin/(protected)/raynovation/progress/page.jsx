@@ -44,6 +44,7 @@ export default async function ProgressPage({ searchParams }) {
       <p className="rl-muted">{roster.class_count} scheduled classes · {roster.task_count} published activities · {roster.ended ? 'Programme ended' : 'Programme in progress or upcoming'}</p>
       {roster.students.length ? <div className="rl-list">{roster.students.map((student) => <article className="rl-panel" key={student.user_id}>
         <h3>{student.name || student.email}</h3><p className="rl-muted">{student.email}</p>
+        <p>Certificate name · <strong>{student.certificate_name || student.name || student.email}</strong></p>
         <p>Attendance {student.attendedCount}/{roster.class_count} · {student.attendancePercent}%</p>
         <p>Activities {student.completedCount}/{roster.task_count}</p>
         {student.reference ? <p className="rl-success">Certificate issued · {student.reference}</p>

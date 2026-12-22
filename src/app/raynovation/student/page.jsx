@@ -36,7 +36,7 @@ export default async function RaynovationStudentDashboardPage() {
   const { student } = await requireRaynovationStudent();
   if (student.must_change_password) redirect('/student/change-password');
   const status = scholarshipStatus(student.status, student.scholarship_decision_source);
-  const firstName = student.name?.trim().split(/\s+/)[0] || 'there';
+  const firstName = student.display_name?.trim() || student.name?.trim().split(/\s+/)[0] || 'there';
   const applied = new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lagos' }).format(new Date(student.applied_at));
   const [quiz, calendar, tasks, switching] = await Promise.all([
     getRaynovationStudentQuiz(student.user_id), getStudentCalendar(student, { nextOnly: true }),
@@ -67,13 +67,16 @@ export default async function RaynovationStudentDashboardPage() {
           <Link href="/student/tasks">View tasks →</Link>
         </section>
         <div className="ryst-info-grid">
-          <section className="ryst-info-card ryst-track-card"><div className="ryst-card-heading"><span className="ryst-card-icon">↗</span><span className="ryst-eyebrow">YOUR SELECTED TRACK</span></div><h2>{student.track_label}</h2><p>Your classes and learning calendar follow this track.</p>
-            {switching.hasSwitched ? <div className="ryst-track-switch"><p>You have used your one track change.</p></div>
-              : availableTracks.length > 1 ? <TrackSwitchForm currentTrack={student.track_key} tracks={availableTracks} />
-                : ['accepted', 'selected'].includes(student.status) ? <div className="ryst-track-switch"><p>{switching.isOpen ? 'No other active training tracks are available right now.' : 'Track changes are currently closed.'}</p></div> : null}
-          </section>
+          <section className="ryst-info-card ryst-track-card"><div className="ryst-card-heading"><span className="ryst-card-icon">↗</span><span className="ryst-eyebrow">YOUR SELECTED TRACK</span></div><h2>{student.track_label}</h2><p>Your classes and learning calendar follow this track.</p></section>
           <section className="ryst-info-card"><div className="ryst-card-heading"><span className="ryst-card-icon ryst-card-icon-soft">▤</span><span className="ryst-eyebrow">APPLICATION DETAILS</span></div><dl className="ryst-detail-list"><div><dt>Reference</dt><dd>{student.reference}</dd></div><div><dt>Submitted</dt><dd>{applied}</dd></div><div><dt>Contact email</dt><dd>{student.email}</dd></div></dl></section>
         </div>
+        {['accepted', 'selected'].includes(student.status) ? <TrackSwitchForm
+          currentTrack={student.track_key}
+          currentTrackLabel={student.track_label}
+          tracks={availableTracks}
+          isOpen={switching.isOpen}
+          hasSwitched={switching.hasSwitched}
+        /> : null}
         <section className="rl-overview-calendar">
           <span className="rl-overview-icon" aria-hidden="true"><CalendarDays size={22} /></span>
           <div><span className="ryst-eyebrow">NEXT CLASS</span>

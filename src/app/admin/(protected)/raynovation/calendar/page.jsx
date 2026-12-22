@@ -36,7 +36,7 @@ export default async function CalendarAdminPage() {
         <h2>Existing cohorts</h2>
         {cohorts.length ? <div className="rl-list">
           {cohorts.map((cohort) => (
-            <Link className="rl-list-link" key={cohort.id} href={'/admin/raynovation/calendar/' + cohort.id}>
+            <Link className="rl-list-link" key={cohort.id} href={'/admin/raynovation/calendar/' + cohort.slug}>
               <span><strong>{cohort.name}</strong><small>{cohort.track_label} · Starts {formatCalendarDate(cohort.start_date, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span>
               <span className="rl-list-meta"><i className={'rl-pill rl-' + cohort.status}>{cohort.status}</i><small>{cohort.student_count} students · {cohort.session_count} classes</small></span>
             </Link>

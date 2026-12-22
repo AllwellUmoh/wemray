@@ -21,7 +21,7 @@ export default async function RaynovationAdminHome() {
   await requireAdmin();
   const switching = await getTrackSwitchingState();
   return (
-    <div className="rl-admin-page">
+    <div className="rl-admin-page rl-raynovation-overview">
       <header className="rl-admin-heading">
         <span className="rl-kicker"><Sparkles size={15} aria-hidden="true" /> Raynovation workspace</span>
         <h1>Raynovation</h1>

@@ -49,7 +49,7 @@ export default async function PilotPage({ searchParams }) {
       </form> : <><p className="rl-muted">Create a draft cohort in Calendar to begin.</p>
         <Link className="rl-button" href="/admin/raynovation/calendar">Open calendar</Link></>}
       {cohort ? <div className="rl-form-actions">
-        <Link className="rl-outline-button" href={'/admin/raynovation/calendar/' + cohort.id}>Edit cohort calendar</Link>
+        <Link className="rl-outline-button" href={'/admin/raynovation/calendar/' + cohort.slug}>Edit cohort calendar</Link>
         <Link className="rl-outline-button" href={'/admin/raynovation/tasks?cohort=' + cohort.id}>Manage activities</Link>
       </div> : null}
     </section>
@@ -66,7 +66,7 @@ export default async function PilotPage({ searchParams }) {
       <section className="rl-panel"><h2>Classes and activities</h2>
         {snapshot.sessions.length || snapshot.tasks.length ? <div className="rl-list">
           {snapshot.sessions.map((s) => <Link className="rl-list-link" key={'class-' + s.id}
-            href={'/admin/raynovation/calendar/' + cohort.id + '/sessions/' + s.id}>
+            href={'/admin/raynovation/calendar/' + cohort.slug + '/sessions/' + s.id}>
             <span><strong>{s.title}</strong><small>{formatCalendarDate(s.session_date, { weekday: 'short', day: 'numeric', month: 'short' })} · {formatCalendarTime(s.start_time)} · {s.join_url ? 'Meeting link added' : 'No meeting link'}</small></span>
             <span className={'rl-pill rl-' + s.status}>{s.status}</span>
           </Link>)}

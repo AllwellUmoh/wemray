@@ -21,7 +21,7 @@ export async function calendarTransaction(work) {
 
 export async function listCalendarCohorts() {
   const result = await query(`
-    select c.id::text, c.name, c.track_key, t.label as track_label, c.status,
+    select c.id::text, c.slug, c.name, c.track_key, t.label as track_label, c.status,
            to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
            (select count(*)::int from (
              select distinct on (lower(email)) track_key, status from raynovation_applications
@@ -37,7 +37,7 @@ export async function listCalendarCohorts() {
 
 export async function getCalendarCohort(id) {
   const result = await query(`
-    select c.id::text, c.name, c.track_key, t.label as track_label, c.status,
+    select c.id::text, c.slug, c.name, c.track_key, t.label as track_label, c.status,
            to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
            left(c.monday_time::text, 5) as monday_time,
            left(c.thursday_time::text, 5) as thursday_time, c.duration_minutes
@@ -45,6 +45,23 @@ export async function getCalendarCohort(id) {
     where c.id = $1
   `, [id]);
   return result.rows[0] || null;
+}
+
+export async function getCalendarCohortBySlug(slug) {
+  const result = await query(`
+    select c.id::text, c.slug, c.name, c.track_key, t.label as track_label, c.status,
+           to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
+           left(c.monday_time::text, 5) as monday_time,
+           left(c.thursday_time::text, 5) as thursday_time, c.duration_minutes
+    from raynovation_cohorts c join raynovation_tracks t on t.key = c.track_key
+    where c.slug = $1
+  `, [slug]);
+  return result.rows[0] || null;
+}
+
+export async function getCalendarCohortPath(id) {
+  const result = await query('select slug from raynovation_cohorts where id = $1', [id]);
+  return '/admin/raynovation/calendar/' + encodeURIComponent(result.rows[0]?.slug || String(id));
 }
 
 export async function getCohortSessions(id, { nextOnly = false, pilotWeek = null } = {}) {

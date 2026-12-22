@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { Award } from 'lucide-react';
+import Link from 'next/link';
 import { pool } from '@/lib/db';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getStudentLearningSummary } from '@/lib/raynovation/learning-progress';
@@ -16,7 +17,7 @@ export default async function StudentCertificatesPage() {
   return <StudentDashboardShell student={student} activeSection="certificates">
     <div className="ryst-content rl-student-tasks">
       <header className="rl-student-heading"><span className="rl-student-kicker"><Award size={16} /> Your programme</span>
-        <h1>Certificates</h1><p>Track your eligibility and print any certificates issued to you.</p></header>
+        <h1>Certificates</h1><p>Track your eligibility and print any certificates issued to you. <Link href="/student/profile">Check the name on your profile</Link> before your certificate is issued.</p></header>
       {progress ? <section className="rl-task-panel">
         <h2>{progress.track_label} eligibility</h2>
         <p>Attendance · {progress.attended_count}/{progress.class_count} classes ({progress.attendancePercent}%)</p>

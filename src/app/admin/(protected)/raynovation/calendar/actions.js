@@ -7,8 +7,9 @@ import {
   addCalendarDays, calendarWeekStart, isCalendarTime, isCalendarTimeZone, isDateOnly, makeCalendarSessions,
 } from '@/lib/raynovation/learning-calendar';
 import {
-  assertCalendarSlot, calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort,
+  assertCalendarSlot, calendarStart, calendarTransaction, CalendarInputError, getCalendarCohortPath, lockCalendarCohort,
 } from '@/lib/raynovation/learning-calendar-data';
+import { slugify } from '@/lib/slugify';
 import { updateCalendarSession } from '@/lib/raynovation/calendar-session-db';
 import { hasTrackCurriculum, trackClasses } from '@/lib/raynovation/track-curriculum';
 import { insertTrackActivities } from '@/lib/raynovation/track-calendar-seed';
@@ -74,11 +75,22 @@ async function perform(work) {
   }
 }
 
-function refresh(id) {
+async function refresh(id) {
   revalidatePath('/admin/raynovation');
   revalidatePath('/admin/raynovation/calendar');
-  revalidatePath('/admin/raynovation/calendar/' + id);
+  revalidatePath(await getCalendarCohortPath(id));
   revalidatePath('/raynovation/student', 'layout');
+}
+
+async function uniqueCalendarSlug(client, trackKey, startDate) {
+  await client.query('select pg_advisory_xact_lock(774420401)');
+  const base = slugify(trackKey + '-' + startDate, 'raynovation-program');
+  for (let suffix = 1; suffix <= 1000; suffix += 1) {
+    const candidate = suffix === 1 ? base : base + '-' + suffix;
+    const result = await client.query('select 1 from raynovation_cohorts where slug = $1', [candidate]);
+    if (!result.rows.length) return candidate;
+  }
+  throw new Error('Unable to create a unique calendar URL.');
 }
 
 export async function createCollaborationAction(_state, data) {
@@ -86,7 +98,7 @@ export async function createCollaborationAction(_state, data) {
   const response = await perform((client) => createOrPairCollaboration(client, idValue(data, 'cohort_id')));
   if (response.error) return response;
   const cohortId = value(data, 'cohort_id');
-  refresh(cohortId);
+  await refresh(cohortId);
   revalidatePath('/admin/raynovation/tasks');
   return { success: true, groups: response.result.groups, waiting: response.result.waiting };
 }
@@ -121,6 +133,7 @@ export async function createCohortAction(_state, data) {
     }
     const trackResult = await client.query('select key from raynovation_tracks where key = $1 and is_active', [track]);
     if (!trackResult.rows.length) throw new CalendarInputError('Choose an active Raynovation track.');
+    const slug = await uniqueCalendarSlug(client, track, start);
     const sessions = makeCalendarSessions({
       startDate: start, weeks, mondayTime: monday, thursdayTime: thursday,
       durationMinutes: minutes, useDigitalOutline: outline && track === 'digital-marketing',
@@ -132,9 +145,9 @@ export async function createCohortAction(_state, data) {
     await validateLocalSlots(client, sessions.map((s) => s.date), sessions.map((s) => s.startTime), zone);
     const cohort = await client.query(`
       insert into raynovation_cohorts
-        (name, track_key, start_date, duration_weeks, time_zone, monday_time, thursday_time, duration_minutes)
-      values ($1, $2, $3, $4, $5, $6, $7, $8) returning id::text
-    `, [name, track, start, weeks, zone, monday, thursday, minutes]);
+        (slug, name, track_key, start_date, duration_weeks, time_zone, monday_time, thursday_time, duration_minutes)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id::text
+    `, [slug, name, track, start, weeks, zone, monday, thursday, minutes]);
     const id = cohort.rows[0].id;
     await client.query(`
       insert into raynovation_calendar_sessions
@@ -149,8 +162,8 @@ export async function createCohortAction(_state, data) {
     return id;
   });
   if (response.error) return response;
-  refresh(response.result);
-  redirect('/admin/raynovation/calendar/' + response.result + '?notice=created');
+  await refresh(response.result);
+  redirect(await getCalendarCohortPath(response.result) + '?notice=created');
 }
 
 export async function updateCohortAction(_state, data) {
@@ -237,8 +250,8 @@ export async function updateCohortAction(_state, data) {
     return id;
   });
   if (response.error) return response;
-  refresh(response.result);
-  redirect('/admin/raynovation/calendar/' + response.result + '?notice=updated');
+  await refresh(response.result);
+  redirect(await getCalendarCohortPath(response.result) + '?notice=updated');
 }
 
 export async function saveSessionAction(_state, data) {
@@ -276,8 +289,8 @@ export async function saveSessionAction(_state, data) {
     return cohortId;
   });
   if (response.error) return response;
-  refresh(response.result);
-  redirect('/admin/raynovation/calendar/' + response.result + '?notice=session');
+  await refresh(response.result);
+  redirect(await getCalendarCohortPath(response.result) + '?notice=session');
 }
 
 export async function updateSeriesAction(_state, data) {
@@ -325,8 +338,8 @@ export async function updateSeriesAction(_state, data) {
     return id;
   });
   if (response.error) return response;
-  refresh(response.result);
-  redirect('/admin/raynovation/calendar/' + response.result + '?notice=series');
+  await refresh(response.result);
+  redirect(await getCalendarCohortPath(response.result) + '?notice=series');
 }
 
 export async function assignStudentAction(_state, data) {
@@ -358,8 +371,8 @@ export async function assignStudentAction(_state, data) {
     return id;
   });
   if (response.error) return response;
-  refresh(response.result);
-  redirect('/admin/raynovation/calendar/' + response.result + '?notice=assigned');
+  await refresh(response.result);
+  redirect(await getCalendarCohortPath(response.result) + '?notice=assigned');
 }
 
 export async function removeStudentAction(_state, data) {
@@ -376,6 +389,6 @@ export async function removeStudentAction(_state, data) {
     return id;
   });
   if (response.error) return response;
-  refresh(response.result);
-  redirect('/admin/raynovation/calendar/' + response.result + '?notice=removed');
+  await refresh(response.result);
+  redirect(await getCalendarCohortPath(response.result) + '?notice=removed');
 }

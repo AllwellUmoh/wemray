@@ -19,11 +19,14 @@ export async function getRaynovationStudentContext() {
 
     const result = await query(
       `select rs.user_id, rs.email, rs.must_change_password, rs.last_login_at, rs.community_joined_at,
-              u.name, a.id as application_id, a.reference, a.track_key, a.track_label,
+              u.name, p.display_name, p.certificate_name, p.phone, p.whatsapp_number, p.bio, p.learning_goal,
+              p.profile_image_type is not null as has_profile_image, p.updated_at as profile_updated_at,
+              a.id as application_id, a.reference, a.track_key, a.track_label,
               a.status, a.scholarship_decision_source, a.scholarship_decided_at,
               a.created_at as applied_at
        from raynovation_students rs
        join "user" u on u.id = rs.user_id
+       left join raynovation_student_profiles p on p.student_user_id = rs.user_id
        join lateral (
          select id, reference, track_key, track_label, status,
                 scholarship_decision_source, scholarship_decided_at, created_at

@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
-import { getCalendarCohort, getCohortSessions } from '@/lib/raynovation/learning-calendar-data';
+import { getCalendarCohort, getCalendarCohortBySlug, getCohortSessions } from '@/lib/raynovation/learning-calendar-data';
 import { listAdminLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { formatCalendarDate, isCalendarId, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
 import { CohortSettingsForm, SeriesForm } from '../CalendarForms';
@@ -22,12 +22,13 @@ const notices = {
 
 export default async function CohortPage({ params, searchParams }) {
   await requireAdmin();
-  const { cohortId } = await params;
-  if (!isCalendarId(cohortId)) notFound();
-  const [cohort, sessions, tasks, search] = await Promise.all([
-    getCalendarCohort(cohortId), getCohortSessions(cohortId), listAdminLearningTasks({ cohortId }), searchParams,
-  ]);
+  const { slug } = await params;
+  const cohort = isCalendarId(slug) ? await getCalendarCohort(slug) : await getCalendarCohortBySlug(slug);
   if (!cohort) notFound();
+  if (cohort.slug !== slug) redirect('/admin/raynovation/calendar/' + cohort.slug);
+  const [sessions, tasks, search] = await Promise.all([
+    getCohortSessions(cohort.id), listAdminLearningTasks({ cohortId: cohort.id }), searchParams,
+  ]);
   const groups = new Map();
   for (const session of sessions) {
     const month = session.session_date.slice(0, 7);
@@ -35,7 +36,7 @@ export default async function CohortPage({ params, searchParams }) {
     groups.get(month).push(session);
   }
   const affected = sessions.filter((s) => s.future && s.generated && !s.edited && s.status === 'scheduled');
-  const base = '/admin/raynovation/calendar/' + cohort.id;
+  const base = '/admin/raynovation/calendar/' + cohort.slug;
   const today = todayInTimeZone(cohort.time_zone);
   const initialDate = cohort.start_date > today ? cohort.start_date : today;
   return (
@@ -66,7 +67,7 @@ export default async function CohortPage({ params, searchParams }) {
         <div className="rl-panel-heading"><div><h2>Classes and activities</h2><p className="rl-muted">Open a class or activity to edit its details.</p></div>
           <Link className="rl-button" href={base + '/sessions/new'}>Add class</Link>
         </div>
-        <AdminCalendarBoard cohortId={cohort.id} sessions={sessions}
+        <AdminCalendarBoard cohortId={cohort.id} cohortSlug={cohort.slug} sessions={sessions}
           activities={tasks.map(({ id, title, kind, calendar_date, status }) => ({ id, title, kind, calendar_date, status }))}
           initialDate={initialDate} timeZone={cohort.time_zone} />
         <details className="rl-month-group">

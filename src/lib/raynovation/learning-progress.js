@@ -39,7 +39,7 @@ export async function getLearningProgress(db, cohortId, studentId) {
 
 export async function listTrackStudents(db, cohortId) {
   const result = await db.query(`
-    select s.user_id, u.name, s.email
+    select s.user_id, u.name, s.email, nullif(trim(profile.certificate_name), '') as certificate_name
     from raynovation_cohorts c
     join lateral (
       select distinct on (lower(email)) email, track_key, status
@@ -48,6 +48,7 @@ export async function listTrackStudents(db, cohortId) {
     ) a on a.track_key = c.track_key and a.status in ('accepted', 'selected')
     join raynovation_students s on s.email = lower(a.email)
     join "user" u on u.id = s.user_id
+    left join raynovation_student_profiles profile on profile.student_user_id = s.user_id
     where c.id = $1 and c.id = ${studentTrackCalendarSql('c.track_key')}
     order by u.name, s.email
   `, [cohortId]);
@@ -121,6 +122,9 @@ export async function issueLearningCertificate(client, { cohortId, studentId, is
   const cohort = (await client.query('select track_key from raynovation_cohorts where id = $1 for update', [cohortId])).rows[0];
   const student = (await listTrackStudents(client, cohortId)).find((item) => item.user_id === studentId);
   if (!cohort || !student) throw new CalendarInputError('This student does not have an active place in this track calendar.');
+  const profile = (await client.query(
+    'select certificate_name from raynovation_student_profiles where student_user_id = $1', [studentId],
+  )).rows[0];
   const progress = await getLearningProgress(client, cohortId, studentId);
   if (!progress?.eligible) throw new CalendarInputError('Certificates require the completed programme, at least 90% attendance and every published task completed.');
   if (progress.reference) throw new CalendarInputError('A certificate has already been issued.');
@@ -128,7 +132,8 @@ export async function issueLearningCertificate(client, { cohortId, studentId, is
     insert into raynovation_learning_certificates
       (cohort_id, student_user_id, reference, recipient_name, track_label, attendance_percent, issued_by)
     values ($1, $2, $3, $4, $5, $6, $7)
-  `, [cohortId, studentId, reference, student.name || student.email, progress.track_label, progress.attendancePercent, issuedBy]);
+  `, [cohortId, studentId, reference, profile?.certificate_name?.trim() || student.name || student.email,
+    progress.track_label, progress.attendancePercent, issuedBy]);
   return reference;
 }
 
