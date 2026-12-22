@@ -8,7 +8,7 @@ export function CompletionForm({ taskId, completed, video = false }) {
   return <form className="rl-student-form" action={action}>
     <input type="hidden" name="task_id" value={taskId} />
     <input type="hidden" name="completed" value={completed ? 'no' : 'yes'} />
-    {video && !completed ? <label><span>Short reflection</span><textarea name="reflection" rows={3} maxLength={2000} required
+    {video && !completed ? <label><span>Short reflection (optional)</span><textarea name="reflection" rows={3} maxLength={2000}
       placeholder="What is one idea you can apply?" /></label> : null}
     {state?.error ? <p className="rl-task-error" role="alert">{state.error}</p> : null}
     <button className="rl-join-button" disabled={pending}>{pending ? 'Saving…' : completed ? 'Mark as not completed' : 'Mark activity complete'}</button>

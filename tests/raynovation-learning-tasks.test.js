@@ -11,8 +11,8 @@ test('Digital Marketing drafts cover six weeks of non-class activities and proje
   assert.equal(activities.filter((item) => item.kind === 'video').length, 12);
   const projects = activities.filter((item) => item.mode === 'submit');
   assert.equal(projects.length, 6);
-  assert.equal(projects[0].dueDate, '2027-02-07');
-  assert.equal(projects[5].dueDate, '2027-03-14');
+  assert.equal(projects[0].dueDate, '2027-02-05');
+  assert.equal(projects[5].dueDate, '2027-03-12');
   assert.deepEqual(projects[5].rubric, CAPSTONE_RUBRIC);
   assert.ok(activities.filter((item) => item.kind === 'video').every((item) => item.mode === 'complete'));
 });

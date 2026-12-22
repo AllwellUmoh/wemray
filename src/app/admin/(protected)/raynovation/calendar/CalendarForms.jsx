@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import {
   calendarWeekStart, formatCalendarDate, isCalendarTime, isDateOnly, makeCalendarSessions,
 } from '@/lib/raynovation/learning-calendar';
+import { hasTrackCurriculum, trackClasses } from '@/lib/raynovation/track-curriculum';
 import {
   assignStudentAction, createCohortAction, removeStudentAction, saveSessionAction,
   updateCohortAction, updateSeriesAction,
@@ -58,15 +59,19 @@ export function CohortCreateForm({ tracks }) {
     time_zone: 'Africa/Lagos', monday_time: '10:00', thursday_time: '10:00',
     duration_minutes: '120', join_url: '', use_outline: true,
   });
-  const outlineAvailable = fields.track_key === 'digital-marketing' && Number(fields.duration_weeks) === 6;
+  const outlineAvailable = hasTrackCurriculum(fields.track_key) && Number(fields.duration_weeks) === 6;
   const weeks = Number(fields.duration_weeks);
   const previewReady = isDateOnly(fields.start_date) && calendarWeekStart(fields.start_date) === fields.start_date &&
     Number.isInteger(weeks) && weeks >= 1 && weeks <= 52 &&
     isCalendarTime(fields.monday_time) && isCalendarTime(fields.thursday_time);
   const preview = previewReady ? makeCalendarSessions({
     startDate: fields.start_date, weeks, mondayTime: fields.monday_time, thursdayTime: fields.thursday_time,
-    durationMinutes: Number(fields.duration_minutes), useDigitalOutline: outlineAvailable && fields.use_outline,
+    durationMinutes: Number(fields.duration_minutes), useDigitalOutline: outlineAvailable && fields.use_outline && fields.track_key === 'digital-marketing',
   }) : [];
+  if (previewReady && outlineAvailable && fields.use_outline && fields.track_key !== 'digital-marketing') {
+    const titles = trackClasses(fields.track_key, fields.start_date, weeks);
+    preview.forEach((session, index) => { session.title = titles[index].title; });
+  }
   return (
     <ActionForm action={createCohortAction} label="Create draft cohort">
       <div className="rl-field-grid">
@@ -85,7 +90,7 @@ export function CohortCreateForm({ tracks }) {
       <datalist id="rl-timezones">
         {['Africa/Lagos', 'Africa/Accra', 'Africa/Nairobi', 'Europe/London', 'UTC'].map((zone) => <option key={zone} value={zone} />)}
       </datalist>
-      {outlineAvailable ? <label className="rl-check"><input type="checkbox" name="use_outline" checked={fields.use_outline} onChange={change} /> Use the six-week Digital Marketing class outline</label> : null}
+      {outlineAvailable ? <label className="rl-check"><input type="checkbox" name="use_outline" checked={fields.use_outline} onChange={change} /> Use the six-week track outline and create draft weekday activities</label> : null}
       {preview.length ? <details className="rl-preview">
         <summary>Preview {preview.length} classes</summary>
         <ul>{preview.map((session) => <li key={session.date}><strong>{formatCalendarDate(session.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong> · {session.startTime} · {session.title}</li>)}</ul>
@@ -105,7 +110,7 @@ export function CohortSettingsForm({ cohort }) {
           <option value="draft">Draft</option><option value="published">Published</option>
         </SelectField>
       </div>
-      <p className="rl-muted">Published calendars are visible to assigned, scholarship-approved students.</p>
+      <p className="rl-muted">Published calendars are visible to scholarship-approved students who selected this track.</p>
     </ActionForm>
   );
 }

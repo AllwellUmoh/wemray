@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { isCalendarId } from '@/lib/raynovation/learning-calendar';
-import { listStudentLearningTasks, getStudentTaskHistory, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
+import { listStudentLearningTasks, getStudentTaskHistory, getLearningQuizQuestions, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
 import { LEARNING_STATE_LABELS, learningTaskState } from '@/lib/raynovation/learning-tasks';
 import StudentDashboardShell from '../../StudentDashboardShell';
 import { CompletionForm, SubmissionForm } from '../StudentTaskForms';
+import LearningQuizForm from '../LearningQuizForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Learning Activity | Raynovation' };
@@ -20,6 +21,8 @@ export default async function StudentActivityPage({ params, searchParams }) {
   if (!task) notFound();
   const history = task.submission_mode === 'submit' ? await getStudentTaskHistory(taskId, student.user_id) : [];
   const latest = history[0] || null;
+  const questions = task.kind === 'quiz' && task.is_open && !task.completed_at
+    ? await getLearningQuizQuestions(taskId) : [];
   const state = learningTaskState(task);
   return <StudentDashboardShell student={student} activeSection="tasks">
     <div className="ryst-content rl-student-tasks">
@@ -41,7 +44,10 @@ export default async function StudentActivityPage({ params, searchParams }) {
             <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label} ↗</a>)}</div> : null}
           {task.text_alternative ? <details className="rl-task-feedback"><summary>Text alternative</summary><p className="rl-task-text">{task.text_alternative}</p></details> : null}
           {task.reflection ? <div className="rl-task-feedback"><strong>Your reflection</strong><p className="rl-task-text">{task.reflection}</p></div> : null}
-          {task.submission_mode === 'complete' ? <CompletionForm taskId={taskId} completed={Boolean(task.completed_at)} video={task.kind === 'video'} /> : null}
+          {task.kind === 'quiz' ? task.completed_at
+            ? <p className="rl-task-success">Quiz completed · {task.quiz_score} / 100</p>
+            : questions.length ? <LearningQuizForm taskId={taskId} questions={questions} /> : <p className="rl-task-notice">Quiz questions are being prepared.</p>
+            : task.submission_mode === 'complete' ? <CompletionForm taskId={taskId} completed={Boolean(task.completed_at)} video={task.kind === 'video'} /> : null}
         </>}
       </section>
       {history.length ? <section className="rl-task-panel"><h2>Submission history</h2>

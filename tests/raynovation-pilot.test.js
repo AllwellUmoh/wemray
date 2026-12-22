@@ -22,7 +22,7 @@ test('pilot readiness identifies missing links and unpublished work', () => {
     tasks: [{ kind: 'video', status: 'published', resources: [] }, { kind: 'project', status: 'draft', submission_mode: 'submit' }],
   });
   assert.equal(incomplete.ready, false);
-  assert.equal(incomplete.required.filter((item) => !item.ok).length, 4);
+  assert.equal(incomplete.required.filter((item) => !item.ok).length, 3);
   assert.ok(incomplete.warnings.some((warning) => warning.includes('Draft')));
 });
 
@@ -45,6 +45,9 @@ test('pilot calendar and submission-to-feedback journey with temporary fixtures'
       ) on commit drop;
       create temporary table raynovation_cohort_memberships (
         cohort_id bigint, student_user_id text, ended_at timestamptz
+      ) on commit drop;
+      create temporary table raynovation_applications (
+        id bigint, email text, track_key text, status text, created_at timestamptz default now()
       ) on commit drop;
       create temporary table raynovation_cohort_pilots (
         cohort_id bigint primary key, week_number integer, status text, checklist jsonb default '{}', notes text default '',
@@ -99,7 +102,7 @@ test('pilot calendar and submission-to-feedback journey with temporary fixtures'
       where t.status = 'published' and ${PILOT_TASK_WINDOW_SQL} order by t.id
     `);
     assert.deepEqual(visible.rows.map((row) => row.id), ['1', '2']);
-    await assert.rejects(recordLearningCompletion(client, student, { taskId: '1', completed: true }), /reflection/);
+    await assert.rejects(recordLearningCompletion(client, student, { taskId: '1', completed: true, reflection: 'x'.repeat(2001) }), /reflection/);
     await recordLearningCompletion(client, student, { taskId: '1', completed: true, reflection: 'Use a clear objective.' });
     await assert.rejects(submitLearningWork(client, student, { taskId: '3', text: 'Later', rawUrl: '' }), /not open/);
     await assert.rejects(recordLearningCompletion(client, student, { taskId: '4', completed: true }), /not open/);

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays, ClipboardCheck, FlaskConical, GraduationCap, ListChecks, MessageCircle, Sparkles, Tags } from 'lucide-react';
+import { Award, CalendarDays, ClipboardCheck, FlaskConical, GraduationCap, ListChecks, MessageCircle, Sparkles, Tags } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin-auth';
 
 export const metadata = { title: 'Raynovation Workspace | Wemray Admin' };
@@ -9,9 +9,10 @@ const areas = [
   { href: '/admin/raynovation-tracks', title: 'Tracks', Icon: Tags, description: 'Manage the training choices available to applicants.' },
   { href: '/admin/raynovation-quizzes', title: 'Quizzes', Icon: ClipboardCheck, description: 'Create, schedule and manage assessments.' },
   { href: '/admin/raynovation-community', title: 'Community', Icon: MessageCircle, description: 'Update the student WhatsApp invitation.' },
-  { href: '/admin/raynovation/calendar', title: 'Calendar', Icon: CalendarDays, description: 'Create cohorts, schedule classes and assign students.' },
+  { href: '/admin/raynovation/calendar', title: 'Calendar', Icon: CalendarDays, description: 'Create track calendars and schedule classes.' },
   { href: '/admin/raynovation/tasks', title: 'Tasks', Icon: ListChecks, description: 'Publish learning activities, review submissions and give feedback.' },
   { href: '/admin/raynovation/pilot', title: 'Pilot', Icon: FlaskConical, description: 'Preview a sample week, record checks and release the full schedule.' },
+  { href: '/admin/raynovation/progress', title: 'Attendance and certificates', Icon: Award, description: 'Review attendance and task completion, then issue eligible certificates.' },
 ];
 
 export default async function RaynovationAdminHome() {

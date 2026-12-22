@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Cohort Pilot | Wemray Admin' };
 
 const notices = {
-  started: 'Sample week is available to assigned students.',
+  started: 'Sample week is available to approved students on this track.',
   saved: 'Pilot review saved.',
   released: 'The full cohort schedule is now available.',
   cancelled: 'The cohort was returned to draft. Student work has been retained.',
@@ -55,7 +55,7 @@ export default async function PilotPage({ searchParams }) {
     </section>
     {snapshot ? <>
       <section className="rl-panel"><h2>Week {week} preview</h2>
-        <p className="rl-muted">{formatCalendarDate(snapshot.range.start)} · {cohort.time_zone} · {snapshot.studentCount} assigned students</p>
+        <p className="rl-muted">{formatCalendarDate(snapshot.range.start)} · {cohort.time_zone} · {snapshot.studentCount} approved track students</p>
         <div className="rl-list">
           {snapshot.readiness.required.map((check) => <div className="rl-member-row" key={check.label}>
             <strong>{check.label}</strong><span className={'rl-pill ' + (check.ok ? 'rl-published' : 'rl-cancelled')}>{check.ok ? 'Ready' : 'Needs attention'}</span>
@@ -77,7 +77,7 @@ export default async function PilotPage({ searchParams }) {
         </div> : <p className="rl-muted">No classes or activities are scheduled for this week.</p>}
       </section>
       {pilot?.status === 'active' ? <section className="rl-panel"><h2>Active pilot review</h2>
-        <p className="rl-muted">Only week {pilot.week_number} is visible to assigned students. Record each check after reviewing the experience.</p>
+        <p className="rl-muted">Only week {pilot.week_number} is visible to approved students on this track. Record each check after reviewing the experience.</p>
         <PilotReviewForm cohortId={cohort.id} pilot={pilot} missingLinks={missingLinks} drafts={drafts} />
         <details className="rl-month-group"><summary>Return pilot to draft</summary><CancelPilotForm cohortId={cohort.id} /></details>
       </section> : canStart ? <section className="rl-panel"><h2>Start sample-week pilot</h2>

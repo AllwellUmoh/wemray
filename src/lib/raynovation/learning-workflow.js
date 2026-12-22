@@ -3,6 +3,7 @@ import { CalendarInputError } from './learning-errors.js';
 import { calendarStart } from './calendar-time-db.js';
 import { PILOT_TASK_WINDOW_SQL } from './learning-pilot.js';
 import { calculateRubricScore } from './learning-tasks.js';
+import { gradeLearningQuiz, studentTrackCalendarSql } from './track-calendar.js';
 
 async function lockStudentTask(client, student, taskId) {
   if (!isCalendarId(taskId) || !['accepted', 'selected'].includes(student.status)) {
@@ -11,11 +12,10 @@ async function lockStudentTask(client, student, taskId) {
   const result = await client.query(`
     select t.*, t.release_at <= now() as is_open
     from raynovation_learning_tasks t join raynovation_cohorts c on c.id = t.cohort_id
-    join raynovation_cohort_memberships m on m.cohort_id = c.id and m.ended_at is null
     left join raynovation_cohort_pilots pilot on pilot.cohort_id = c.id and pilot.status = 'active'
-    where t.id = $1 and m.student_user_id = $2 and c.track_key = $3
+    where t.id = $1 and c.id = ${studentTrackCalendarSql('$2')}
       and c.status = 'published' and t.status = 'published' and ${PILOT_TASK_WINDOW_SQL} for update of t
-  `, [taskId, student.user_id, student.track_key]);
+  `, [taskId, student.track_key]);
   const task = result.rows[0];
   if (!task || !task.is_open) throw new CalendarInputError('This activity is not open yet.');
   return task;
@@ -23,18 +23,39 @@ async function lockStudentTask(client, student, taskId) {
 
 export async function recordLearningCompletion(client, student, { taskId, completed, reflection = '' }) {
   const task = await lockStudentTask(client, student, taskId);
+  if (task.kind === 'quiz') throw new CalendarInputError('Submit the quiz to complete this activity.');
   if (task.submission_mode !== 'complete') throw new CalendarInputError('This activity requires a submission.');
   if (completed) {
-    if ((task.kind === 'video' && !reflection) || reflection.length > 2000) {
-      throw new CalendarInputError('Add a short reflection of up to 2,000 characters.');
+    if (reflection.length > 2000) {
+      throw new CalendarInputError('Keep your reflection under 2,000 characters.');
     }
     await client.query(`
       insert into raynovation_learning_completions (task_id, student_user_id, reflection) values ($1, $2, $3)
       on conflict (task_id, student_user_id) do nothing
     `, [taskId, student.user_id, reflection]);
   } else {
+    const issued = await client.query(`select 1 from raynovation_learning_certificates
+      where cohort_id = $1 and student_user_id = $2`, [task.cohort_id, student.user_id]);
+    if (issued.rowCount) throw new CalendarInputError('Completed activities cannot be changed after a certificate is issued.');
     await client.query('delete from raynovation_learning_completions where task_id = $1 and student_user_id = $2', [taskId, student.user_id]);
   }
+  return taskId;
+}
+
+export async function submitLearningQuiz(client, student, { taskId, answers }) {
+  const task = await lockStudentTask(client, student, taskId);
+  if (task.kind !== 'quiz') throw new CalendarInputError('This activity is not a quiz.');
+  const result = gradeLearningQuiz(task.quiz_questions, answers);
+  if (!result) throw new CalendarInputError('Answer every question before submitting.');
+  const inserted = await client.query(`
+    insert into raynovation_learning_quiz_attempts (task_id, student_user_id, answers, question_snapshot, score)
+    values ($1, $2, $3::jsonb, $4::jsonb, $5) on conflict do nothing returning task_id
+  `, [taskId, student.user_id, JSON.stringify(answers), JSON.stringify(task.quiz_questions), result.score]);
+  if (!inserted.rowCount) throw new CalendarInputError('You have already submitted this quiz.');
+  await client.query(`
+    insert into raynovation_learning_completions (task_id, student_user_id) values ($1, $2)
+    on conflict do nothing
+  `, [taskId, student.user_id]);
   return taskId;
 }
 

@@ -15,6 +15,7 @@
     "db:raynovation-calendar": "node scripts/apply-raynovation-learning-calendar.mjs",
     "db:raynovation-tasks": "node scripts/apply-raynovation-learning-tasks.mjs",
     "db:raynovation-pilots": "node scripts/apply-raynovation-cohort-pilots.mjs",
+    "db:raynovation-track-learning": "node scripts/apply-raynovation-track-learning.mjs",
     "images:optimize": "node scripts/optimize-site-images.mjs"
   },
   "dependencies": {

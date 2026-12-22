@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from 'react';
 import { CAPSTONE_RUBRIC } from '@/lib/raynovation/learning-tasks';
-import { generateDigitalActivitiesAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
+import { generateDigitalActivitiesAction, generateTrackActivitiesAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
+import { hasTrackCurriculum } from '@/lib/raynovation/track-curriculum';
 
 function Field({ label, children, wide = false, hint }) {
   return <label className={'rl-field' + (wide ? ' rl-field-wide' : '')}><span>{label}</span>{children}{hint ? <small>{hint}</small> : null}</label>;
@@ -26,6 +27,21 @@ export function GenerateActivitiesForm({ cohorts, selected = '' }) {
   );
 }
 
+export function GenerateTrackActivitiesForm({ cohorts, selected = '' }) {
+  const [state, action, pending] = useActionState(generateTrackActivitiesAction, null);
+  const eligible = cohorts.filter((c) => c.duration_weeks === 6 && hasTrackCurriculum(c.track_key));
+  return <form className="rl-form" action={action}>
+    <Field label="Six-week track calendar">
+      <select name="cohort_id" defaultValue={eligible.some((c) => c.id === selected) ? selected : ''} required>
+        <option value="">Choose a calendar</option>
+        {eligible.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}
+      </select>
+    </Field>
+    {state?.error ? <p className="rl-error" role="alert">{state.error}</p> : null}
+    <button className="rl-button" disabled={pending || !eligible.length}>{pending ? 'Creating…' : 'Generate weekday activities'}</button>
+  </form>;
+}
+
 export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate = '' }) {
   const [state, action, pending] = useActionState(saveLearningTaskAction, null);
   const firstCohort = task?.cohort_id || initialCohort || cohorts[0]?.id || '';
@@ -41,9 +57,13 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
     rubric: (task?.rubric || []).map((item) => item.label + ' = ' + item.weight).join('\n'),
   });
   const [resources, setResources] = useState(task?.resources?.length ? task.resources : []);
+  const [questions, setQuestions] = useState(task?.quiz_questions?.length ? task.quiz_questions : [
+    { question: '', options: ['', '', ''], correct: 0 },
+  ]);
   function change(event) {
     const { name, value, type, checked } = event.target;
-    setFields((old) => ({ ...old, [name]: type === 'checkbox' ? checked : value }));
+    setFields((old) => ({ ...old, [name]: type === 'checkbox' ? checked : value,
+      ...(name === 'kind' && value === 'quiz' ? { submission_mode: 'complete', graded: false } : {}) }));
   }
   function resourceChange(index, key, value) {
     setResources((old) => old.map((item, i) => i === index ? { ...item, [key]: value } : item));
@@ -60,16 +80,18 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
       {task ? <input type="hidden" name="task_id" value={task.id} /> : null}
       {task ? <input type="hidden" name="cohort_id" value={fields.cohort_id} /> : null}
       <input type="hidden" name="resources" value={JSON.stringify(resources)} />
+      <input type="hidden" name="quiz_questions" value={JSON.stringify(questions)} />
       <div className="rl-field-grid">
         <Field label="Cohort">
           {task ? <input value={task.cohort_name} readOnly /> : select('cohort_id', cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>), { required: true })}
         </Field>
-        <Field label="Activity type">{select('kind', ['video', 'practice', 'project'].map((kind) => <option key={kind} value={kind}>{kind}</option>))}</Field>
+        <Field label="Activity type">{select('kind', ['video', 'practice', 'project', 'quiz'].map((kind) => <option key={kind} value={kind}>{kind}</option>))}</Field>
         <Field label="Title" wide>{input('title', { required: true, maxLength: 160 })}</Field>
         <Field label="Instructions" wide>
           <textarea name="instructions" value={fields.instructions} onChange={change} maxLength={10000} rows={5} />
         </Field>
-        <Field label="Student response">{select('submission_mode', <><option value="complete">Mark complete</option><option value="submit">Submit work</option></>)}</Field>
+        {fields.kind === 'quiz' ? <><input type="hidden" name="submission_mode" value="complete" /><Field label="Student response"><input value="Submit quiz answers" readOnly /></Field></>
+          : <Field label="Student response">{select('submission_mode', <><option value="complete">Mark complete</option><option value="submit">Submit work</option></>)}</Field>}
         <Field label="Publication">{select('status', <><option value="draft">Draft</option><option value="published">Published</option>
           {task && task.status !== 'draft' ? <option value="cancelled">Cancelled</option> : null}</>)}</Field>
         <Field label="Opens on">{input('release_date', { type: 'date', required: true })}</Field>
@@ -78,6 +100,24 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
         <Field label="Due time">{input('due_time', { type: 'time', required: fields.submission_mode === 'submit' || Boolean(fields.due_date) })}</Field>
       </div>
       <p className="rl-muted">Dates and times use {cohort?.time_zone || 'the cohort timezone'}. Published activities open at the selected time.</p>
+      {fields.kind === 'quiz' ? <fieldset className="rl-form-section">
+        <legend>Quiz questions</legend>
+        {questions.map((question, index) => <div className="rl-form-section" key={index}>
+          <Field label={'Question ' + (index + 1)}><input value={question.question} maxLength={500}
+            onChange={(e) => setQuestions((old) => old.map((q, i) => i === index ? { ...q, question: e.target.value } : q))} /></Field>
+          {question.options.map((option, optionIndex) => <Field key={optionIndex} label={'Option ' + (optionIndex + 1)}>
+            <input value={option} maxLength={300} onChange={(e) => setQuestions((old) => old.map((q, i) => i === index
+              ? { ...q, options: q.options.map((o, n) => n === optionIndex ? e.target.value : o) } : q))} />
+          </Field>)}
+          <Field label="Correct option"><select value={question.correct} onChange={(e) => setQuestions((old) => old.map((q, i) =>
+            i === index ? { ...q, correct: Number(e.target.value) } : q))}>
+            {question.options.map((_, n) => <option key={n} value={n}>Option {n + 1}</option>)}
+          </select></Field>
+          {questions.length > 1 ? <button className="rl-text-button" type="button" onClick={() => setQuestions((old) => old.filter((_, i) => i !== index))}>Remove question</button> : null}
+        </div>)}
+        {questions.length < 30 ? <button className="rl-outline-button" type="button" onClick={() => setQuestions((old) =>
+          [...old, { question: '', options: ['', '', ''], correct: 0 }])}>Add question</button> : null}
+      </fieldset> : null}
       <fieldset className="rl-form-section">
         <legend>Resource links</legend>
         <p className="rl-muted">Video activities need a YouTube link before publication.</p>

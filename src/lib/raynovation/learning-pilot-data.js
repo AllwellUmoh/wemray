@@ -31,7 +31,12 @@ export async function getPilotSnapshot(cohort, week, db = pool) {
         at time zone $2)::date < $4::date order by calendar_date, id
   `, [cohort.id, cohort.time_zone, range.start, range.end]);
   const count = await db.query(`
-    select count(*)::int as count from raynovation_cohort_memberships where cohort_id = $1 and ended_at is null
+    select count(*)::int as count from (
+      select distinct on (lower(email)) email, track_key, status
+      from raynovation_applications where status <> 'deleted'
+      order by lower(email), created_at desc, id desc
+    ) a where a.track_key = (select track_key from raynovation_cohorts where id = $1)
+      and a.status in ('accepted', 'selected')
   `, [cohort.id]);
   const snapshot = { range, sessions: sessions.rows, tasks: tasks.rows, studentCount: count.rows[0].count };
   return { ...snapshot, readiness: pilotReadiness(snapshot) };

@@ -15,6 +15,28 @@ function applicationDetailPath(id, notice) {
   return `/admin/raynovation-applications/${id}?notice=${encodeURIComponent(notice)}`;
 }
 
+export async function replaceLegacyRaynovationTrack(formData) {
+  await requireAdmin();
+  const id = String(formData.get('id') || '');
+  const track = String(formData.get('track_key') || '');
+  if (!/^\d+$/.test(id) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(track)) {
+    redirect('/admin/raynovation-applications?notice=invalid');
+  }
+  const result = await query(`
+    update raynovation_applications a set track_key = replacement.key, track_label = replacement.label
+    from raynovation_tracks replacement
+    where a.id = $1 and a.status <> 'deleted' and replacement.key = $2 and replacement.is_active
+      and exists (select 1 from raynovation_tracks old where old.key = a.track_key and not old.is_active)
+    returning a.id
+  `, [id, track]);
+  if (!result.rowCount) redirect(applicationDetailPath(id, 'track-unchanged'));
+  revalidatePath('/admin/raynovation/progress');
+  revalidatePath('/raynovation/student', 'layout');
+  revalidatePath('/admin/raynovation-applications');
+  revalidatePath('/admin/raynovation-applications/' + id);
+  redirect(applicationDetailPath(id, 'track-updated'));
+}
+
 export async function resendRaynovationApplicationEmail(formData) {
   await requireAdmin();
 

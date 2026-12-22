@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, CalendarDays, Clock3, ListChecks, UserRound } from 'lucide-react';
+import { CalendarDays, Clock3, ListChecks, UserRound } from 'lucide-react';
+import JoinClassForm from '../JoinClassForm';
+import CalendarTaskToggle from './CalendarTaskToggle';
 import {
   addCalendarDays, calendarMonthStart, calendarWeekStart, formatCalendarDate,
   formatCalendarTime, moveCalendarMonth, todayInTimeZone,
@@ -19,6 +21,13 @@ function classTime(session) {
 
 function SessionDialog({ session, timeZone, onClose }) {
   const ref = useRef(null);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!session) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, [session]);
+  const live = session && new Date(session.starts_at).getTime() <= now && new Date(session.ends_at).getTime() > now;
   useEffect(() => {
     const dialog = ref.current;
     if (session && dialog && !dialog.open) dialog.showModal();
@@ -30,7 +39,7 @@ function SessionDialog({ session, timeZone, onClose }) {
       {session ? <div className="rl-dialog-content">
         <button className="rl-dialog-close" type="button" onClick={() => ref.current?.close()} aria-label="Close class details">×</button>
         <span className={'rl-calendar-badge' + (session.status === 'cancelled' ? ' is-cancelled' : '')}>
-          {session.status === 'cancelled' ? 'Cancelled class' : session.rescheduled ? 'Rescheduled class' : 'Live class'}
+          {session.status === 'cancelled' ? 'Cancelled class' : live ? 'Class is live' : session.rescheduled ? 'Rescheduled class' : 'Class'}
         </span>
         <h2 id="rl-dialog-title">{session.title}</h2>
         <div className="rl-session-facts">
@@ -40,11 +49,10 @@ function SessionDialog({ session, timeZone, onClose }) {
         </div>
         {session.rescheduled ? <p className="rl-rescheduled-note">Previously {formatCalendarDate(session.previous_date, { day: 'numeric', month: 'short', year: 'numeric' })} at {formatCalendarTime(session.previous_time)}.</p> : null}
         {session.description ? <p className="rl-dialog-description">{session.description}</p> : null}
-        {session.status === 'scheduled' && session.join_url ? (
-          <a className="rl-join-button" href={session.join_url} target="_blank" rel="noopener noreferrer">
-            Join class <ArrowUpRight size={17} aria-hidden="true" />
-          </a>
-        ) : session.status === 'scheduled' ? <p className="rl-calendar-muted">The meeting link has not been added yet.</p> : null}
+        {session.attended ? <p className="rl-task-success">Attendance recorded</p> : null}
+        {session.status === 'scheduled' && live && session.has_join_link ? <JoinClassForm sessionId={session.id} />
+          : session.status === 'scheduled' && !session.has_join_link ? <p className="rl-calendar-muted">The meeting link has not been added yet.</p>
+          : session.status === 'scheduled' ? <p className="rl-calendar-muted">The join button is available while the class is live.</p> : null}
       </div> : null}
     </dialog>
   );
@@ -66,16 +74,16 @@ function SessionRow({ session, onOpen, showDate = false }) {
 }
 
 function ActivityRow({ activity, showDate = false }) {
-  return <Link className="rl-session-row rl-activity-row" href={'/student/tasks/' + activity.id}>
+  return <div className="rl-activity-entry"><Link className="rl-session-row rl-activity-row" href={'/student/tasks/' + activity.id}>
     <span className="rl-session-mark"><ListChecks size={20} aria-hidden="true" /></span>
     <span className="rl-session-row-copy"><strong>{activity.title}</strong>
       <small>{showDate ? dateLabel(activity.calendar_date) + ' · ' : ''}{activity.kind}</small></span>
-    <span className={'rl-calendar-badge' + (activity.status === 'cancelled' ? ' is-cancelled' : '')}>{activity.status === 'cancelled' ? 'Cancelled' : 'Activity'}</span>
-  </Link>;
+    <span className={'rl-calendar-badge' + (activity.status === 'cancelled' ? ' is-cancelled' : '')}>{activity.status === 'cancelled' ? 'Cancelled' : activity.completed ? 'Completed' : activity.kind === 'quiz' ? 'Quiz' : 'Activity'}</span>
+  </Link><CalendarTaskToggle activity={activity} /></div>;
 }
 
-export default function CalendarBrowser({ sessions, activities = [], timeZone, today, pilotStart = null }) {
-  const initialDate = pilotStart && (today < pilotStart || today >= addCalendarDays(pilotStart, 7)) ? pilotStart : today;
+export default function CalendarBrowser({ sessions, activities = [], timeZone, today, startDate = null, pilotStart = null }) {
+  const initialDate = pilotStart && (today < pilotStart || today >= addCalendarDays(pilotStart, 7)) ? pilotStart : startDate && today < startDate ? startDate : today;
   const [view, setView] = useState('week');
   const [anchor, setAnchor] = useState(initialDate);
   const [selected, setSelected] = useState(initialDate);

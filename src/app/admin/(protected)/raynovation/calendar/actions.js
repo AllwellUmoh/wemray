@@ -10,6 +10,8 @@ import {
   assertCalendarSlot, calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort,
 } from '@/lib/raynovation/learning-calendar-data';
 import { updateCalendarSession } from '@/lib/raynovation/calendar-session-db';
+import { hasTrackCurriculum, trackClasses } from '@/lib/raynovation/track-curriculum';
+import { insertTrackActivities } from '@/lib/raynovation/track-calendar-seed';
 
 function value(data, key) {
   return String(data.get(key) || '').trim();
@@ -103,15 +105,19 @@ export async function createCohortAction(_state, data) {
     const outline = data.get('use_outline') === 'on';
     if (calendarWeekStart(start) !== start) throw new CalendarInputError('Choose a Monday for the cohort start date.');
     if (!isCalendarTimeZone(zone)) throw new CalendarInputError('Choose a valid timezone, such as Africa/Lagos.');
-    if (outline && (track !== 'digital-marketing' || weeks !== 6)) {
-      throw new CalendarInputError('The Digital Marketing outline requires its track and six weeks.');
+    if (outline && (!hasTrackCurriculum(track) || weeks !== 6)) {
+      throw new CalendarInputError('The starter outline requires a supported track and six weeks.');
     }
     const trackResult = await client.query('select key from raynovation_tracks where key = $1 and is_active', [track]);
     if (!trackResult.rows.length) throw new CalendarInputError('Choose an active Raynovation track.');
     const sessions = makeCalendarSessions({
       startDate: start, weeks, mondayTime: monday, thursdayTime: thursday,
-      durationMinutes: minutes, useDigitalOutline: outline,
+      durationMinutes: minutes, useDigitalOutline: outline && track === 'digital-marketing',
     });
+    if (outline && track !== 'digital-marketing') {
+      const titles = trackClasses(track, start, weeks);
+      sessions.forEach((session, index) => { session.title = titles[index].title; });
+    }
     await validateLocalSlots(client, sessions.map((s) => s.date), sessions.map((s) => s.startTime), zone);
     const cohort = await client.query(`
       insert into raynovation_cohorts
@@ -126,6 +132,9 @@ export async function createCohortAction(_state, data) {
       from unnest($2::text[], $3::text[], $4::date[], $5::time[]) as v(title, description, day, clock)
     `, [id, sessions.map((s) => s.title), sessions.map((s) => s.description),
       sessions.map((s) => s.date), sessions.map((s) => s.startTime), zone, minutes, joinUrl]);
+    if (outline) await insertTrackActivities(client, {
+      id, track_key: track, start_date: start, duration_weeks: weeks, time_zone: zone,
+    }, 'draft');
     return id;
   });
   if (response.error) return response;

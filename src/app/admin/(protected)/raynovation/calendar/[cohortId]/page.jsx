@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
-import { getCalendarCohort, getCohortMembers, getCohortSessions } from '@/lib/raynovation/learning-calendar-data';
+import { getCalendarCohort, getCohortSessions } from '@/lib/raynovation/learning-calendar-data';
 import { listAdminLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { formatCalendarDate, isCalendarId, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
-import { AssignStudentForm, CohortSettingsForm, RemoveStudentForm, SeriesForm } from '../CalendarForms';
+import { CohortSettingsForm, SeriesForm } from '../CalendarForms';
 import AdminCalendarBoard from '../AdminCalendarBoard';
 
 export const dynamic = 'force-dynamic';
@@ -23,8 +23,8 @@ export default async function CohortPage({ params, searchParams }) {
   await requireAdmin();
   const { cohortId } = await params;
   if (!isCalendarId(cohortId)) notFound();
-  const [cohort, sessions, members, tasks, search] = await Promise.all([
-    getCalendarCohort(cohortId), getCohortSessions(cohortId), getCohortMembers(cohortId), listAdminLearningTasks({ cohortId }), searchParams,
+  const [cohort, sessions, tasks, search] = await Promise.all([
+    getCalendarCohort(cohortId), getCohortSessions(cohortId), listAdminLearningTasks({ cohortId }), searchParams,
   ]);
   if (!cohort) notFound();
   const groups = new Map();
@@ -83,16 +83,9 @@ export default async function CohortPage({ params, searchParams }) {
         </details>
       </section>
       <section className="rl-panel">
-        <h2>Student assignments</h2>
-        <AssignStudentForm cohortId={cohort.id} />
-        {members.length ? <div className="rl-list">
-          {members.map((member) => (
-            <div className="rl-member-row" key={member.id}>
-              <span><strong>{member.name || 'Student'}</strong><small>{member.email}</small></span>
-              <RemoveStudentForm cohortId={cohort.id} membershipId={member.id} />
-            </div>
-          ))}
-        </div> : <p className="rl-muted">No students assigned yet.</p>}
+        <h2>Student access</h2>
+        <p className="rl-muted">Approved students see the published calendar for the track on their application automatically.</p>
+        <Link className="rl-outline-button" href={'/admin/raynovation/progress?cohort=' + cohort.id}>View attendance and certificates</Link>
       </section>
     </div>
   );

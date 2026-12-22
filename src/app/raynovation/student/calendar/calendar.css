@@ -54,7 +54,7 @@
 .rl-session-facts p { display: flex; align-items: center; gap: 8px; margin: 0; color: #5d5875; font-size: 13px; }
 .rl-dialog-description, .rl-calendar-empty p { margin: 0; color: #625e77; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
 .rl-rescheduled-note { margin: 0; padding: 9px 11px; border-radius: 8px; background: #fff6e5; color: #80540b; font-size: 13px; }
-.rl-join-button { display: inline-flex; width: fit-content; min-height: 42px; align-items: center; justify-content: center; gap: 7px; padding: 10px 15px; border-radius: 10px; background: #5125d2; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
+.rl-join-button { display: inline-flex; width: fit-content; min-height: 42px; align-items: center; justify-content: center; gap: 7px; padding: 10px 15px; border: 0; border-radius: 10px; background: #5125d2; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .rl-join-button:hover { background: #3e1bad; }
 .rl-calendar-empty { display: grid; justify-items: start; gap: 12px; }
 .rl-calendar-empty > span { display: grid; width: 46px; height: 46px; place-items: center; border-radius: 13px; background: #f0ebff; color: #5125d2; }
@@ -76,4 +76,23 @@
   .rl-calendar-views button { padding-inline: 8px; }
   .rl-session-row { flex-wrap: wrap; }
   .rl-overview-calendar { flex-wrap: wrap; }
+}
+
+.rl-activity-entry { display: grid; gap: 5px; min-width: 0; }
+.rl-calendar-check { display: flex; align-items: center; gap: 10px; padding: 3px 10px 8px; color: #423479; font-size: 13px; }
+.rl-calendar-check label, .rl-quiz-question label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rl-calendar-check input, .rl-quiz-question input { accent-color: #5125d2; }
+.rl-calendar-check span { color: #a12a22; }
+.rl-quiz-question { display: grid; gap: 10px; margin: 0; padding: 15px; border: 1px solid #e2dcef; border-radius: 11px; }
+.rl-quiz-question legend { padding: 0 5px; font-weight: 700; color: #21165c; }
+.rl-certificate { display: grid; justify-items: center; gap: 10px; padding: clamp(24px, 5vw, 64px) 16px; border: 3px double #7255ca; color: #21165c; text-align: center; background: #fcfbff; }
+.rl-certificate p, .rl-certificate h2 { margin: 0; }
+.rl-certificate strong { font-size: clamp(24px, 5vw, 42px); }
+.rl-certificate small { overflow-wrap: anywhere; }
+.rl-print-action { margin-top: 14px; }
+@media print {
+  .ryst-sidebar, .ryst-topbar, .ryst-footer, .rl-student-heading, .rl-print-action,
+  .rl-student-tasks > .rl-task-panel:not(.rl-print-certificate) { display: none !important; }
+  .ryst-dashboard, .ryst-main, .ryst-content, .rl-print-certificate { display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
+  .rl-print-certificate { break-after: page; border: 0 !important; }
 }

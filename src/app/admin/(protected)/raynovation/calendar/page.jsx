@@ -25,7 +25,7 @@ export default async function CalendarAdminPage() {
       <header className="rl-admin-heading">
         <span className="rl-kicker"><CalendarDays size={15} aria-hidden="true" /> Learning schedule</span>
         <h1>Calendar and cohorts</h1>
-        <p>Create a cohort, preview its classes and publish the schedule to assigned students.</p>
+        <p>Create a track calendar, preview its classes and publish it to students on that track.</p>
       </header>
       <section className="rl-panel">
         <h2>Create a cohort</h2>

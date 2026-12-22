@@ -2,10 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getRaynovationApplication } from '@/lib/raynovation/applications';
 import { isSuperAdmin, requireAdmin } from '@/lib/admin-auth';
+import { listRaynovationTracks } from '@/lib/raynovation/tracks';
 import {
   acceptRaynovationApplicant,
   declineRaynovationApplicant,
   resendRaynovationApplicationEmail,
+  replaceLegacyRaynovationTrack,
 } from '../actions';
 import ScholarshipRevocationForm from './ScholarshipRevocationForm';
 import {
@@ -52,6 +54,8 @@ function DetailGroup({ title, rows }) {
 }
 
 const NOTICES = {
+  'track-updated': { kind: 'success', text: 'The replacement track was saved.' },
+  'track-unchanged': { kind: 'error', text: 'The track could not be changed. Check the application and selected track.' },
   'accepted-sent': { kind: 'success', text: 'Applicant accepted. The scholarship acceptance email was sent.' },
   'accepted-failed': { kind: 'error', text: 'Applicant is accepted, but the acceptance email was not sent. Retry below.' },
   'accepted-unconfigured': { kind: 'error', text: 'Applicant is accepted, but email delivery is not configured. Configure the email service, then retry below.' },
@@ -91,6 +95,8 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
   if (!application) notFound();
   if (application.status === 'deleted' && !canPermanentlyDelete) notFound();
   const notice = typeof queryParams?.notice === 'string' ? NOTICES[queryParams.notice] : null;
+  const tracks = application.status !== 'deleted' ? await listRaynovationTracks({ includeInactive: true }) : [];
+  const legacyTrack = tracks.find((track) => track.key === application.track_key && !track.is_active);
 
   return (
     <>
@@ -162,6 +168,19 @@ export default async function RaynovationApplicationDetailPage({ params, searchP
       ) : null}
 
       {notice ? <p className={`ra-notice ra-notice-${notice.kind}`} role="status">{notice.text}</p> : null}
+
+      {legacyTrack ? <section className="ra-detail-group">
+        <h2>Replace inactive track</h2>
+        <p>This application uses an inactive track. Select the student’s confirmed track to connect their calendar.</p>
+        <form action={replaceLegacyRaynovationTrack}>
+          <input type="hidden" name="id" value={application.id} />
+          <label>Active track <select name="track_key" required defaultValue="">
+            <option value="">Choose a track</option>
+            {tracks.filter((track) => track.is_active).map((track) => <option key={track.key} value={track.key}>{track.label}</option>)}
+          </select></label>
+          <button className="btn pur" type="submit">Save track</button>
+        </form>
+      </section> : null}
 
       <div className="ra-detail-grid">
         <DetailGroup

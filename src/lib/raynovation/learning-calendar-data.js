@@ -1,5 +1,6 @@
 import { pool, query } from '@/lib/db';
 import { CalendarInputError } from './learning-errors.js';
+import { studentTrackCalendarSql } from './track-calendar.js';
 export { CalendarInputError } from './learning-errors.js';
 export { calendarStart } from './calendar-time-db.js';
 
@@ -22,8 +23,10 @@ export async function listCalendarCohorts() {
   const result = await query(`
     select c.id::text, c.name, c.track_key, t.label as track_label, c.status,
            to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
-           (select count(*)::int from raynovation_cohort_memberships m
-             where m.cohort_id = c.id and m.ended_at is null) as student_count,
+           (select count(*)::int from (
+             select distinct on (lower(email)) track_key, status from raynovation_applications
+             where status <> 'deleted' order by lower(email), created_at desc, id desc
+           ) a where a.track_key = c.track_key and a.status in ('accepted', 'selected')) as student_count,
            (select count(*)::int from raynovation_calendar_sessions s
              where s.cohort_id = c.id and s.status = 'scheduled') as session_count
     from raynovation_cohorts c join raynovation_tracks t on t.key = c.track_key
@@ -47,6 +50,7 @@ export async function getCalendarCohort(id) {
 export async function getCohortSessions(id, { nextOnly = false, pilotWeek = null } = {}) {
   const result = await query(`
     select s.id::text, s.title, s.description, s.facilitator, s.join_url, s.status,
+           s.starts_at, s.starts_at + s.duration_minutes * interval '1 minute' as ends_at,
            s.duration_minutes, s.generated, s.edited, s.starts_at > now() as future,
            s.previous_starts_at is not null as rescheduled,
            to_char(s.previous_starts_at at time zone c.time_zone, 'YYYY-MM-DD') as previous_date,
@@ -79,19 +83,25 @@ export async function getStudentCalendar(student, options = {}) {
   if (!['accepted', 'selected'].includes(student.status)) return null;
   try {
     const result = await query(`
-      select c.id::text, c.name, c.time_zone, t.label as track_label, pilot.week_number as pilot_week,
+      select c.id::text, c.name, c.time_zone, to_char(c.start_date, 'YYYY-MM-DD') as start_date,
+        t.label as track_label, pilot.week_number as pilot_week,
         to_char(c.start_date + (pilot.week_number - 1) * 7, 'YYYY-MM-DD') as pilot_start
-      from raynovation_cohort_memberships m
-      join raynovation_cohorts c on c.id = m.cohort_id
+      from raynovation_cohorts c
       join raynovation_tracks t on t.key = c.track_key
       left join raynovation_cohort_pilots pilot on pilot.cohort_id = c.id and pilot.status = 'active'
-      where m.student_user_id = $1 and m.ended_at is null and c.status = 'published'
-        and c.track_key = $2
+      where c.id = ${studentTrackCalendarSql('$1')}
       limit 1
-    `, [student.user_id, student.track_key]);
+    `, [student.track_key]);
     const cohort = result.rows[0];
     if (!cohort) return null;
-    return { cohort, sessions: await getCohortSessions(cohort.id, { ...options, pilotWeek: cohort.pilot_week }) };
+    const [sessions, attendance] = await Promise.all([
+      getCohortSessions(cohort.id, { ...options, pilotWeek: cohort.pilot_week }),
+      query(`select a.session_id::text from raynovation_class_attendance a
+        join raynovation_calendar_sessions s on s.id = a.session_id
+        where s.cohort_id = $1 and a.student_user_id = $2`, [cohort.id, student.user_id]),
+    ]);
+    const joined = new Set(attendance.rows.map((row) => row.session_id));
+    return { cohort, sessions: sessions.map((session) => ({ ...session, attended: joined.has(session.id) })) };
   } catch (error) {
     if (error.code === '42P01') return null;
     throw error;

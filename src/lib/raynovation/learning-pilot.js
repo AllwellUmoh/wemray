@@ -36,7 +36,6 @@ export function pilotReadiness({ sessions, tasks, studentCount }) {
     catch { return false; }
   })).length;
   const required = [
-    { label: 'At least one assigned student', ok: studentCount > 0 },
     { label: 'At least one scheduled class', ok: scheduled.length > 0 },
     { label: 'Meeting links on scheduled classes', ok: missingMeetings === 0 && scheduled.length > 0 },
     { label: 'At least one published project for submission', ok: published.some((t) => t.kind === 'project' && t.submission_mode === 'submit') },

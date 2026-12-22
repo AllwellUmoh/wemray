@@ -1,6 +1,6 @@
 import { addCalendarDays } from './learning-calendar.js';
 
-export const LEARNING_KINDS = ['video', 'practice', 'project'];
+export const LEARNING_KINDS = ['video', 'practice', 'project', 'quiz'];
 export const CAPSTONE_RUBRIC = [
   { label: 'Business, audience and objective', weight: 20 },
   { label: 'Channel and content plan', weight: 20 },
@@ -71,14 +71,14 @@ export function digitalMarketingActivities(startDate) {
         instructions: 'Watch the selected video and note one idea you can apply to the course business.',
         mode: 'complete', releaseDate: date(1), releaseTime: '09:00' },
       { key: prefix + 'wednesday', kind: 'practice', title: 'Practice: Week ' + (index + 1) + ' preparation',
-        instructions: week.prep, mode: 'complete', releaseDate: date(2), releaseTime: '09:00' },
+        instructions: week.prep, mode: 'complete', releaseDate: date(1), releaseTime: '12:00' },
       { key: prefix + 'friday', kind: 'practice', title: 'Practice: ' + week.project,
         instructions: week.practice, mode: 'complete', releaseDate: date(4), releaseTime: '09:00' },
       { key: prefix + 'saturday', kind: 'video', title: 'Watch: ' + week.review,
         instructions: 'Watch the selected video and note how it supports this week’s project.',
-        mode: 'complete', releaseDate: date(5), releaseTime: '09:00' },
+        mode: 'complete', releaseDate: date(4), releaseTime: '12:00' },
       { key: prefix + 'project', kind: 'project', title: week.project, instructions: week.brief,
-        mode: 'submit', releaseDate: date(0), releaseTime: '00:00', dueDate: date(6), dueTime: '18:00',
+        mode: 'submit', releaseDate: date(0), releaseTime: '00:00', dueDate: date(4), dueTime: '18:00',
         rubric: index === 5 ? CAPSTONE_RUBRIC : [] },
     ];
   });
