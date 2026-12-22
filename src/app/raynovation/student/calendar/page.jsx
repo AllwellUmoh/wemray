@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getStudentCalendar } from '@/lib/raynovation/learning-calendar-data';
-import { listStudentLearningTasks } from '@/lib/raynovation/learning-tasks-data';
+import { formatTaskMoment, listStudentLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { addCalendarDays, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
 import StudentDashboardShell from '../StudentDashboardShell';
 import CalendarBrowser from './CalendarBrowser';
