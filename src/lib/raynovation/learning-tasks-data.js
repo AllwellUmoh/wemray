@@ -1,5 +1,6 @@
 import { query } from '@/lib/db';
 import { LEARNING_KINDS } from './learning-tasks';
+import { PILOT_TASK_WINDOW_SQL } from './learning-pilot';
 
 const TASK_FIELDS = `
   t.id::text, t.cohort_id::text, t.kind, t.title, t.instructions, t.resources,
@@ -67,6 +68,7 @@ export async function listStudentLearningTasks(student, taskId = null, { highlig
       from raynovation_cohort_memberships m
       join raynovation_cohorts c on c.id = m.cohort_id
       join raynovation_learning_tasks t on t.cohort_id = c.id
+      left join raynovation_cohort_pilots pilot on pilot.cohort_id = c.id and pilot.status = 'active'
       left join raynovation_learning_completions p on p.task_id = t.id and p.student_user_id = m.student_user_id
       left join lateral (
         select review_state, score, submitted_at, revised_due_at from raynovation_learning_submissions
@@ -74,6 +76,7 @@ export async function listStudentLearningTasks(student, taskId = null, { highlig
       ) latest on true
       where m.student_user_id = $1 and m.ended_at is null and c.status = 'published'
         and c.track_key = $2 and t.status in ('published', 'cancelled') and ($3::bigint is null or t.id = $3)
+        and ${PILOT_TASK_WINDOW_SQL}
         and (not $4::boolean or (p.completed_at is null
           and t.status = 'published'
           and (latest.review_state is null or latest.review_state = 'returned')

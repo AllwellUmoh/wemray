@@ -9,6 +9,7 @@ import {
 import {
   assertCalendarSlot, calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort,
 } from '@/lib/raynovation/learning-calendar-data';
+import { updateCalendarSession } from '@/lib/raynovation/calendar-session-db';
 
 function value(data, key) {
   return String(data.get(key) || '').trim();
@@ -140,6 +141,10 @@ export async function updateCohortAction(_state, data) {
     const name = textValue(data, 'name', 'Cohort name', 120, true);
     const status = value(data, 'status');
     if (!['draft', 'published'].includes(status)) throw new CalendarInputError('Choose a valid publication status.');
+    const pilot = await client.query("select 1 from raynovation_cohort_pilots where cohort_id = $1 and status = 'active'", [id]);
+    if (pilot.rows.length && status !== 'published') {
+      throw new CalendarInputError('Return the active pilot to draft from the Pilot page first.');
+    }
     if (status === 'published') {
       const count = await client.query("select 1 from raynovation_calendar_sessions where cohort_id = $1 and status = 'scheduled' limit 1", [id]);
       if (!count.rows.length) throw new CalendarInputError('Add at least one scheduled class before publishing.');
@@ -174,11 +179,9 @@ export async function saveSessionAction(_state, data) {
     const startsAt = await calendarStart(client, date, time, cohort.time_zone);
     if (status === 'scheduled') await assertCalendarSlot(client, cohortId, startsAt, minutes, sessionId);
     if (sessionId) {
-      await client.query(`
-        update raynovation_calendar_sessions set title = $3, description = $4, facilitator = $5,
-          starts_at = $6, duration_minutes = $7, join_url = $8, status = $9, edited = true, updated_at = now()
-        where id = $1 and cohort_id = $2
-      `, [sessionId, cohortId, title, description, facilitator, startsAt, minutes, link, status]);
+      await updateCalendarSession(client, {
+        id: sessionId, cohortId, title, description, facilitator, startsAt, minutes, link, status,
+      });
     } else {
       await client.query(`
         insert into raynovation_calendar_sessions
@@ -215,7 +218,9 @@ export async function updateSeriesAction(_state, data) {
     await validateLocalSlots(client, dates, times, cohort.time_zone, true);
     await client.query(`
       update raynovation_calendar_sessions s
-      set starts_at = (v.day + v.clock) at time zone $4, duration_minutes = $5,
+      set previous_starts_at = case when s.starts_at <> ((v.day + v.clock) at time zone $4) then s.starts_at else s.previous_starts_at end,
+          rescheduled_at = case when s.starts_at <> ((v.day + v.clock) at time zone $4) then now() else s.rescheduled_at end,
+          starts_at = (v.day + v.clock) at time zone $4, duration_minutes = $5,
           join_url = case when $6::text = '' then s.join_url else $6 end, updated_at = now()
       from unnest($1::bigint[], $2::date[], $3::time[]) as v(id, day, clock)
       where s.id = v.id

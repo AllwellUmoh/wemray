@@ -1,6 +1,7 @@
 import { pool, query } from '@/lib/db';
-
-export class CalendarInputError extends Error {}
+import { CalendarInputError } from './learning-errors.js';
+export { CalendarInputError } from './learning-errors.js';
+export { calendarStart } from './calendar-time-db.js';
 
 export async function calendarTransaction(work) {
   const client = await pool.connect();
@@ -43,18 +44,23 @@ export async function getCalendarCohort(id) {
   return result.rows[0] || null;
 }
 
-export async function getCohortSessions(id, { nextOnly = false } = {}) {
+export async function getCohortSessions(id, { nextOnly = false, pilotWeek = null } = {}) {
   const result = await query(`
     select s.id::text, s.title, s.description, s.facilitator, s.join_url, s.status,
            s.duration_minutes, s.generated, s.edited, s.starts_at > now() as future,
+           s.previous_starts_at is not null as rescheduled,
+           to_char(s.previous_starts_at at time zone c.time_zone, 'YYYY-MM-DD') as previous_date,
+           to_char(s.previous_starts_at at time zone c.time_zone, 'HH24:MI') as previous_time,
            to_char(s.starts_at at time zone c.time_zone, 'YYYY-MM-DD') as session_date,
            to_char(s.starts_at at time zone c.time_zone, 'HH24:MI') as start_time,
            to_char((s.starts_at + s.duration_minutes * interval '1 minute') at time zone c.time_zone, 'HH24:MI') as end_time,
            to_char((s.starts_at + s.duration_minutes * interval '1 minute') at time zone c.time_zone, 'YYYY-MM-DD') as end_date
     from raynovation_calendar_sessions s join raynovation_cohorts c on c.id = s.cohort_id
     where s.cohort_id = $1 and (not $2::boolean or (s.status = 'scheduled' and s.starts_at > now()))
+      and ($3::int is null or ((s.starts_at at time zone c.time_zone)::date >= c.start_date + ($3::int - 1) * 7
+        and (s.starts_at at time zone c.time_zone)::date < c.start_date + $3::int * 7))
     order by s.starts_at, s.id limit case when $2::boolean then 1 else null end
-  `, [id, nextOnly]);
+  `, [id, nextOnly, pilotWeek]);
   return result.rows;
 }
 
@@ -73,17 +79,19 @@ export async function getStudentCalendar(student, options = {}) {
   if (!['accepted', 'selected'].includes(student.status)) return null;
   try {
     const result = await query(`
-      select c.id::text, c.name, c.time_zone, t.label as track_label
+      select c.id::text, c.name, c.time_zone, t.label as track_label, pilot.week_number as pilot_week,
+        to_char(c.start_date + (pilot.week_number - 1) * 7, 'YYYY-MM-DD') as pilot_start
       from raynovation_cohort_memberships m
       join raynovation_cohorts c on c.id = m.cohort_id
       join raynovation_tracks t on t.key = c.track_key
+      left join raynovation_cohort_pilots pilot on pilot.cohort_id = c.id and pilot.status = 'active'
       where m.student_user_id = $1 and m.ended_at is null and c.status = 'published'
         and c.track_key = $2
       limit 1
     `, [student.user_id, student.track_key]);
     const cohort = result.rows[0];
     if (!cohort) return null;
-    return { cohort, sessions: await getCohortSessions(cohort.id, options) };
+    return { cohort, sessions: await getCohortSessions(cohort.id, { ...options, pilotWeek: cohort.pilot_week }) };
   } catch (error) {
     if (error.code === '42P01') return null;
     throw error;
@@ -96,15 +104,6 @@ export async function lockCalendarCohort(client, id) {
   );
   if (!result.rows[0]) throw new CalendarInputError('This cohort could not be found.');
   return result.rows[0];
-}
-
-export async function calendarStart(client, date, time, zone) {
-  const result = await client.query(`
-    select (($1::date + $2::time) at time zone $3) as starts_at,
-           (((($1::date + $2::time) at time zone $3) at time zone $3) = ($1::date + $2::time)) as valid
-  `, [date, time, zone]);
-  if (!result.rows[0].valid) throw new CalendarInputError('That local time does not exist in the selected timezone. Choose another time.');
-  return result.rows[0].starts_at;
 }
 
 export async function assertCalendarSlot(client, cohortId, startsAt, minutes, excludedId = null) {

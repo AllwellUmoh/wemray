@@ -7,7 +7,7 @@
 .rl-zone-note { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: #66647d; font-size: 12px; }
 .rl-calendar-browser, .rl-calendar-empty { min-width: 0; padding: clamp(16px, 3vw, 26px); border: 1px solid #e1def0; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(20, 15, 76, .045); }
 .rl-calendar-toolbar, .rl-calendar-range { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.rl-calendar-shortcuts { display: flex; gap: 6px; }
+.rl-calendar-shortcuts { display: flex; flex-wrap: wrap; gap: 6px; }
 .rl-calendar-views { display: inline-flex; gap: 3px; padding: 3px; border-radius: 10px; background: #f0eef9; }
 .rl-calendar-views button, .rl-today-button, .rl-calendar-range button { border: 0; border-radius: 8px; background: transparent; color: #5d5876; font-family: inherit; font-weight: 700; cursor: pointer; }
 .rl-calendar-views button { min-height: 35px; padding: 7px 12px; font-size: 12px; text-transform: capitalize; }
@@ -45,7 +45,7 @@
 .rl-session-row-copy small { color: #6b6781; font-size: 12px; }
 .rl-calendar-badge { display: inline-block; width: fit-content; padding: 4px 8px; border-radius: 999px; background: #eee9ff; color: #4b27b1; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .rl-calendar-badge.is-cancelled { background: #fff0e7; color: #91451f; }
-.rl-session-dialog { width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid #e4def4; border-radius: 18px; background: #fff; color: #171347; box-shadow: 0 24px 70px rgba(15, 8, 65, .25); }
+.rl-session-dialog { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid #e4def4; border-radius: 18px; background: #fff; color: #171347; box-shadow: 0 24px 70px rgba(15, 8, 65, .25); }
 .rl-session-dialog::backdrop { background: rgba(12, 8, 54, .58); }
 .rl-dialog-content { position: relative; display: grid; gap: 12px; padding: 25px; }
 .rl-dialog-close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 9px; background: #f1eefb; color: #3d267e; font-size: 22px; cursor: pointer; }
@@ -53,6 +53,7 @@
 .rl-session-facts { display: grid; gap: 7px; }
 .rl-session-facts p { display: flex; align-items: center; gap: 8px; margin: 0; color: #5d5875; font-size: 13px; }
 .rl-dialog-description, .rl-calendar-empty p { margin: 0; color: #625e77; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.rl-rescheduled-note { margin: 0; padding: 9px 11px; border-radius: 8px; background: #fff6e5; color: #80540b; font-size: 13px; }
 .rl-join-button { display: inline-flex; width: fit-content; min-height: 42px; align-items: center; justify-content: center; gap: 7px; padding: 10px 15px; border-radius: 10px; background: #5125d2; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
 .rl-join-button:hover { background: #3e1bad; }
 .rl-calendar-empty { display: grid; justify-items: start; gap: 12px; }

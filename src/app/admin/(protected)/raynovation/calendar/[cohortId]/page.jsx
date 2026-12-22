@@ -46,6 +46,7 @@ export default async function CohortPage({ params, searchParams }) {
         <p>{cohort.duration_weeks} weeks · {cohort.time_zone} · <span className={'rl-pill rl-' + cohort.status}>{cohort.status}</span></p>
       </header>
       {notices[search?.notice] ? <p className="rl-success" role="status">{notices[search.notice]}</p> : null}
+      <div className="rl-form-actions"><Link className="rl-outline-button" href={'/admin/raynovation/pilot?cohort=' + cohort.id}>Open pilot and readiness checks</Link></div>
       <section className="rl-panel">
         <h2>Cohort settings</h2>
         <CohortSettingsForm key={cohort.name + cohort.status} cohort={cohort} />

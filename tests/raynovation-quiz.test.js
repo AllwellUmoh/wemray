@@ -18,11 +18,18 @@ function exportQuestions(questions = RAYNOVATION_GENERAL_QUIZ.questions) {
   }));
 }
 
-test('starter bank has 60 questions balanced across all subjects and formats', () => {
+test('starter bank has 200 questions balanced across all subjects and formats', () => {
   const result = validateRaynovationQuestionBank(exportQuestions());
   assert.equal(result.valid, true);
-  assert.equal(result.questions.length, 60);
-  assert.deepEqual(result.questions.map((question) => question.number), Array.from({ length: 60 }, (_, index) => index + 1));
+  assert.equal(result.questions.length, 200);
+  assert.deepEqual(result.questions.map((question) => question.number), Array.from({ length: 200 }, (_, index) => index + 1));
+  const subjects = result.questions.reduce((counts, question) => {
+    counts[question.subject] = (counts[question.subject] || 0) + 1;
+    return counts;
+  }, {});
+  assert.deepEqual(subjects, {
+    computer: 50, maths: 50, english: 50, problem_solving: 50,
+  });
 });
 
 test('question import rejects unbalanced subjects and incorrect answer IDs', () => {

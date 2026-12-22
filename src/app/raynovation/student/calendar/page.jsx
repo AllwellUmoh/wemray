@@ -25,8 +25,10 @@ export default async function StudentCalendarPage() {
           <p>{calendar ? calendar.cohort.name + ' · ' + calendar.cohort.track_label : 'Your cohort schedule will appear here when it is published.'}</p>
         </header>
         {calendar ? <>
+          {calendar.cohort.pilot_week ? <p className="rl-task-notice">Pilot preview · Week {calendar.cohort.pilot_week} is available while the team reviews the schedule.</p> : null}
           <p className="rl-zone-note"><MapPin size={15} aria-hidden="true" /> Times shown in {calendar.cohort.time_zone}</p>
-          <CalendarBrowser sessions={calendar.sessions} activities={activities} timeZone={calendar.cohort.time_zone} today={todayInTimeZone(calendar.cohort.time_zone)} />
+          <CalendarBrowser sessions={calendar.sessions} activities={activities} timeZone={calendar.cohort.time_zone}
+            today={todayInTimeZone(calendar.cohort.time_zone)} pilotStart={calendar.cohort.pilot_start} />
         </> : <section className="rl-calendar-empty">
           <span><CalendarDays size={26} aria-hidden="true" /></span>
           <h2>No published calendar yet</h2>

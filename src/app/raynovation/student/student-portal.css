@@ -165,3 +165,14 @@
 .ryst-quiz-compact .ryst-quiz-start-button { margin: 0; width: auto; }
 .ryst-quiz-compact-message { padding: 0 clamp(20px, 3vw, 30px) clamp(20px, 3vw, 30px); }
 @media (max-width: 580px) { .ryst-quiz-compact .ryst-quiz-start-button { width: 100%; } }
+
+@media (max-width: 800px) {
+  .ryst-dashboard { grid-template-columns: minmax(0, 1fr); }
+  .ryst-sidebar, .ryst-nav, .ryst-content { min-width: 0; }
+  .ryst-nav { max-width: 100%; }
+  .ryst-nav-disabled { display: none; }
+}
+@media (max-width: 580px) {
+  .ryst-nav-item { min-height: 40px; padding-inline: 10px; font-size: 12px; }
+  .ryst-nav-calendar i { display: grid; }
+}

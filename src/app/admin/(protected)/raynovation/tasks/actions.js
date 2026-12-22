@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
 import { isCalendarId, isDateOnly, isCalendarTime } from '@/lib/raynovation/learning-calendar';
 import { calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort } from '@/lib/raynovation/learning-calendar-data';
-import { calculateRubricScore, digitalMarketingActivities, LEARNING_KINDS } from '@/lib/raynovation/learning-tasks';
+import { digitalMarketingActivities, LEARNING_KINDS } from '@/lib/raynovation/learning-tasks';
+import { reviewLearningWork } from '@/lib/raynovation/learning-workflow';
 
 function field(data, name) {
   return String(data.get(name) || '').trim();
@@ -193,53 +194,12 @@ export async function reviewLearningSubmissionAction(_state, data) {
   const response = await perform(async (client) => {
     const taskId = idField(data, 'task_id');
     const submissionId = idField(data, 'submission_id');
-    const taskResult = await client.query(`
-      select t.release_at, c.time_zone from raynovation_learning_tasks t
-      join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t
-    `, [taskId]);
-    const task = taskResult.rows[0];
-    if (!task) throw new CalendarInputError('This activity could not be found.');
-    const result = await client.query(`
-      select s.* from raynovation_learning_submissions s where s.id = $1 and s.task_id = $2
-      and not exists (select 1 from raynovation_learning_submissions newer
-        where newer.task_id = s.task_id and newer.student_user_id = s.student_user_id and newer.version > s.version)
-      for update
-    `, [submissionId, taskId]);
-    const submission = result.rows[0];
-    if (!submission) throw new CalendarInputError('Only the latest submission can be reviewed.');
     const state = field(data, 'review_state');
-    const feedback = field(data, 'feedback');
-    if (!['returned', 'reviewed'].includes(state) || !feedback || feedback.length > 10000) {
-      throw new CalendarInputError('Choose a review outcome and add feedback.');
-    }
-    let score = null;
-    let criterionScores = [];
-    let revisedDue = submission.revised_due_at;
-    if (state === 'returned') {
-      const revised = dateTime(data, 'revised_due_date', 'revised_due_time', true);
-      revisedDue = null;
-      if (revised) {
-        revisedDue = await calendarStart(client, revised.date, revised.time, task.time_zone);
-        if (revisedDue < task.release_at) throw new CalendarInputError('The revised deadline must follow the activity release.');
-      }
-    }
-    const snapshot = submission.task_snapshot;
-    if (state === 'reviewed' && snapshot.graded) {
-      if (snapshot.rubric?.length) {
-        try { criterionScores = JSON.parse(field(data, 'criterion_scores')); } catch { throw new CalendarInputError('Enter a score for each rubric criterion.'); }
-        score = calculateRubricScore(snapshot.rubric, criterionScores);
-        if (score === null) throw new CalendarInputError('Enter a score between 0 and 100 for every criterion.');
-      } else {
-        const raw = field(data, 'score');
-        score = Number(raw);
-        if (!raw || !Number.isFinite(score) || score < 0 || score > 100) throw new CalendarInputError('Enter a score between 0 and 100.');
-      }
-    }
-    await client.query(`
-      update raynovation_learning_submissions set review_state = $2, feedback = $3, score = $4,
-        criterion_scores = $5::jsonb, reviewed_at = now(), revised_due_at = $6 where id = $1
-    `, [submissionId, state, feedback, score, JSON.stringify(criterionScores), revisedDue]);
-    return { taskId, submissionId };
+    return reviewLearningWork(client, {
+      taskId, submissionId, state, feedback: field(data, 'feedback'),
+      rawScore: field(data, 'score'), rawCriterionScores: field(data, 'criterion_scores'),
+      revised: state === 'returned' ? dateTime(data, 'revised_due_date', 'revised_due_time', true) : null,
+    });
   });
   if (response.error) return response;
   refresh(response.result.taskId);

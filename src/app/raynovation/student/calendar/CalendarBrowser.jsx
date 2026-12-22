@@ -30,7 +30,7 @@ function SessionDialog({ session, timeZone, onClose }) {
       {session ? <div className="rl-dialog-content">
         <button className="rl-dialog-close" type="button" onClick={() => ref.current?.close()} aria-label="Close class details">×</button>
         <span className={'rl-calendar-badge' + (session.status === 'cancelled' ? ' is-cancelled' : '')}>
-          {session.status === 'cancelled' ? 'Cancelled class' : 'Live class'}
+          {session.status === 'cancelled' ? 'Cancelled class' : session.rescheduled ? 'Rescheduled class' : 'Live class'}
         </span>
         <h2 id="rl-dialog-title">{session.title}</h2>
         <div className="rl-session-facts">
@@ -38,6 +38,7 @@ function SessionDialog({ session, timeZone, onClose }) {
           <p><Clock3 size={17} aria-hidden="true" /> {classTime(session)} · {timeZone}</p>
           {session.facilitator ? <p><UserRound size={17} aria-hidden="true" /> {session.facilitator}</p> : null}
         </div>
+        {session.rescheduled ? <p className="rl-rescheduled-note">Previously {formatCalendarDate(session.previous_date, { day: 'numeric', month: 'short', year: 'numeric' })} at {formatCalendarTime(session.previous_time)}.</p> : null}
         {session.description ? <p className="rl-dialog-description">{session.description}</p> : null}
         {session.status === 'scheduled' && session.join_url ? (
           <a className="rl-join-button" href={session.join_url} target="_blank" rel="noopener noreferrer">
@@ -58,7 +59,7 @@ function SessionRow({ session, onOpen, showDate = false }) {
         <small>{showDate ? dateLabel(session.session_date) + ' · ' : ''}{classTime(session)}</small>
       </span>
       <span className={'rl-calendar-badge' + (session.status === 'cancelled' ? ' is-cancelled' : '')}>
-        {session.status === 'cancelled' ? 'Cancelled' : 'Class'}
+        {session.status === 'cancelled' ? 'Cancelled' : session.rescheduled ? 'Rescheduled' : 'Class'}
       </span>
     </button>
   );
@@ -73,10 +74,11 @@ function ActivityRow({ activity, showDate = false }) {
   </Link>;
 }
 
-export default function CalendarBrowser({ sessions, activities = [], timeZone, today }) {
+export default function CalendarBrowser({ sessions, activities = [], timeZone, today, pilotStart = null }) {
+  const initialDate = pilotStart && (today < pilotStart || today >= addCalendarDays(pilotStart, 7)) ? pilotStart : today;
   const [view, setView] = useState('week');
-  const [anchor, setAnchor] = useState(today);
-  const [selected, setSelected] = useState(today);
+  const [anchor, setAnchor] = useState(initialDate);
+  const [selected, setSelected] = useState(initialDate);
   const [active, setActive] = useState(null);
   const byDate = useMemo(() => {
     const map = new Map();
@@ -141,6 +143,9 @@ export default function CalendarBrowser({ sessions, activities = [], timeZone, t
         </div>
         <div className="rl-calendar-shortcuts">
           <button className="rl-today-button" type="button" onClick={goToday}>Today</button>
+          {pilotStart ? <button className="rl-today-button" type="button" onClick={() => {
+            setView('week'); setAnchor(pilotStart); setSelected(pilotStart);
+          }}>Pilot week</button> : null}
           {nextClass ? <button className="rl-today-button" type="button" onClick={jumpToNextClass}>Next class</button> : null}
         </div>
       </div>
@@ -170,7 +175,7 @@ export default function CalendarBrowser({ sessions, activities = [], timeZone, t
                   ) : (
                     <button type="button" className={'rl-cell-event' + (session.status === 'cancelled' ? ' is-cancelled' : '')}
                       key={'class-' + session.id} onClick={() => setActive(session)}>
-                      <small>{formatCalendarTime(session.start_time)}</small><strong>{session.title}</strong>
+                      <small>{session.rescheduled && session.status !== 'cancelled' ? 'Moved · ' : ''}{formatCalendarTime(session.start_time)}</small><strong>{session.title}</strong>
                     </button>
                   ))}
                   {items.length > 2 && view === 'month' ? <button className="rl-more-events" type="button" onClick={() => selectDay(day)}>+{items.length - 2} more</button> : null}

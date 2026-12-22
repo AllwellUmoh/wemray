@@ -12,4 +12,12 @@ The production build applies `db/raynovation-learning-tasks.sql` automatically. 
 
 ## Phase 3
 
-Pilot a small cohort and check the calendar and submission-to-feedback flow on desktop and mobile before publishing the full programme.
+Open **Admin → Raynovation → Pilot**. Create a draft cohort, assign a small group of approved students, and prepare a sample week in Calendar and Tasks. Add meeting links, publish the activities and review the readiness checks.
+
+Start the sample-week pilot to make only that week available to the assigned students. Check the calendar and tasks on desktop and phone, including rescheduled and cancelled classes, missing links, empty days, and the submission, feedback and revision journey. Save the checklist and notes as you go.
+
+When the checks are complete, confirm **Release full schedule**. All scheduled classes need meeting links. Draft activities remain hidden. **Return to draft** pauses student access and keeps existing submissions.
+
+Automated checks run with `npm test`. To also exercise the PostgreSQL pilot and submission workflow using temporary, rolled-back fixtures, set `RAYNOVATION_PILOT_DB_TEST=1` and run `node --test tests/raynovation-pilot.test.js` with `DATABASE_URL` configured. The test does not create student accounts or publish a cohort.
+
+The production build applies `db/raynovation-cohort-pilots.sql`. For local development, run `npm run db:raynovation-pilots` after the earlier migrations.
