@@ -237,7 +237,10 @@ export default function RaynovationApplicationForm({ tracks = [] }) {
         <p className="rn-form-kicker">Application received</p>
         <h2>Thank you, {values.firstName}.</h2>
         <p>Your Raynovation 1.0 application has been submitted. {confirmationSent ? `We sent your login details to ${values.email}.` : 'Keep your application reference for your records.'}</p>
-        <p>Check your student dashboard for your chosen track and scholarship status. If you do not receive the login email, use Forgot password on the student sign-in page.</p>
+        <p className="rn-success-email-note">{confirmationSent
+          ? `Please check your inbox and spam or junk folder at ${values.email} for your student login details and Raynovation follow-up instructions.`
+          : `We could not confirm delivery of your login email. Please check your inbox and spam or junk folder at ${values.email}. If it has not arrived, use Forgot password on the student sign-in page to access your account.`}</p>
+        <p>Check your student dashboard for your chosen track and scholarship status.</p>
         {reference ? <p className="rn-application-reference">Reference <strong>{reference}</strong></p> : null}
         <div className="rn-success-actions">
           <a className="btn pur" href="/student">Open student dashboard</a>

@@ -5,6 +5,7 @@ import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { listStudentLearningTasks, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
 import { LEARNING_KINDS, LEARNING_STATE_LABELS, learningTaskState } from '@/lib/raynovation/learning-tasks';
 import StudentDashboardShell from '../StudentDashboardShell';
+import StudentTaskRowMenu from './StudentTaskRowMenu';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Learning Tasks | Raynovation' };
@@ -36,16 +37,25 @@ export default async function StudentTasksPage({ searchParams }) {
           </select></label>
           <button type="submit" className="rl-task-filter-button">Filter</button>
         </form>
-        <div className="rl-task-list">
+        <div className="rl-task-table" role="table" aria-label="Learning tasks">
+          <div className="rl-task-table-head" role="row">
+            <span role="columnheader">Task</span><span role="columnheader">Activity details</span><span role="columnheader"><span className="rl-task-visually-hidden">Task options</span></span>
+          </div>
           {filtered.length ? filtered.map((task) => {
             const taskState = learningTaskState(task);
-            return <Link className="rl-task-card" key={task.id} href={'/student/tasks/' + task.id}>
-              <span className="rl-task-card-top"><span className="rl-task-kind">{task.kind}</span>
-                <span className={'rl-task-badge is-' + taskState}>{LEARNING_STATE_LABELS[taskState]}</span></span>
-              <strong>{task.title}</strong>
-              <small>{task.due_at ? 'Due ' + formatTaskMoment(task.due_at, task.time_zone) : 'Opens ' + formatTaskMoment(task.release_at, task.time_zone)}</small>
-            </Link>;
-          }) : <p className="rl-calendar-muted">{tasks.length ? 'No activities match these filters.' : 'Your published learning activities will appear here when your cohort is ready.'}</p>}
+            return <div className="rl-task-row" role="row" key={task.id}>
+              <div className="rl-task-row-title" role="cell">
+                <Link href={'/student/tasks/' + task.id}>{task.title}</Link>
+                <small>{task.week_number > 0 ? 'Week ' + task.week_number : 'Before cohort'}</small>
+              </div>
+              <div className="rl-task-row-details" role="cell">
+                <span className="rl-task-kind">{task.kind}</span>
+                <span className="rl-task-row-date">{task.due_at ? 'Due ' + formatTaskMoment(task.due_at, task.time_zone) : 'Opens ' + formatTaskMoment(task.release_at, task.time_zone)}</span>
+                <span className={'rl-task-badge is-' + taskState}>{LEARNING_STATE_LABELS[taskState]}</span>
+              </div>
+              <div className="rl-task-row-menu" role="cell"><StudentTaskRowMenu taskId={task.id} taskTitle={task.title} /></div>
+            </div>;
+          }) : <p className="rl-calendar-muted rl-task-empty">{tasks.length ? 'No activities match these filters.' : 'Your published learning activities will appear here when your cohort is ready.'}</p>}
         </div>
       </section>
     </div>

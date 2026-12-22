@@ -1,8 +1,8 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useState } from 'react';
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Check, ShieldAlert, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, X } from 'lucide-react';
 import { switchRaynovationTrackAction } from './actions';
 
 const TRACK_DETAILS = {
@@ -12,52 +12,115 @@ const TRACK_DETAILS = {
   'digital-marketing': 'Plan digital campaigns, create content and understand how to measure results.',
 };
 
-export default function TrackSwitchForm({ currentTrack, currentTrackLabel, tracks, isOpen, hasSwitched }) {
+export default function TrackSwitchForm({ currentTrack, currentTrackLabel, tracks, isOpen, hasSwitched, studentKey }) {
   const router = useRouter();
   const [state, action, pending] = useActionState(switchRaynovationTrackAction, null);
   const [selected, setSelected] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const selectedTrack = useMemo(() => tracks.find((track) => track.key === selected), [tracks, selected]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const dialogRef = useRef(null);
+  const closeRef = useRef(null);
+  const availableTracks = useMemo(() => tracks.filter((track) => track.key !== currentTrack), [tracks, currentTrack]);
+  const canSwitch = isOpen && !hasSwitched && availableTracks.length > 0;
+  const storageKey = `raynovation-track-switch-dismissed:${studentKey}`;
+  const selectedTrack = useMemo(() => availableTracks.find((track) => track.key === selected), [availableTracks, selected]);
+
+  const closeDialog = useCallback(() => {
+    setDialogOpen(false);
+    setSelected('');
+    setConfirming(false);
+    try { window.sessionStorage.setItem(storageKey, '1'); } catch {}
+  }, [storageKey]);
+
   useEffect(() => {
-    if (state?.success) router.refresh();
-  }, [state?.success, router]);
-  const availableTracks = tracks.filter((track) => track.key !== currentTrack);
+    if (!canSwitch) return;
+    try {
+      if (window.sessionStorage.getItem(storageKey) === '1') return;
+    } catch {}
+    setDialogOpen(true);
+  }, [canSwitch, storageKey]);
+
+  useEffect(() => {
+    if (state?.success) {
+      closeDialog();
+      router.refresh();
+    }
+  }, [state?.success, closeDialog, router]);
+
+  useEffect(() => {
+    if (!dialogOpen) return undefined;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDialog();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [dialogOpen, closeDialog]);
+
+  if (!canSwitch) return null;
 
   return (
-    <section className="ryst-track-switch-panel" aria-labelledby="ryst-track-switch-title">
-      <div className="ryst-track-switch-heading">
-        <span className="ryst-track-switch-mark" aria-hidden="true"><Sparkles size={19} /></span>
-        <div><span className="ryst-eyebrow">PROGRAMME CHOICE</span><h2 id="ryst-track-switch-title">Your learning track</h2>
-          <p>Your selected track shapes the classes, tasks and calendar in your dashboard.</p></div>
-      </div>
-      <div className="ryst-track-current"><span>Current track</span><strong>{currentTrackLabel}</strong><span className="ryst-track-current-check"><Check size={14} aria-hidden="true" />Selected</span></div>
+    <div className="ryst-track-switch-entry">
+      <button className="ryst-track-open-button" type="button" onClick={() => setDialogOpen(true)}>
+        Switch programme <ArrowRight size={14} aria-hidden="true" />
+      </button>
+      {dialogOpen ? <div className="ryst-track-switch-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
+        <section className="ryst-track-switch-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="ryst-track-switch-title" aria-describedby="ryst-track-switch-description" tabIndex={-1}>
+          <div className="ryst-track-dialog-topline"><span className="ryst-eyebrow">PROGRAMME CHOICE</span><button ref={closeRef} className="ryst-track-dialog-close" type="button" onClick={closeDialog} aria-label="Close programme switch"><X size={19} /></button></div>
+          <h2 id="ryst-track-switch-title">You can now switch your program</h2>
+          <p className="ryst-track-dialog-description" id="ryst-track-switch-description">The programme switch window is open. Choose another track if it better fits your goals, or close this window to stay where you are.</p>
+          <div className="ryst-track-current"><span>Current track</span><strong>{currentTrackLabel}</strong><span className="ryst-track-current-check"><Check size={14} aria-hidden="true" />Selected</span></div>
 
-      {hasSwitched ? <div className="ryst-track-switch-closed"><ShieldAlert size={19} aria-hidden="true" /><p><strong>Your track is set.</strong><span>You’ve used your one track change, so this programme choice is now final.</span></p></div>
-        : !isOpen ? <div className="ryst-track-switch-closed"><ShieldAlert size={19} aria-hidden="true" /><p><strong>Track changes are closed.</strong><span>Your selected track remains active. The change option will appear here when the admin opens another window.</span></p></div>
-          : availableTracks.length === 0 ? <div className="ryst-track-switch-closed"><ShieldAlert size={19} aria-hidden="true" /><p><strong>No other tracks are available right now.</strong><span>Contact Raynovation support if you think another programme should be listed.</span></p></div>
-            : <form className="ryst-track-switch-form" action={action}>
-              <input type="hidden" name="track_key" value={selected} />
-              <fieldset className="ryst-track-options">
-                <legend>Choose another track</legend>
-                <p className="ryst-track-switch-help">You can make this change once while the switch window is open.</p>
-                <div className="ryst-track-option-grid">
-                  {availableTracks.map((track, index) => (
-                    <label className={'ryst-track-option' + (selected === track.key ? ' is-selected' : '')} key={track.key}>
-                      <input type="radio" name="track-choice" value={track.key} checked={selected === track.key} onChange={() => { setSelected(track.key); setConfirming(false); }} />
-                      <span className="ryst-track-option-number">0{index + 1}</span>
-                      <strong>{track.label}</strong>
-                      <span className="ryst-track-option-description">{TRACK_DETAILS[track.key] || 'Build practical skills and complete guided projects in this programme.'}</span>
-                      <span className="ryst-track-option-check" aria-hidden="true"><Check size={13} /></span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              {state?.error ? <p className="ryst-alert" role="alert">{state.error}</p> : null}
-              {confirming && selectedTrack ? <div className="ryst-track-confirm" role="group" aria-label="Confirm track switch">
-                <div><strong>Switch to {selectedTrack.label}?</strong><p>This is your one track change. Your learning calendar and tasks will move to the new track.</p></div>
-                <div className="ryst-track-confirm-actions"><button className="ryst-track-secondary-button" type="button" onClick={() => setConfirming(false)} disabled={pending}>Choose another</button><button className="ryst-track-confirm-button" type="submit" disabled={pending}>{pending ? 'Updating…' : 'Confirm switch'} <ArrowRight size={15} aria-hidden="true" /></button></div>
-              </div> : <button className="ryst-track-review-button" type="button" disabled={!selected} onClick={() => setConfirming(true)}>Review track change <ArrowRight size={15} aria-hidden="true" /></button>}
-            </form>}
-    </section>
+          <form className="ryst-track-switch-form" action={action}>
+            <input type="hidden" name="track_key" value={selected} />
+            <fieldset className="ryst-track-options">
+              <legend>Choose a different track</legend>
+              <p className="ryst-track-switch-help">You can switch once while the window is open.</p>
+              <div className="ryst-track-option-grid">
+                {availableTracks.map((track, index) => (
+                  <label className={'ryst-track-option' + (selected === track.key ? ' is-selected' : '')} key={track.key}>
+                    <input type="radio" name="track-choice" value={track.key} checked={selected === track.key} onChange={() => { setSelected(track.key); setConfirming(false); }} />
+                    <span className="ryst-track-option-number">0{index + 1}</span>
+                    <strong>{track.label}</strong>
+                    <span className="ryst-track-option-description">{TRACK_DETAILS[track.key] || 'Build practical skills and complete guided projects in this programme.'}</span>
+                    <span className="ryst-track-option-check" aria-hidden="true"><Check size={13} /></span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {state?.error ? <p className="ryst-alert" role="alert">{state.error}</p> : null}
+            {confirming && selectedTrack ? <div className="ryst-track-confirm" role="group" aria-label="Confirm programme switch">
+              <div><strong>Switch to {selectedTrack.label}?</strong><p>This is your one programme change. Your calendar and learning tasks will move to this track.</p></div>
+              <div className="ryst-track-confirm-actions"><button className="ryst-track-secondary-button" type="button" onClick={() => setConfirming(false)} disabled={pending}>Choose another</button><button className="ryst-track-confirm-button" type="submit" disabled={pending}>{pending ? 'Updating…' : 'Confirm switch'} <ArrowRight size={15} aria-hidden="true" /></button></div>
+            </div> : <div className="ryst-track-dialog-actions"><button className="ryst-track-dialog-dismiss" type="button" onClick={closeDialog}>Stay on my current track</button><button className="ryst-track-review-button" type="button" disabled={!selected} onClick={() => setConfirming(true)}>Review switch <ArrowRight size={15} aria-hidden="true" /></button></div>}
+          </form>
+        </section>
+      </div> : null}
+    </div>
   );
 }

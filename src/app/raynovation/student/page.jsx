@@ -67,16 +67,18 @@ export default async function RaynovationStudentDashboardPage() {
           <Link href="/student/tasks">View tasks →</Link>
         </section>
         <div className="ryst-info-grid">
-          <section className="ryst-info-card ryst-track-card"><div className="ryst-card-heading"><span className="ryst-card-icon">↗</span><span className="ryst-eyebrow">YOUR SELECTED TRACK</span></div><h2>{student.track_label}</h2><p>Your classes and learning calendar follow this track.</p></section>
+          <section className="ryst-info-card ryst-track-card"><div className="ryst-card-heading"><span className="ryst-card-icon">↗</span><span className="ryst-eyebrow">YOUR SELECTED TRACK</span></div><h2>{student.track_label}</h2><p>Your classes and learning calendar follow this track.</p>
+            {['accepted', 'selected'].includes(student.status) ? <TrackSwitchForm
+              currentTrack={student.track_key}
+              currentTrackLabel={student.track_label}
+              tracks={availableTracks}
+              isOpen={switching.isOpen}
+              hasSwitched={switching.hasSwitched}
+              studentKey={student.user_id}
+            /> : null}
+          </section>
           <section className="ryst-info-card"><div className="ryst-card-heading"><span className="ryst-card-icon ryst-card-icon-soft">▤</span><span className="ryst-eyebrow">APPLICATION DETAILS</span></div><dl className="ryst-detail-list"><div><dt>Reference</dt><dd>{student.reference}</dd></div><div><dt>Submitted</dt><dd>{applied}</dd></div><div><dt>Contact email</dt><dd>{student.email}</dd></div></dl></section>
         </div>
-        {['accepted', 'selected'].includes(student.status) ? <TrackSwitchForm
-          currentTrack={student.track_key}
-          currentTrackLabel={student.track_label}
-          tracks={availableTracks}
-          isOpen={switching.isOpen}
-          hasSwitched={switching.hasSwitched}
-        /> : null}
         <section className="rl-overview-calendar">
           <span className="rl-overview-icon" aria-hidden="true"><CalendarDays size={22} /></span>
           <div><span className="ryst-eyebrow">NEXT CLASS</span>
