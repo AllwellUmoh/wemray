@@ -6,6 +6,7 @@ import { listAdminLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { formatCalendarDate, isCalendarId, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
 import { CohortSettingsForm, SeriesForm } from '../CalendarForms';
 import AdminCalendarBoard from '../AdminCalendarBoard';
+import CollaborationForm from '../CollaborationForm';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Edit Raynovation Cohort | Wemray Admin' };
@@ -56,6 +57,11 @@ export default async function CohortPage({ params, searchParams }) {
         <p className="rl-muted">Update the future generated classes together. Classes edited individually and cancelled classes stay unchanged.</p>
         <SeriesForm key={cohort.monday_time + cohort.thursday_time + cohort.duration_minutes} cohort={cohort} affected={affected} />
       </section>
+      {cohort.status === 'published' && cohort.duration_weeks >= 6 ? <section className="rl-panel">
+        <h2>Collaboration project · Weeks 4–6</h2>
+        <p className="rl-muted">Create the shared project and automatically pair approved students on this track. An odd group of three stays together. Run pairing again for newly approved students.</p>
+        <CollaborationForm cohortId={cohort.id} exists={tasks.some((task) => task.kind === 'collaboration')} />
+      </section> : null}
       <section className="rl-panel">
         <div className="rl-panel-heading"><div><h2>Classes and activities</h2><p className="rl-muted">Open a class or activity to edit its details.</p></div>
           <Link className="rl-button" href={base + '/sessions/new'}>Add class</Link>

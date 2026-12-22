@@ -12,6 +12,7 @@ import {
 import { updateCalendarSession } from '@/lib/raynovation/calendar-session-db';
 import { hasTrackCurriculum, trackClasses } from '@/lib/raynovation/track-curriculum';
 import { insertTrackActivities } from '@/lib/raynovation/track-calendar-seed';
+import { createOrPairCollaboration } from '@/lib/raynovation/collaboration';
 
 function value(data, key) {
   return String(data.get(key) || '').trim();
@@ -78,6 +79,16 @@ function refresh(id) {
   revalidatePath('/admin/raynovation/calendar');
   revalidatePath('/admin/raynovation/calendar/' + id);
   revalidatePath('/raynovation/student', 'layout');
+}
+
+export async function createCollaborationAction(_state, data) {
+  await requireAdmin();
+  const response = await perform((client) => createOrPairCollaboration(client, idValue(data, 'cohort_id')));
+  if (response.error) return response;
+  const cohortId = value(data, 'cohort_id');
+  refresh(cohortId);
+  revalidatePath('/admin/raynovation/tasks');
+  return { success: true, groups: response.result.groups, waiting: response.result.waiting };
 }
 
 async function validateLocalSlots(client, dates, times, zone, futureOnly = false) {

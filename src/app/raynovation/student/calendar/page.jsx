@@ -4,7 +4,7 @@ import { CalendarDays, MapPin } from 'lucide-react';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getStudentCalendar } from '@/lib/raynovation/learning-calendar-data';
 import { listStudentLearningTasks } from '@/lib/raynovation/learning-tasks-data';
-import { todayInTimeZone } from '@/lib/raynovation/learning-calendar';
+import { addCalendarDays, todayInTimeZone } from '@/lib/raynovation/learning-calendar';
 import StudentDashboardShell from '../StudentDashboardShell';
 import CalendarBrowser from './CalendarBrowser';
 
@@ -16,8 +16,18 @@ export default async function StudentCalendarPage({ searchParams }) {
   if (student.must_change_password) redirect('/student/change-password');
   const [calendar, tasks] = await Promise.all([getStudentCalendar(student), listStudentLearningTasks(student)]);
   const search = await searchParams;
-  const activities = tasks.map(({ id, title, kind, calendar_date, status, is_open, submission_mode, completed_at }) =>
-    ({ id, title, kind, calendar_date, status, is_open, submission_mode, completed: Boolean(completed_at) }));
+  const activities = tasks.flatMap(({ id, title, kind, calendar_date, release_date, due_date, status, is_open, submission_mode, completed_at, review_state }) => {
+    const item = { id, title, kind, calendar_date, status, is_open, submission_mode, completed: Boolean(completed_at || review_state === 'reviewed') };
+    if (kind !== 'collaboration' || !release_date || !due_date) return [item];
+    return [
+      { date: release_date, label: 'Kickoff' },
+      { date: addCalendarDays(release_date, 7), label: 'Build and check in' },
+      { date: addCalendarDays(release_date, 14), label: 'Prepare presentation' },
+      { date: due_date, label: 'Final submission' },
+    ].filter(({ date }) => date <= due_date).map(({ date, label }) => ({
+      ...item, title: title + ' · ' + label, calendar_date: date, occurrence_key: id + '-' + label,
+    }));
+  });
   const sessions = (calendar?.sessions || []).map(({ join_url, ...session }) => ({ ...session, has_join_link: Boolean(join_url) }));
   return (
     <StudentDashboardShell student={student} activeSection="calendar">

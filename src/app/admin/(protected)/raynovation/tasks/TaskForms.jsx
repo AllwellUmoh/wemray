@@ -2,29 +2,11 @@
 
 import { useActionState, useState } from 'react';
 import { CAPSTONE_RUBRIC } from '@/lib/raynovation/learning-tasks';
-import { generateDigitalActivitiesAction, generateTrackActivitiesAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
+import { generateTrackActivitiesAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
 import { hasTrackCurriculum } from '@/lib/raynovation/track-curriculum';
 
 function Field({ label, children, wide = false, hint }) {
   return <label className={'rl-field' + (wide ? ' rl-field-wide' : '')}><span>{label}</span>{children}{hint ? <small>{hint}</small> : null}</label>;
-}
-
-export function GenerateActivitiesForm({ cohorts, selected = '' }) {
-  const [state, action, pending] = useActionState(generateDigitalActivitiesAction, null);
-  const eligible = cohorts.filter((c) => c.track_key === 'digital-marketing' && c.duration_weeks === 6);
-  return (
-    <form className="rl-form" action={action}>
-      <Field label="Six-week Digital Marketing cohort">
-        <select name="cohort_id" defaultValue={eligible.some((c) => c.id === selected) ? selected : ''} required>
-          <option value="">Choose a cohort</option>
-          {eligible.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}
-        </select>
-      </Field>
-      {state?.error ? <p className="rl-error" role="alert">{state.error}</p> : null}
-      <div><button className="rl-button" disabled={pending || !eligible.length}>{pending ? 'Creating…' : 'Generate 30 draft activities'}</button></div>
-      {!eligible.length ? <p className="rl-muted">Create a six-week Digital Marketing cohort in Calendar first.</p> : null}
-    </form>
-  );
 }
 
 export function GenerateTrackActivitiesForm({ cohorts, selected = '' }) {
@@ -85,12 +67,15 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
         <Field label="Cohort">
           {task ? <input value={task.cohort_name} readOnly /> : select('cohort_id', cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>), { required: true })}
         </Field>
-        <Field label="Activity type">{select('kind', ['video', 'practice', 'project', 'quiz'].map((kind) => <option key={kind} value={kind}>{kind}</option>))}</Field>
+        <Field label="Activity type">{task?.kind === 'collaboration'
+          ? <><input value="Collaboration" readOnly /><input type="hidden" name="kind" value="collaboration" /></>
+          : select('kind', ['video', 'reading', 'practice', 'project', 'quiz'].map((kind) => <option key={kind} value={kind}>{kind}</option>))}</Field>
         <Field label="Title" wide>{input('title', { required: true, maxLength: 160 })}</Field>
         <Field label="Instructions" wide>
           <textarea name="instructions" value={fields.instructions} onChange={change} maxLength={10000} rows={5} />
         </Field>
-        {fields.kind === 'quiz' ? <><input type="hidden" name="submission_mode" value="complete" /><Field label="Student response"><input value="Submit quiz answers" readOnly /></Field></>
+        {fields.kind === 'collaboration' ? <><input type="hidden" name="submission_mode" value="submit" /><Field label="Student response"><input value="Shared team submission" readOnly /></Field></>
+          : fields.kind === 'quiz' ? <><input type="hidden" name="submission_mode" value="complete" /><Field label="Student response"><input value="Submit quiz answers" readOnly /></Field></>
           : <Field label="Student response">{select('submission_mode', <><option value="complete">Mark complete</option><option value="submit">Submit work</option></>)}</Field>}
         <Field label="Publication">{select('status', <><option value="draft">Draft</option><option value="published">Published</option>
           {task && task.status !== 'draft' ? <option value="cancelled">Cancelled</option> : null}</>)}</Field>

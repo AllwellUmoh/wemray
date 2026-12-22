@@ -16,7 +16,8 @@
     "db:raynovation-tasks": "node scripts/apply-raynovation-learning-tasks.mjs",
     "db:raynovation-pilots": "node scripts/apply-raynovation-cohort-pilots.mjs",
     "db:raynovation-track-learning": "node scripts/apply-raynovation-track-learning.mjs",
-    "prepare:raynovation": "node scripts/prepare-raynovation-community.mjs && node scripts/prepare-raynovation-learning.mjs && node scripts/prepare-raynovation-learning-tasks.mjs && node scripts/prepare-raynovation-cohort-pilots.mjs && node scripts/prepare-raynovation-track-learning.mjs",
+    "prepare:raynovation": "node scripts/prepare-raynovation-community.mjs && node scripts/prepare-raynovation-learning.mjs && node scripts/prepare-raynovation-learning-tasks.mjs && node scripts/prepare-raynovation-cohort-pilots.mjs && node scripts/prepare-raynovation-track-learning.mjs && node scripts/prepare-raynovation-weekly.mjs",
+    "db:raynovation-weekly": "node scripts/apply-raynovation-weekly.mjs",
     "images:optimize": "node scripts/optimize-site-images.mjs"
   },
   "dependencies": {

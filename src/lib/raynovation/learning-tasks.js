@@ -1,6 +1,6 @@
 import { addCalendarDays } from './learning-calendar.js';
 
-export const LEARNING_KINDS = ['video', 'practice', 'project', 'quiz'];
+export const LEARNING_KINDS = ['video', 'practice', 'project', 'quiz', 'reading', 'collaboration'];
 export const CAPSTONE_RUBRIC = [
   { label: 'Business, audience and objective', weight: 20 },
   { label: 'Channel and content plan', weight: 20 },

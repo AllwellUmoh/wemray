@@ -1,12 +1,18 @@
 import { trackActivities, trackClasses } from './track-curriculum.js';
 import { digitalMarketingActivities } from './learning-tasks.js';
+import { addCalendarDays } from './learning-calendar.js';
+import { insertWeeklyMaterials } from './weekly-calendar-update.js';
 
-export async function insertTrackActivities(client, cohort, status = 'draft') {
+export async function insertTrackActivities(client, cohort, status = 'draft', { weekly = true } = {}) {
   let items = trackActivities(cohort.track_key, cohort.start_date, cohort.duration_weeks);
   if (!items.length) return 0;
+  if (weekly) items = items.filter((item) => !/^track-week-[1-5]-practice$/.test(item.key));
   let digitalCount = 0;
   if (cohort.track_key === 'digital-marketing') {
-    const original = digitalMarketingActivities(cohort.start_date);
+    const original = digitalMarketingActivities(cohort.start_date)
+      .filter((item) => !weekly || item.kind !== 'video')
+      .map((item) => weekly && /-wednesday$/.test(item.key)
+        ? { ...item, releaseDate: addCalendarDays(item.releaseDate, 3) } : item);
     const inserted = await client.query(`
       insert into raynovation_learning_tasks
         (cohort_id, template_key, kind, title, instructions, submission_mode, graded, rubric, release_at, due_at, status)
@@ -29,7 +35,8 @@ export async function insertTrackActivities(client, cohort, status = 'draft') {
       as x(key text, kind text, title text, instructions text, date date, questions jsonb)
     on conflict (cohort_id, template_key) do nothing returning id
   `, [cohort.id, cohort.time_zone, status, JSON.stringify(items)]);
-  return result.rowCount + digitalCount;
+  const materials = weekly ? await insertWeeklyMaterials(client, cohort, status) : 0;
+  return result.rowCount + digitalCount + materials;
 }
 
 // Use the published Digital Marketing timetable as the starting timetable.
@@ -69,7 +76,7 @@ export async function seedTrackCalendarsInTransaction(client) {
         select $1, x.title, (x.date + x.time) at time zone $2, $3, true
         from jsonb_to_recordset($4::jsonb) as x(title text, date date, time time)
       `, [cohort.id, cohort.time_zone, reference.duration_minutes, JSON.stringify(classes)]);
-      activities += await insertTrackActivities(client, cohort, 'published');
+      activities += await insertTrackActivities(client, cohort, 'published', { weekly: false });
       created += 1;
     }
     // Move untouched starter activities off weekends. Preserve student work.

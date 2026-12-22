@@ -5,6 +5,7 @@ import { listCalendarCohorts } from '@/lib/raynovation/learning-calendar-data';
 import { isCalendarId } from '@/lib/raynovation/learning-calendar';
 import { getAdminLearningTask, listAdminTaskSubmissions, listAdminTaskCompletions, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
 import { TaskForm } from '../TaskForms';
+import { archiveCancelledTaskAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Edit Learning Activity | Wemray Admin' };
@@ -26,11 +27,17 @@ export default async function EditActivityPage({ params, searchParams }) {
         <h1>{task.title}</h1><p><span className={'rl-pill rl-' + task.status}>{task.status}</span> · {task.completion_count} completions</p>
       </header>
       {search?.saved === '1' ? <p className="rl-success" role="status">Activity saved.</p> : null}
+      {task.status === 'cancelled' ? <form action={archiveCancelledTaskAction}>
+        <input type="hidden" name="task_id" value={task.id} />
+        <button className="rl-outline-button" type="submit">Remove cancelled task</button>
+        <p className="rl-muted">Removes it from the task list and keeps any existing work in the database.</p>
+      </form> : null}
       <div className="rl-form-actions"><Link className="rl-outline-button" href={'/admin/raynovation/tasks/' + taskId + '/preview'}>Preview student view</Link></div>
       <p className="rl-notice">Changes apply to future work. Submitted versions retain the instructions and rubric in effect when they were submitted.</p>
       <section className="rl-panel"><h2>Edit activity</h2><TaskForm key={task.id + task.status + task.title} cohorts={cohorts} task={task} /></section>
       {task.submission_mode === 'submit' ? <section className="rl-panel">
         <h2>Student submissions</h2>
+        {task.kind === 'collaboration' ? <p className="rl-muted">Team members share a submission. Reviewing one copy updates the whole team.</p> : null}
         <form className="rl-task-filters" method="get">
           <label className="rl-field"><span>Review status</span><select name="state" defaultValue={state || ''}>
             <option value="">All statuses</option>{['submitted', 'returned', 'reviewed'].map((s) => <option key={s} value={s}>{s}</option>)}

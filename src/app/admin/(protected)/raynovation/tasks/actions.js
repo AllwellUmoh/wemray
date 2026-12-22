@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
 import { isCalendarId, isDateOnly, isCalendarTime } from '@/lib/raynovation/learning-calendar';
 import { calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort } from '@/lib/raynovation/learning-calendar-data';
-import { digitalMarketingActivities, LEARNING_KINDS } from '@/lib/raynovation/learning-tasks';
+import { LEARNING_KINDS } from '@/lib/raynovation/learning-tasks';
 import { reviewLearningWork } from '@/lib/raynovation/learning-workflow';
 import { isWeekday, parseLearningQuiz } from '@/lib/raynovation/track-calendar';
 import { hasTrackCurriculum } from '@/lib/raynovation/track-curriculum';
@@ -93,7 +93,7 @@ export async function saveLearningTaskAction(_state, data) {
     const cohort = await lockCalendarCohort(client, cohortId);
     let existing = null;
     if (taskId) {
-      const result = await client.query('select * from raynovation_learning_tasks where id = $1 and cohort_id = $2 for update', [taskId, cohortId]);
+      const result = await client.query('select * from raynovation_learning_tasks where id = $1 and cohort_id = $2 and archived_at is null for update', [taskId, cohortId]);
       existing = result.rows[0];
       if (!existing) throw new CalendarInputError('This task could not be found.');
     }
@@ -114,6 +114,9 @@ export async function saveLearningTaskAction(_state, data) {
     }
     if (graded && mode !== 'submit') throw new CalendarInputError('Only submitted work can be graded.');
     if (kind === 'quiz' && mode !== 'complete') throw new CalendarInputError('Quizzes are completed by submitting answers.');
+    if ((kind === 'collaboration' || existing?.kind === 'collaboration') && (kind !== 'collaboration' || existing?.kind !== 'collaboration' || mode !== 'submit')) {
+      throw new CalendarInputError('Create collaboration projects from the calendar. Their response format cannot be changed.');
+    }
     const questions = kind === 'quiz' ? parseLearningQuiz(field(data, 'quiz_questions'), status === 'published') : [];
     if (!questions) throw new CalendarInputError('Add valid quiz questions, options and correct answers.');
     const resources = parseResources(field(data, 'resources'), kind, status === 'published');
@@ -161,6 +164,20 @@ export async function saveLearningTaskAction(_state, data) {
   redirect('/admin/raynovation/tasks/' + response.result + '?saved=1');
 }
 
+export async function archiveCancelledTaskAction(data) {
+  await requireAdmin();
+  const taskId = String(data.get('task_id') || '');
+  if (!isCalendarId(taskId)) redirect('/admin/raynovation/tasks');
+  await calendarTransaction(async (client) => {
+    await client.query(`
+      update raynovation_learning_tasks set archived_at = now(), updated_at = now()
+      where id = $1 and status = 'cancelled' and archived_at is null
+    `, [taskId]);
+  });
+  refresh();
+  redirect('/admin/raynovation/tasks');
+}
+
 export async function generateTrackActivitiesAction(_state, data) {
   await requireAdmin();
   const response = await perform(async (client) => {
@@ -177,44 +194,6 @@ export async function generateTrackActivitiesAction(_state, data) {
   if (response.error) return response;
   refresh();
   redirect('/admin/raynovation/tasks?cohort=' + response.result.id + '&generated=' + response.result.count);
-}
-
-export async function generateDigitalActivitiesAction(_state, data) {
-  await requireAdmin();
-  const response = await perform(async (client) => {
-    const cohortId = idField(data, 'cohort_id');
-    const cohort = await lockCalendarCohort(client, cohortId);
-    const result = await client.query(
-      "select to_char(start_date, 'YYYY-MM-DD') as start_date, duration_weeks from raynovation_cohorts where id = $1", [cohortId],
-    );
-    const settings = result.rows[0];
-    if (cohort.track_key !== 'digital-marketing' || settings.duration_weeks !== 6) {
-      throw new CalendarInputError('This starter set requires a six-week Digital Marketing cohort.');
-    }
-    const items = digitalMarketingActivities(settings.start_date);
-    const invalid = await client.query(`
-      select 1 from jsonb_to_recordset($1::jsonb) as x("releaseDate" date, "releaseTime" time, "dueDate" date, "dueTime" time)
-      where (((("releaseDate" + "releaseTime") at time zone $2) at time zone $2) <> "releaseDate" + "releaseTime")
-         or ("dueDate" is not null and (((("dueDate" + "dueTime") at time zone $2) at time zone $2) <> "dueDate" + "dueTime"))
-      limit 1
-    `, [JSON.stringify(items), cohort.time_zone]);
-    if (invalid.rows.length) throw new CalendarInputError('A starter activity falls at an unavailable local time.');
-    const inserted = await client.query(`
-      insert into raynovation_learning_tasks
-        (cohort_id, template_key, kind, title, instructions, submission_mode, graded, rubric, release_at, due_at)
-      select $1, x.key, x.kind, x.title, x.instructions, x.mode, x.mode = 'submit', coalesce(x.rubric, '[]'::jsonb),
-        (x."releaseDate" + x."releaseTime") at time zone $2,
-        (x."dueDate" + x."dueTime") at time zone $2
-      from jsonb_to_recordset($3::jsonb) as x(
-        key text, kind text, title text, instructions text, mode text, rubric jsonb,
-        "releaseDate" date, "releaseTime" time, "dueDate" date, "dueTime" time)
-      on conflict (cohort_id, template_key) do nothing returning id
-    `, [cohortId, cohort.time_zone, JSON.stringify(items)]);
-    return { cohortId, count: inserted.rowCount };
-  });
-  if (response.error) return response;
-  refresh();
-  redirect('/admin/raynovation/tasks?cohort=' + response.result.cohortId + '&generated=' + response.result.count);
 }
 
 export async function reviewLearningSubmissionAction(_state, data) {

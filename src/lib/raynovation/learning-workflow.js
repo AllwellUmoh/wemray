@@ -4,6 +4,7 @@ import { calendarStart } from './calendar-time-db.js';
 import { PILOT_TASK_WINDOW_SQL } from './learning-pilot.js';
 import { calculateRubricScore } from './learning-tasks.js';
 import { gradeLearningQuiz, studentTrackCalendarSql } from './track-calendar.js';
+import { getCollaborationMembers } from './collaboration.js';
 
 async function lockStudentTask(client, student, taskId) {
   if (!isCalendarId(taskId) || !['accepted', 'selected'].includes(student.status)) {
@@ -84,18 +85,23 @@ export async function submitLearningWork(client, student, { taskId, text, rawUrl
     title: task.title, instructions: task.instructions, resources: task.resources,
     graded: task.graded, rubric: task.rubric, dueAt: task.due_at,
   };
+  const members = task.kind === 'collaboration'
+    ? await getCollaborationMembers(client, taskId, student.user_id) : [student.user_id];
+  if (task.kind === 'collaboration' && members.length < 2) {
+    throw new CalendarInputError('Your team has not been paired yet. Please contact the Raynovation team.');
+  }
   await client.query(`
     insert into raynovation_learning_submissions
       (task_id, student_user_id, version, response_text, response_url, task_snapshot, revised_due_at)
-    values ($1, $2, $3, $4, $5, $6::jsonb, $7)
-  `, [taskId, student.user_id, (previous.rows[0]?.version || 0) + 1, text, url, JSON.stringify(snapshot), previous.rows[0]?.revised_due_at || null]);
+    select $1, member, $3, $4, $5, $6::jsonb, $7 from unnest($2::text[]) as member
+  `, [taskId, members, (previous.rows[0]?.version || 0) + 1, text, url, JSON.stringify(snapshot), previous.rows[0]?.revised_due_at || null]);
   return taskId;
 }
 
 export async function reviewLearningWork(client, { taskId, submissionId, state, feedback, rawScore, rawCriterionScores, revised }) {
   if (!isCalendarId(taskId) || !isCalendarId(submissionId)) throw new CalendarInputError('Choose a valid learning item.');
   const taskResult = await client.query(`
-    select t.release_at, c.time_zone from raynovation_learning_tasks t
+    select t.release_at, t.kind, c.time_zone from raynovation_learning_tasks t
     join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t
   `, [taskId]);
   const task = taskResult.rows[0];
@@ -136,5 +142,13 @@ export async function reviewLearningWork(client, { taskId, submissionId, state, 
     update raynovation_learning_submissions set review_state = $2, feedback = $3, score = $4,
       criterion_scores = $5::jsonb, reviewed_at = now(), revised_due_at = $6 where id = $1
   `, [submissionId, state, feedback, score, JSON.stringify(criterionScores), revisedDue]);
+  if (task.kind === 'collaboration') {
+    const members = await getCollaborationMembers(client, taskId, submission.student_user_id);
+    await client.query(`
+      update raynovation_learning_submissions set review_state = $4, feedback = $5, score = $6,
+        criterion_scores = $7::jsonb, reviewed_at = now(), revised_due_at = $8
+      where task_id = $1 and version = $2 and student_user_id = any($3::text[])
+    `, [taskId, submission.version, members, state, feedback, score, JSON.stringify(criterionScores), revisedDue]);
+  }
   return { taskId, submissionId };
 }

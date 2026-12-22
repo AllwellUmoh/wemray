@@ -177,7 +177,7 @@ export default function CalendarBrowser({ sessions, activities = [], timeZone, t
                 </button>
                 <div className="rl-cell-events">
                   {items.slice(0, view === 'month' ? 2 : 20).map((session) => session.itemType === 'activity' ? (
-                    <Link className={'rl-cell-event is-activity' + (session.status === 'cancelled' ? ' is-cancelled' : '')} key={'activity-' + session.id} href={'/student/tasks/' + session.id}>
+                    <Link className={'rl-cell-event is-activity' + (session.status === 'cancelled' ? ' is-cancelled' : '')} key={'activity-' + (session.occurrence_key || session.id)} href={'/student/tasks/' + session.id}>
                       <small>{session.status === 'cancelled' ? 'Cancelled' : session.kind}</small><strong>{session.title}</strong>
                     </Link>
                   ) : (
@@ -195,14 +195,14 @@ export default function CalendarBrowser({ sessions, activities = [], timeZone, t
         <section className="rl-day-agenda">
           <h2>{formatCalendarDate(selected)}</h2>
           {selectedItems.length ? selectedItems.map((item) => item.itemType === 'activity'
-            ? <ActivityRow key={'activity-' + item.id} activity={item} />
+            ? <ActivityRow key={'activity-' + (item.occurrence_key || item.id)} activity={item} />
             : <SessionRow key={'class-' + item.id} session={item} onOpen={setActive} />)
             : <p className="rl-calendar-muted">No classes or learning activities scheduled for this day.</p>}
         </section>
       </> : <section className="rl-day-agenda">
         <h2>All classes and activities</h2>
         {agendaItems.length ? agendaItems.map((item) => item.itemType === 'activity'
-          ? <ActivityRow key={'activity-' + item.id} activity={item} showDate />
+          ? <ActivityRow key={'activity-' + (item.occurrence_key || item.id)} activity={item} showDate />
           : <SessionRow key={'class-' + item.id} session={item} onOpen={setActive} showDate />)
           : <p className="rl-calendar-muted">No classes or activities have been published yet.</p>}
       </section>}

@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/admin-auth';
 import { listCalendarCohorts } from '@/lib/raynovation/learning-calendar-data';
 import { isCalendarId, isDateOnly } from '@/lib/raynovation/learning-calendar';
 import { listAdminLearningTasks, formatTaskMoment, validLearningKind } from '@/lib/raynovation/learning-tasks-data';
-import { GenerateActivitiesForm, GenerateTrackActivitiesForm } from './TaskForms';
+import { GenerateTrackActivitiesForm } from './TaskForms';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Raynovation Tasks | Wemray Admin' };
@@ -35,11 +35,6 @@ export default async function LearningTasksPage({ searchParams }) {
         <p className="rl-muted">Create editable practice, quiz and project drafts across six weeks. Existing starter activities are kept.</p>
         <GenerateTrackActivitiesForm cohorts={cohorts} selected={cohortId || ''} />
       </details>
-      <details className="rl-panel">
-        <summary>Generate Digital Marketing starter activities</summary>
-        <p className="rl-muted">Create 30 editable drafts across six weeks. Add YouTube links and publish each activity when ready.</p>
-        <GenerateActivitiesForm cohorts={cohorts} selected={cohortId || ''} />
-      </details>
       <section className="rl-panel">
         <div className="rl-panel-heading">
           <div><h2>Activity library</h2><p className="rl-muted">{tasks.length} activities · {tasks.reduce((n, t) => n + t.pending_count, 0)} awaiting review</p></div>
@@ -50,7 +45,7 @@ export default async function LearningTasksPage({ searchParams }) {
             <option value="">All cohorts</option>{cohorts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select></label>
           <label className="rl-field"><span>Type</span><select name="kind" defaultValue={kind || ''}>
-            <option value="">All types</option>{['video', 'practice', 'project', 'quiz'].map((k) => <option key={k} value={k}>{k}</option>)}
+            <option value="">All types</option>{['video', 'reading', 'practice', 'project', 'quiz', 'collaboration'].map((k) => <option key={k} value={k}>{k}</option>)}
           </select></label>
           <label className="rl-field"><span>Publication</span><select name="status" defaultValue={status || ''}>
             <option value="">All statuses</option><option value="draft">Draft</option><option value="published">Published</option><option value="cancelled">Cancelled</option>

@@ -4,6 +4,8 @@ import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { isCalendarId } from '@/lib/raynovation/learning-calendar';
 import { listStudentLearningTasks, getStudentTaskHistory, getLearningQuizQuestions, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
 import { LEARNING_STATE_LABELS, learningTaskState } from '@/lib/raynovation/learning-tasks';
+import { getCollaborationTeam } from '@/lib/raynovation/collaboration';
+import { pool } from '@/lib/db';
 import StudentDashboardShell from '../../StudentDashboardShell';
 import { CompletionForm, SubmissionForm } from '../StudentTaskForms';
 import LearningQuizForm from '../LearningQuizForm';
@@ -19,6 +21,8 @@ export default async function StudentActivityPage({ params, searchParams }) {
   const [tasks, search] = await Promise.all([listStudentLearningTasks(student, taskId), searchParams]);
   const task = tasks[0];
   if (!task) notFound();
+  const team = task.kind === 'collaboration' && task.is_open
+    ? await getCollaborationTeam(pool, taskId, student.user_id) : [];
   const history = task.submission_mode === 'submit' ? await getStudentTaskHistory(taskId, student.user_id) : [];
   const latest = history[0] || null;
   const questions = task.kind === 'quiz' && task.is_open && !task.completed_at
@@ -39,6 +43,12 @@ export default async function StudentActivityPage({ params, searchParams }) {
         {task.status === 'cancelled' ? <p className="rl-task-notice">This activity has been cancelled.</p>
           : !task.is_open ? <p className="rl-task-notice">This activity will be available when it opens.</p> : <>
           <p className="rl-task-text">{task.instructions}</p>
+          {task.kind === 'collaboration' ? <div className="rl-task-feedback">
+            <strong>{team.length ? 'Team ' + team[0].group_number : 'Waiting for a team'}</strong>
+            <p className="rl-task-text">{team.length ? team.map((member) => member.name || 'Student').join(' · ')
+              : 'Your administrator will pair you with students in your track.'}</p>
+            {team.length ? <small>One teammate can submit or revise the shared project for everyone.</small> : null}
+          </div> : null}
           {task.suggested_minutes ? <p className="rl-calendar-muted">Suggested viewing time · {task.suggested_minutes} minutes</p> : null}
           {task.resources?.length ? <div className="rl-task-resources"><h3>Resources</h3>{task.resources.map((resource, index) =>
             <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label} ↗</a>)}</div> : null}
@@ -60,7 +70,8 @@ export default async function StudentActivityPage({ params, searchParams }) {
             {item.score != null ? <p>Score: {item.score} / 100</p> : null}</div> : null}
         </article>)}
       </section> : null}
-      {task.is_open && task.submission_mode === 'submit' && (!latest || latest.review_state === 'returned') ? (
+      {task.is_open && task.submission_mode === 'submit' && (task.kind !== 'collaboration' || team.length >= 2)
+        && (!latest || latest.review_state === 'returned') ? (
         <section className="rl-task-panel"><h2>{latest ? 'Revise your work' : 'Submit your work'}</h2>
           <SubmissionForm taskId={taskId} previous={latest ? { response_text: latest.response_text, response_url: latest.response_url } : null} />
         </section>

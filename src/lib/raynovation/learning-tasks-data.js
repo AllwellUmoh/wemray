@@ -31,7 +31,7 @@ export async function listAdminLearningTasks({ cohortId = null, kind = null, sta
             where newer.task_id = s.task_id and newer.student_user_id = s.student_user_id and newer.version > s.version)) as pending_count,
       (select count(*)::int from raynovation_learning_completions p where p.task_id = t.id) as completion_count
     from raynovation_learning_tasks t join raynovation_cohorts c on c.id = t.cohort_id
-    where ($1::bigint is null or t.cohort_id = $1)
+    where t.archived_at is null and ($1::bigint is null or t.cohort_id = $1)
       and ($2::text is null or t.kind = $2) and ($3::text is null or t.status = $3)
       and ($4::date is null or (t.due_at at time zone c.time_zone)::date >= $4)
       and ($5::date is null or (t.due_at at time zone c.time_zone)::date <= $5)
@@ -50,7 +50,7 @@ export async function getAdminLearningTask(id) {
     select ${TASK_FIELDS}, t.quiz_questions,
       (select count(*)::int from raynovation_learning_completions p where p.task_id = t.id) as completion_count
     from raynovation_learning_tasks t
-    join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1
+    join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 and t.archived_at is null
   `, [id]);
   return result.rows[0] || null;
 }
@@ -77,7 +77,7 @@ export async function listStudentLearningTasks(student, taskId = null, { highlig
         where task_id = t.id and student_user_id = $1 order by version desc limit 1
       ) latest on true
       where c.id = ${studentTrackCalendarSql('$2')}
-        and t.status in ('published', 'cancelled') and ($3::bigint is null or t.id = $3)
+        and t.status = 'published' and t.archived_at is null and ($3::bigint is null or t.id = $3)
         and ${PILOT_TASK_WINDOW_SQL}
         and (not $4::boolean or (p.completed_at is null
           and t.status = 'published'
