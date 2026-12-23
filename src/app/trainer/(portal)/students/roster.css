@@ -1,0 +1,41 @@
+.roster-page { container-type:inline-size; }
+.roster-page .trainer-page-header p:not(.trainer-kicker) { color:#615c78; font-size:14px; }
+.roster { overflow:hidden; border:1px solid #e2deef; border-radius:18px; background:white; color:#1a1749; box-shadow:0 8px 32px #23145806; }
+.roster-tools, .roster-tools label, .roster-tabs, .roster-identity, .roster-action { display:flex; align-items:center; gap:12px; }
+.roster-tools { padding:22px 24px 4px; justify-content:space-between; }
+.roster-tools label, .roster-tools select { min-height:44px; padding:0 14px; border:1px solid #dcd7eb; border-radius:9px; font:inherit; font-size:14px; background:white; color:inherit; min-width:0; }
+.roster-tools label { width:min(400px,55%); color:#726e88; }
+.roster-tools input { width:100%; min-width:0; font:inherit; color:#19164f; border:0; outline:none!important; background:transparent; }
+.roster-tools label:focus-within { outline:2px solid #6341d4; }
+.roster-tabs { gap:24px; padding:0 24px; border-bottom:1px solid #ebe8f5; }
+.roster-tabs button { padding:20px 0 15px; border:0; border-bottom:3px solid transparent; background:transparent; cursor:pointer; font:inherit; font-size:14px; font-weight:650; color:#67617b; }
+.roster-tabs b { font-size:12px; margin-left:4px; padding:3px 7px; border-radius:6px; background:#f0eef6; }
+.roster-tabs button[aria-pressed=true] { color:#5125d2; border-color:currentColor; }
+.roster-tabs button[aria-pressed=true] b { color:white; background:#5125d2; }
+.roster-grid { display:grid; grid-template-columns:minmax(0,2fr) 1fr 1fr minmax(132px,1fr); align-items:center; gap:18px; padding:18px 24px; }
+.roster-head { background:#f8f7fc; font-size:12px; font-weight:700; color:#605b7a; padding-block:13px; }
+.roster-row { border-top:1px solid #eeebf5; text-decoration:none; color:inherit; font-size:14px; }
+.roster-row:hover, .roster-row:focus-visible { background:#faf9ff; outline-offset:-3px; }
+.roster-identity { overflow-wrap:anywhere; }
+.roster-identity>span { display:grid; place-items:center; width:40px; height:40px; flex:none; background:#ede8ff; color:#4825b5; font-weight:750; border-radius:50%; }
+.roster-identity small, .roster-progress small { display:block; color:#66607d; margin-top:4px; font-size:12px; line-height:1.45; }
+.roster-progress { display:grid; gap:8px; font-variant-numeric:tabular-nums; }
+.roster-progress span { position:absolute; clip-path:inset(100%); }
+.roster-progress progress { width:min(100%,110px); height:6px; accent-color:#5733cd; border:0; border-radius:6px; overflow:hidden; background:#eeebf7; }
+.roster-progress progress::-webkit-progress-bar { background:#eeebf7; }
+.roster-progress progress::-webkit-progress-value { background:#5733cd; border-radius:6px; }
+.roster-action { justify-content:space-between; color:#5125d2; font-weight:650; font-size:13px; }
+.roster-action .needs-review { background:#fff3d9; color:#854810; padding:6px 9px; border-radius:7px; }
+.roster-empty { text-align:center; padding:42px 12px; color:#605b7a; }
+@container (max-width:760px) {
+  .roster-tools { flex-direction:column; align-items:stretch; padding:16px 15px 0; }
+  .roster-tools label { width:auto; }
+  .roster-tabs { padding-inline:15px; gap:16px; flex-wrap:wrap; }
+  .roster-tabs button { font-size:12px; }
+  .roster-row { grid-template-columns:1fr 1fr; padding:20px 16px; gap:14px; }
+  .roster-head { display:none; }
+  .roster-identity, .roster-action { grid-column:1/-1; }
+  .roster-progress span { position:static; clip-path:none; color:#68627c; font-size:12px; }
+  .roster-progress progress { width:100%; }
+  .roster-action { min-height:34px; }
+}

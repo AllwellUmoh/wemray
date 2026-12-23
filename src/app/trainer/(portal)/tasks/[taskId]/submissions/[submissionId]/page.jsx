@@ -13,7 +13,7 @@ export default async function TrainerReviewSubmissionPage({ params, searchParams
   const { taskId, submissionId } = await params;
   if (!isCalendarId(taskId) || !isCalendarId(submissionId)) notFound();
   const [task, submission, search] = await Promise.all([
-    getAdminLearningTask(taskId), getAdminTaskSubmission(taskId, submissionId), searchParams,
+    getAdminLearningTask(taskId), getAdminTaskSubmission(taskId, submissionId, trainer.user.id), searchParams,
   ]);
   if (!task || !submission || !trainer.trackKeys.includes(task.track_key)) notFound();
   const snapshot = submission.task_snapshot;

@@ -105,3 +105,12 @@
   .rl-admin-calendar-day { min-height: 38px; padding: 2px; }
   .rl-admin-day-events { display: none; }
 }
+.rl-review-row { overflow-wrap: anywhere; }
+.rl-review-row > .rl-muted, .rl-manual-review { margin-top: 14px; }
+.rl-review-row li { margin-bottom: 1rem; }
+.rl-review-row li p { margin: 4px 0; }
+.rl-manual-review { padding-top: 16px; border-top: 1px solid #ddd6f4; }
+.rl-manual-review textarea[readonly] { background: #f6f4fc; }
+.rl-manual-review input[type=number] { max-width: 12rem; }
+.rl-panel > summary { cursor: pointer; font-weight: 700; }
+.rl-panel[open] > summary { margin-bottom: 16px; }

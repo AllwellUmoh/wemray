@@ -2,8 +2,8 @@ import { isCalendarId } from './learning-calendar.js';
 import { CalendarInputError } from './learning-errors.js';
 import { calendarStart } from './calendar-time-db.js';
 import { PILOT_TASK_WINDOW_SQL } from './learning-pilot.js';
-import { calculateRubricScore } from './learning-tasks.js';
-import { gradeLearningQuiz, studentTrackCalendarSql } from './track-calendar.js';
+import { EFFECTIVE_DEADLINE, TASK_ZONE } from './task-deadlines.js';
+import { studentTrackCalendarSql } from './track-calendar.js';
 import { getCollaborationMembers } from './collaboration.js';
 
 async function lockStudentTask(client, student, taskId) {
@@ -11,14 +11,19 @@ async function lockStudentTask(client, student, taskId) {
     throw new CalendarInputError('This activity is unavailable.');
   }
   const result = await client.query(`
-    select t.*, t.release_at <= now() as is_open
+    select t.*, t.release_at <= now() as is_open, clock_timestamp() >= ${EFFECTIVE_DEADLINE} as closed
     from raynovation_learning_tasks t join raynovation_cohorts c on c.id = t.cohort_id
     left join raynovation_cohort_pilots pilot on pilot.cohort_id = c.id and pilot.status = 'active'
-    where t.id = $1 and c.id = ${studentTrackCalendarSql('$2')}
+    left join lateral (
+      select revised_due_at from raynovation_learning_submissions
+      where task_id = t.id and student_user_id = $3 order by version desc limit 1
+    ) latest on true
+    where t.id = $1 and t.archived_at is null and c.id = ${studentTrackCalendarSql('$2')}
       and c.status = 'published' and t.status = 'published' and ${PILOT_TASK_WINDOW_SQL} for update of t
-  `, [taskId, student.track_key]);
+  `, [taskId, student.track_key, student.user_id]);
   const task = result.rows[0];
   if (!task || !task.is_open) throw new CalendarInputError('This activity is not open yet.');
+  if (task.closed) throw new CalendarInputError('The deadline has passed. This task is closed.');
   return task;
 }
 
@@ -38,7 +43,9 @@ export async function recordLearningCompletion(client, student, { taskId, comple
     const issued = await client.query(`select 1 from raynovation_learning_certificates
       where cohort_id = $1 and student_user_id = $2`, [task.cohort_id, student.user_id]);
     if (issued.rowCount) throw new CalendarInputError('Completed activities cannot be changed after a certificate is issued.');
-    await client.query('delete from raynovation_learning_completions where task_id = $1 and student_user_id = $2', [taskId, student.user_id]);
+    const removed = await client.query(`delete from raynovation_learning_completions
+      where task_id = $1 and student_user_id = $2 and review_state = 'pending' and review_draft is null`, [taskId, student.user_id]);
+    if (!removed.rowCount) throw new CalendarInputError('You cannot undo a completion once review has started.');
   }
   return taskId;
 }
@@ -46,12 +53,12 @@ export async function recordLearningCompletion(client, student, { taskId, comple
 export async function submitLearningQuiz(client, student, { taskId, answers }) {
   const task = await lockStudentTask(client, student, taskId);
   if (task.kind !== 'quiz') throw new CalendarInputError('This activity is not a quiz.');
-  const result = gradeLearningQuiz(task.quiz_questions, answers);
-  if (!result) throw new CalendarInputError('Answer every question before submitting.');
+  if (!Array.isArray(answers) || !answers.length || answers.length !== task.quiz_questions.length ||
+      answers.some((answer, i) => !Number.isInteger(answer) || answer < 0 || answer >= task.quiz_questions[i].options.length)) throw new CalendarInputError('Answer every question before submitting.');
   const inserted = await client.query(`
-    insert into raynovation_learning_quiz_attempts (task_id, student_user_id, answers, question_snapshot, score)
-    values ($1, $2, $3::jsonb, $4::jsonb, $5) on conflict do nothing returning task_id
-  `, [taskId, student.user_id, JSON.stringify(answers), JSON.stringify(task.quiz_questions), result.score]);
+    insert into raynovation_learning_quiz_attempts (task_id, student_user_id, answers, question_snapshot)
+    values ($1, $2, $3::jsonb, $4::jsonb) on conflict do nothing returning task_id
+  `, [taskId, student.user_id, JSON.stringify(answers), JSON.stringify(task.quiz_questions)]);
   if (!inserted.rowCount) throw new CalendarInputError('You have already submitted this quiz.');
   await client.query(`
     insert into raynovation_learning_completions (task_id, student_user_id) values ($1, $2)
@@ -78,11 +85,6 @@ export async function submitLearningWork(client, student, { taskId, text, rawUrl
     select version, review_state, revised_due_at from raynovation_learning_submissions
     where task_id = $1 and student_user_id = $2 order by version desc limit 1
   `, [taskId, student.user_id]);
-  const deadline = previous.rows[0]?.revised_due_at || task.due_at;
-  if (task.template_key?.match(/^weekly-week-[1-5]-friday-task$/)
-    && deadline && new Date(deadline).getTime() <= Date.now()) {
-    throw new CalendarInputError('The Sunday 12:00 AM deadline for this Friday task has passed.');
-  }
   if (previous.rows[0] && previous.rows[0].review_state !== 'returned') {
     throw new CalendarInputError('Your work is already submitted. You can revise it if the team returns it.');
   }
@@ -103,10 +105,10 @@ export async function submitLearningWork(client, student, { taskId, text, rawUrl
   return taskId;
 }
 
-export async function reviewLearningWork(client, { taskId, submissionId, state, feedback, rawScore, rawCriterionScores, revised }) {
+export async function reviewLearningWork(client, { taskId, submissionId, state, feedback, rawScore, revised, reviewer }) {
   if (!isCalendarId(taskId) || !isCalendarId(submissionId)) throw new CalendarInputError('Choose a valid learning item.');
   const taskResult = await client.query(`
-    select t.release_at, t.kind, c.time_zone from raynovation_learning_tasks t
+    select t.release_at, t.due_at, t.kind, extract(isodow from t.release_at at time zone 'Africa/Lagos')::int as weekday from raynovation_learning_tasks t
     join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t
   `, [taskId]);
   const task = taskResult.rows[0];
@@ -123,37 +125,37 @@ export async function reviewLearningWork(client, { taskId, submissionId, state, 
     throw new CalendarInputError('Choose a review outcome and add feedback.');
   }
   let score = null;
-  let criterionScores = [];
+
   let revisedDue = submission.revised_due_at;
   if (state === 'returned') {
     revisedDue = null;
     if (revised) {
-      revisedDue = await calendarStart(client, revised.date, revised.time, task.time_zone);
-      if (revisedDue < task.release_at) throw new CalendarInputError('The revised deadline must follow the activity release.');
+      revisedDue = await calendarStart(client, revised.date, revised.time, TASK_ZONE);
+      if ([2, 5].includes(task.weekday) && revisedDue > task.due_at) throw new CalendarInputError('The revised deadline cannot exceed this weekly task’s cutoff.');
+      if (revisedDue <= task.release_at) throw new CalendarInputError('The revised deadline must follow the activity release.');
     }
   }
-  const snapshot = submission.task_snapshot;
   if (state === 'reviewed') {
-    if (snapshot.graded && snapshot.rubric?.length) {
-      try { criterionScores = JSON.parse(rawCriterionScores); } catch { throw new CalendarInputError('Enter a score for each rubric criterion.'); }
-      score = calculateRubricScore(snapshot.rubric, criterionScores);
-      if (score === null) throw new CalendarInputError('Enter a score between 0 and 100 for every criterion.');
-    } else {
-      score = Number(rawScore);
-      if (!rawScore || !Number.isFinite(score) || score < 0 || score > 100) throw new CalendarInputError('Enter a score between 0 and 100.');
+    if (submission.draft_by !== reviewer.id || submission.review_draft !== feedback) {
+      throw new CalendarInputError('Save your current feedback before assigning marks.');
     }
+    score = parseManualScore(rawScore);
   }
+  const members = task.kind === 'collaboration'
+    ? await getCollaborationMembers(client, taskId, submission.student_user_id) : [submission.student_user_id];
+  if (!members.includes(submission.student_user_id)) throw new CalendarInputError('This team has changed. Reload the submission.');
   await client.query(`
-    update raynovation_learning_submissions set review_state = $2, feedback = $3, score = $4,
-      criterion_scores = $5::jsonb, reviewed_at = now(), revised_due_at = $6 where id = $1
-  `, [submissionId, state, feedback, score, JSON.stringify(criterionScores), revisedDue]);
-  if (task.kind === 'collaboration') {
-    const members = await getCollaborationMembers(client, taskId, submission.student_user_id);
-    await client.query(`
-      update raynovation_learning_submissions set review_state = $4, feedback = $5, score = $6,
-        criterion_scores = $7::jsonb, reviewed_at = now(), revised_due_at = $8
-      where task_id = $1 and version = $2 and student_user_id = any($3::text[])
-    `, [taskId, submission.version, members, state, feedback, score, JSON.stringify(criterionScores), revisedDue]);
-  }
+    update raynovation_learning_submissions set review_state = $4, feedback = $5, score = $6,
+      criterion_scores = '[]'::jsonb, reviewed_at = now(), revised_due_at = $7,
+      reviewer_user_id = $8, reviewer_name = $9, review_draft = null, draft_by = null
+    where task_id = $1 and version = $2 and student_user_id = any($3::text[])
+  `, [taskId, submission.version, members, state, feedback, score, revisedDue, reviewer.id, reviewer.name]);
   return { taskId, submissionId };
+}
+
+export function parseManualScore(raw) {
+  if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 100) {
+    throw new CalendarInputError('Enter a percentage from 0 to 100 with up to two decimal places.');
+  }
+  return Number(raw);
 }

@@ -1,8 +1,9 @@
+import TaskTime from '@/app/raynovation/student/tasks/TaskTime';
 import Link from 'next/link';
 import { ClipboardCheck, Plus } from 'lucide-react';
 import { requireTrainer } from '@/lib/raynovation/trainer-auth';
 import { listCalendarCohorts } from '@/lib/raynovation/learning-calendar-data';
-import { formatTaskMoment, listAdminLearningTasks, validLearningKind } from '@/lib/raynovation/learning-tasks-data';
+import { listAdminLearningTasks, validLearningKind } from '@/lib/raynovation/learning-tasks-data';
 import { isCalendarId, isDateOnly } from '@/lib/raynovation/learning-calendar';
 
 export const dynamic = 'force-dynamic';
@@ -53,7 +54,7 @@ export default async function TrainerTasksPage({ searchParams }) {
       {tasks.length ? <div className="rl-list">{tasks.map((task) => {
         const pending = Number(task.pending_count || 0) + Number(task.pending_completion_count || 0);
         return <Link className="rl-list-link" key={task.id} href={'/trainer/tasks/' + task.id}>
-          <span><strong>{task.title}</strong><small>{task.track_key} · {task.cohort_name} · {task.kind} · {formatTaskMoment(task.due_at || task.release_at, task.time_zone)}</small></span>
+          <span><strong>{task.title}</strong><small>{task.track_key} · {task.cohort_name} · {task.kind} · Due <TaskTime value={task.due_at} /></small></span>
           <span className="rl-list-meta"><span className={'rl-pill rl-' + task.status}>{task.status}</span>{pending ? <small>{pending} to review</small> : null}</span>
         </Link>;
       })}</div> : <div className="rl-empty"><h2>{reviewOnly ? 'Review queue is clear' : 'No activities found'}</h2>

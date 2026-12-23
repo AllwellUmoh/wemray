@@ -22,14 +22,14 @@ export async function getPilotSnapshot(cohort, week, db = pool) {
   `, [cohort.id, cohort.time_zone, range.start, range.end]);
   const tasks = await db.query(`
     select id::text, title, kind, status, resources, submission_mode,
-      to_char((case when submission_mode = 'submit' and due_at is not null then due_at else release_at end)
+      to_char((release_at)
         at time zone $2, 'YYYY-MM-DD') as calendar_date
     from raynovation_learning_tasks where cohort_id = $1
-      and (case when submission_mode = 'submit' and due_at is not null then due_at else release_at end
+      and (release_at
         at time zone $2)::date >= $3::date
-      and (case when submission_mode = 'submit' and due_at is not null then due_at else release_at end
+      and (release_at
         at time zone $2)::date < $4::date order by calendar_date, id
-  `, [cohort.id, cohort.time_zone, range.start, range.end]);
+  `, [cohort.id, 'Africa/Lagos', range.start, range.end]);
   const count = await db.query(`
     select count(*)::int as count from (
       select distinct on (lower(email)) email, track_key, status

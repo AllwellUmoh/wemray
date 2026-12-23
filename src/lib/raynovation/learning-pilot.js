@@ -13,10 +13,10 @@ export const PILOT_CHECKS = [
 // Shared by student calendar, task list and task actions. The aliases are fixed.
 export const PILOT_TASK_WINDOW_SQL = `
   (pilot.week_number is null or (
-    (case when t.submission_mode = 'submit' and t.due_at is not null then t.due_at else t.release_at end
-      at time zone c.time_zone)::date >= c.start_date + (pilot.week_number - 1) * 7
-    and (case when t.submission_mode = 'submit' and t.due_at is not null then t.due_at else t.release_at end
-      at time zone c.time_zone)::date < c.start_date + pilot.week_number * 7
+    (t.release_at
+      at time zone 'Africa/Lagos')::date >= c.start_date + (pilot.week_number - 1) * 7
+    and (t.release_at
+      at time zone 'Africa/Lagos')::date < c.start_date + pilot.week_number * 7
   ))
 `;
 

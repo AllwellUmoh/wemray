@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ListChecks } from 'lucide-react';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
-import { listStudentLearningTasks, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
+import { listStudentLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { LEARNING_KINDS, LEARNING_STATE_LABELS, learningTaskState } from '@/lib/raynovation/learning-tasks';
 import StudentDashboardShell from '../StudentDashboardShell';
+import TaskTime from './TaskTime';
 import StudentTaskRowMenu from './StudentTaskRowMenu';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +51,7 @@ export default async function StudentTasksPage({ searchParams }) {
               </div>
               <div className="rl-task-row-details" role="cell">
                 <span className="rl-task-kind">{task.kind}</span>
-                <span className="rl-task-row-date">{task.due_at ? 'Due ' + formatTaskMoment(task.due_at, task.time_zone) : 'Opens ' + formatTaskMoment(task.release_at, task.time_zone)}</span>
+                <span className="rl-task-row-date">Due <TaskTime value={task.due_at} /></span>
                 <span className={'rl-task-badge is-' + taskState}>{LEARNING_STATE_LABELS[taskState]}</span>
               </div>
               <div className="rl-task-row-menu" role="cell"><StudentTaskRowMenu taskId={task.id} taskTitle={task.title} /></div>

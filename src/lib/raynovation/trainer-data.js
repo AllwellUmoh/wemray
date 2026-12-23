@@ -19,14 +19,23 @@ export async function listTrainerStudents(trackKeys) {
       (select count(*)::int from raynovation_class_attendance ca
        join raynovation_calendar_sessions cs on cs.id = ca.session_id
        where ca.student_user_id = st.user_id and cs.cohort_id = ${cohortId} and cs.status = 'scheduled') as attended_count,
-      (select count(*)::int from raynovation_learning_tasks lt
-       where lt.cohort_id = ${cohortId} and lt.status = 'published') as task_count,
-      (select count(*)::int from raynovation_learning_completions lc
-       join raynovation_learning_tasks lt on lt.id = lc.task_id
-       where lc.student_user_id = st.user_id and lt.cohort_id = ${cohortId} and lt.status = 'published') as completed_count
+      work.task_count, work.completed_count, work.pending_count
     from latest
     join raynovation_students st on st.email = lower(latest.email)
     join "user" u on u.id = st.user_id
+    cross join lateral (
+      select count(*) filter (where t.status = 'published')::int as task_count,
+        count(*) filter (where t.status = 'published' and
+          (p.completed_at is not null or sub.review_state = 'reviewed'))::int as completed_count,
+        count(*) filter (where p.review_state = 'pending' or sub.review_state = 'submitted')::int as pending_count
+      from raynovation_learning_tasks t
+      left join raynovation_learning_completions p on p.task_id = t.id and p.student_user_id = st.user_id
+      left join lateral (
+        select review_state from raynovation_learning_submissions
+        where task_id = t.id and student_user_id = st.user_id order by version desc limit 1
+      ) sub on true
+      where t.cohort_id = ${cohortId} and t.archived_at is null
+    ) work
     where latest.status in ('accepted', 'selected') and latest.track_key = any($1::text[])
     order by latest.track_label, u.name, st.email
   `, [keys]);
@@ -64,7 +73,7 @@ export async function listTrainerStudentWork(userId, trackKeys) {
       from raynovation_learning_completions p
       join raynovation_learning_tasks t on t.id = p.task_id
       join raynovation_cohorts c on c.id = t.cohort_id
-      where p.student_user_id = $1 and c.track_key = any($2::text[]) and t.kind <> 'quiz'
+      where p.student_user_id = $1 and c.track_key = any($2::text[]) and t.archived_at is null
       order by p.completed_at desc, t.id desc
     `, [userId, keys]),
     query(`
@@ -74,7 +83,7 @@ export async function listTrainerStudentWork(userId, trackKeys) {
       from raynovation_learning_submissions s
       join raynovation_learning_tasks t on t.id = s.task_id
       join raynovation_cohorts c on c.id = t.cohort_id
-      where s.student_user_id = $1 and c.track_key = any($2::text[])
+      where t.archived_at is null and s.student_user_id = $1 and c.track_key = any($2::text[])
         and not exists (select 1 from raynovation_learning_submissions newer
           where newer.task_id = s.task_id and newer.student_user_id = s.student_user_id and newer.version > s.version)
       order by s.submitted_at desc, s.id desc

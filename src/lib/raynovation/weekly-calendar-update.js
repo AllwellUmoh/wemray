@@ -6,14 +6,14 @@ export async function insertWeeklyMaterials(client, cohort, status = 'draft', fr
   const result = await client.query(`
     insert into raynovation_learning_tasks
       (cohort_id, template_key, kind, title, instructions, resources, submission_mode, release_at, due_at, status)
-    select $1, x.key, x.kind, x.title, x.instructions, x.resources, coalesce(x.submission_mode, 'complete'),
+    select $1, x.key, x.kind, x.title, x.instructions, x.resources, coalesce(x."submissionMode", 'complete'),
       (x.date + time '09:00') at time zone $2,
-      case when x.due_date is null then null else (x.due_date + time '00:00') at time zone $2 end, $3
+      case when x."dueDate" is null then null else (x."dueDate" + time '00:00') at time zone $2 end, $3
     from jsonb_to_recordset($4::jsonb)
       as x(key text, kind text, title text, instructions text, resources jsonb, date date,
-        due_date date, submission_mode text)
+        "dueDate" date, "submissionMode" text)
     on conflict (cohort_id, template_key) do nothing returning id
-  `, [cohort.id, cohort.time_zone, status, JSON.stringify(items)]);
+  `, [cohort.id, 'Africa/Lagos', status, JSON.stringify(items)]);
   return result.rowCount;
 }
 
@@ -24,7 +24,7 @@ export async function upgradeWeeklyCalendars(pool) {
     await client.query('select pg_advisory_xact_lock(781623905)');
     const cohorts = (await client.query(`
       select id::text, track_key, to_char(start_date, 'YYYY-MM-DD') as start_date, duration_weeks, time_zone, status,
-        to_char(now() at time zone time_zone, 'YYYY-MM-DD') as today
+        to_char(now() at time zone 'Africa/Lagos', 'YYYY-MM-DD') as today
       from raynovation_cohorts where status in ('draft', 'published') and duration_weeks = 6
         and track_key in ('web-design-development','graphics-product-design','ai-essential','digital-marketing')
       order by id
@@ -48,7 +48,7 @@ export async function upgradeWeeklyCalendars(pool) {
             or (t.template_key ~ '^week-[1-5]-tuesday$' and t.kind = 'video' and t.resources = '[]'::jsonb))
           and not exists (select 1 from raynovation_learning_completions p where p.task_id = t.id)
           and not exists (select 1 from raynovation_learning_submissions s where s.task_id = t.id)
-      `, [cohort.id, cohort.time_zone, cohort.today]);
+      `, [cohort.id, 'Africa/Lagos', cohort.today]);
       archived += retired.rowCount;
       // The older Digital Marketing starter moved Wednesday practice to Tuesday.
       // Put untouched practice on Friday, keeping its publication state.
@@ -60,7 +60,7 @@ export async function upgradeWeeklyCalendars(pool) {
           and (t.release_at at time zone $2)::date >= $3::date
           and not exists (select 1 from raynovation_learning_completions p where p.task_id = t.id)
           and not exists (select 1 from raynovation_learning_submissions s where s.task_id = t.id)
-      `, [cohort.id, cohort.time_zone, cohort.today]);
+      `, [cohort.id, 'Africa/Lagos', cohort.today]);
     }
     await client.query('commit');
     return { created, archived };
@@ -79,7 +79,7 @@ export async function upgradeWeeklyFridayTasks(pool) {
     await client.query('select pg_advisory_xact_lock(781623906)');
     const cohorts = (await client.query(`
       select id::text, track_key, to_char(start_date, 'YYYY-MM-DD') as start_date, duration_weeks, time_zone, status,
-        to_char(now() at time zone time_zone, 'YYYY-MM-DD') as today
+        to_char(now() at time zone 'Africa/Lagos', 'YYYY-MM-DD') as today
       from raynovation_cohorts where status in ('draft', 'published') and duration_weeks = 6
         and track_key in ('web-design-development','graphics-product-design','ai-essential','digital-marketing')
       order by id
@@ -131,7 +131,7 @@ export async function upgradeWeeklyFridayTasks(pool) {
             rubric = '[]'::jsonb, release_at = ($5::date + time '09:00') at time zone $6,
             due_at = ($7::date + time '00:00') at time zone $6, updated_at = now()
           where id = $1
-        `, [old.id, item.key, item.title, item.instructions, item.date, cohort.time_zone, dueDate]);
+        `, [old.id, item.key, item.title, item.instructions, item.date, 'Africa/Lagos', dueDate]);
 
         if (completed.rowCount) {
           await client.query(`

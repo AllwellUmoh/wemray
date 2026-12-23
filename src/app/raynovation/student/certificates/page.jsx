@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
-import { Award } from 'lucide-react';
+import './certificate.css';
+import Image from 'next/image';
+import { Award, BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
 import { pool } from '@/lib/db';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
@@ -28,14 +30,30 @@ export default async function StudentCertificatesPage() {
         </p>
       </section> : <section className="rl-task-panel"><p>Your track calendar has not been published yet.</p></section>}
       {certificates.map((certificate) => <section className="rl-task-panel rl-print-certificate" key={certificate.reference}>
-        <div className="rl-certificate">
-          <Award size={32} aria-hidden="true" />
-          <p>WEMRAY · RAYNOVATION</p><h2>Certificate of completion</h2>
-          <span>Presented to</span><strong>{certificate.recipient_name}</strong>
-          <span>for completing {certificate.track_label}</span>
-          <small>Issued {new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Africa/Lagos' }).format(new Date(certificate.issued_at))}</small>
-          <small>Reference {certificate.reference}</small>
-        </div>
+        <article className="credential" aria-label={'Certificate for ' + certificate.recipient_name}>
+          <div className="credential-frame">
+            <header>
+              <span><Image src="/logo.png" width={44} height={44} alt="" />WEMRAY</span>
+              <b>RAYNOVATION</b>
+            </header>
+            <div className="credential-heading">
+              <h2>Certificate</h2>
+              <span>of completion</span>
+            </div>
+            <div className="credential-recipient">
+              <p>Presented to</p>
+              <strong className={certificate.recipient_name.length > 38 ? 'long-name' : ''}>{certificate.recipient_name}</strong>
+              <p>for successfully completing the Raynovation programme in</p>
+              <b>{certificate.track_label}</b>
+            </div>
+            <footer>
+              <div><span>Issued on</span>{new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Africa/Lagos' }).format(new Date(certificate.issued_at))}</div>
+              <div className="credential-seal"><BadgeCheck aria-hidden="true" strokeWidth={1.4} /></div>
+              <div><span>Certificate ID</span>{certificate.reference}</div>
+            </footer>
+            <small>Wemray Technology in partnership with Nexab Solutions Ltd</small>
+          </div>
+        </article>
         <div className="rl-print-action"><PrintCertificateButton /></div>
       </section>)}
     </div>

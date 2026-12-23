@@ -6,7 +6,8 @@ import { canManageRaynovationTrack, requireRaynovationStaff, trainerPath } from 
 import { isCalendarId, isDateOnly, isCalendarTime } from '@/lib/raynovation/learning-calendar';
 import { calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort } from '@/lib/raynovation/learning-calendar-data';
 import { LEARNING_KINDS } from '@/lib/raynovation/learning-tasks';
-import { reviewLearningWork } from '@/lib/raynovation/learning-workflow';
+import { TASK_ZONE, deadlineWindow } from '@/lib/raynovation/task-deadlines';
+import { parseManualScore, reviewLearningWork } from '@/lib/raynovation/learning-workflow';
 import { isWeekday, parseLearningQuiz } from '@/lib/raynovation/track-calendar';
 import { hasTrackCurriculum } from '@/lib/raynovation/track-curriculum';
 import { insertTrackActivities } from '@/lib/raynovation/track-calendar-seed';
@@ -81,7 +82,7 @@ async function perform(work) {
 function refresh(taskId = null) {
   revalidatePath('/admin/raynovation/tasks');
   if (taskId) revalidatePath('/admin/raynovation/tasks/' + taskId);
-  revalidatePath('/trainer/tasks');
+  revalidatePath('/trainer', 'layout');
   if (taskId) revalidatePath('/trainer/tasks/' + taskId);
   revalidatePath('/admin/raynovation/calendar', 'layout');
   revalidatePath('/trainer/calendar', 'layout');
@@ -132,13 +133,16 @@ export async function saveLearningTaskAction(_state, data) {
       throw new CalendarInputError('Use a viewing time from 1 to 480 minutes and keep the text alternative under 10,000 characters.');
     }
     const release = dateTime(data, 'release_date', 'release_time');
-    const due = dateTime(data, 'due_date', 'due_time', mode !== 'submit');
-    if (!isWeekday(release.date) || (due && !isWeekday(due.date))) {
-      throw new CalendarInputError('Learning activities must open and be due on weekdays.');
+    const due = dateTime(data, 'due_date', 'due_time');
+    if (!isWeekday(release.date)) throw new CalendarInputError('Choose a weekday to open the activity.');
+    const deadline = deadlineWindow(release.date);
+    const cutoff = deadline.end + '00:00';
+    if ((deadline.fixed && due.date + due.time !== cutoff) || (deadline.capped && due.date + due.time > cutoff)) {
+      throw new CalendarInputError('Check the weekly cutoff in Lagos time.');
     }
-    const releaseAt = await calendarStart(client, release.date, release.time, cohort.time_zone);
-    const dueAt = due ? await calendarStart(client, due.date, due.time, cohort.time_zone) : null;
-    if (dueAt && dueAt < releaseAt) throw new CalendarInputError('The deadline must be on or after the release time.');
+    const releaseAt = await calendarStart(client, release.date, release.time, TASK_ZONE);
+    const dueAt = await calendarStart(client, due.date, due.time, TASK_ZONE);
+    if (dueAt <= releaseAt) throw new CalendarInputError('The deadline must be after the release time.');
     if (existing && (status === 'draft' || mode !== existing.submission_mode || kind !== existing.kind)) {
       const activity = await client.query(`
         select 1 from raynovation_learning_submissions where task_id = $1
@@ -219,13 +223,23 @@ export async function reviewLearningSubmissionAction(_state, data) {
       join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t`, [taskId]);
     if (!access.rows[0] || !canManageRaynovationTrack(staff, access.rows[0].track_key)) throw new CalendarInputError('You do not have access to this task.');
     const state = field(data, 'review_state');
+    if (field(data, 'step') === 'review') {
+      const feedback = reviewText(data);
+      const saved = await client.query(`update raynovation_learning_submissions s set review_draft = $3, draft_by = $4
+        where s.task_id = $1 and s.id = $2 and not exists (
+          select 1 from raynovation_learning_submissions newer where newer.task_id = s.task_id
+          and newer.student_user_id = s.student_user_id and newer.version > s.version)`, [taskId, submissionId, feedback, staff.user.id]);
+      if (!saved.rowCount) throw new CalendarInputError('Only the latest submission can be reviewed.');
+      return { draft: feedback };
+    }
     return reviewLearningWork(client, {
       taskId, submissionId, state, feedback: field(data, 'feedback'),
-      rawScore: field(data, 'score'), rawCriterionScores: field(data, 'criterion_scores'),
+      rawScore: field(data, 'score'), reviewer: staff.user,
       revised: state === 'returned' ? dateTime(data, 'revised_due_date', 'revised_due_time', true) : null,
     });
   });
   if (response.error) return response;
+  if (response.result.draft) return response.result;
   refresh(response.result.taskId);
   redirect(trainerPath(staff, '/admin/raynovation/tasks/' + response.result.taskId + '/submissions/' + response.result.submissionId + '?saved=1'));
 }
@@ -235,24 +249,34 @@ export async function reviewLearningCompletionAction(_state, data) {
   const response = await perform(async (client) => {
     const taskId = idField(data, 'task_id');
     const studentUserId = field(data, 'student_user_id');
-    const scoreText = field(data, 'score');
-    const feedback = field(data, 'feedback');
     if (!studentUserId || studentUserId.length > 128) throw new CalendarInputError('Choose a valid student completion.');
-    const score = Number(scoreText);
-    if (!scoreText || !Number.isFinite(score) || score < 0 || score > 100) throw new CalendarInputError('Enter a score between 0 and 100.');
-    if (!feedback || feedback.length > 10000) throw new CalendarInputError('Add feedback for the student.');
+    const feedback = reviewText(data);
     const task = await client.query(`select c.track_key, t.kind, t.submission_mode from raynovation_learning_tasks t
       join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t`, [taskId]);
     if (!task.rows[0] || !canManageRaynovationTrack(staff, task.rows[0].track_key)) throw new CalendarInputError('You do not have access to this task.');
-    if (task.rows[0].submission_mode !== 'complete' || task.rows[0].kind === 'quiz') throw new CalendarInputError('This activity is not reviewed as a completion.');
+    if (task.rows[0].submission_mode !== 'complete') throw new CalendarInputError('This activity is not reviewed as a completion.');
+    if (field(data, 'step') === 'review') {
+      const saved = await client.query(`update raynovation_learning_completions set review_draft = $3, draft_by = $4
+        where task_id = $1 and student_user_id = $2`, [taskId, studentUserId, feedback, staff.user.id]);
+      if (!saved.rowCount) throw new CalendarInputError('This completion is no longer available.');
+      return { draft: feedback };
+    }
+    const score = parseManualScore(field(data, 'score'));
     const updated = await client.query(`update raynovation_learning_completions
-      set review_state = 'reviewed', score = $3, feedback = $4, reviewer_user_id = $5, reviewed_at = now()
-      where task_id = $1 and student_user_id = $2 returning task_id::text`, [taskId, studentUserId, score, feedback, staff.user.id]);
-    if (!updated.rows[0]) throw new CalendarInputError('The student has not marked this task complete.');
+      set review_state = 'reviewed', score = $3, feedback = $4, reviewer_user_id = $5, reviewer_name = $6, reviewed_at = now(), review_draft = null, draft_by = null
+      where task_id = $1 and student_user_id = $2 and review_draft = $4 and draft_by = $5 returning task_id::text`, [taskId, studentUserId, score, feedback, staff.user.id, staff.user.name]);
+    if (!updated.rows[0]) throw new CalendarInputError('Save your current feedback before assigning marks.');
     return taskId;
   });
   if (response.error) return response;
+  if (response.result.draft) return response.result;
   refresh(response.result);
   revalidatePath('/raynovation/student/tasks/' + response.result);
   return { success: true };
+}
+
+function reviewText(data) {
+  const feedback = field(data, 'feedback');
+  if (!feedback || feedback.length > 10000) throw new CalendarInputError('Add feedback for the student before assigning marks.');
+  return feedback;
 }

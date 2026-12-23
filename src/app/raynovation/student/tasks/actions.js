@@ -27,6 +27,7 @@ async function perform(work) {
 
 function finish(taskId, notice) {
   revalidatePath('/raynovation/student', 'layout');
+  revalidatePath('/trainer', 'layout');
   revalidatePath('/admin/raynovation/tasks/' + taskId);
   revalidatePath('/admin/raynovation/tasks');
   redirect('/student/tasks/' + taskId + '?' + notice + '=1');
@@ -49,6 +50,7 @@ export async function toggleCalendarTaskAction(_state, data) {
   }));
   if (response.error) return response;
   revalidatePath('/raynovation/student', 'layout');
+  revalidatePath('/trainer', 'layout');
   revalidatePath('/admin/raynovation/tasks/' + response.result);
   return { completed };
 }

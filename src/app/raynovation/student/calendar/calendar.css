@@ -85,14 +85,3 @@
 .rl-calendar-check span { color: #a12a22; }
 .rl-quiz-question { display: grid; gap: 10px; margin: 0; padding: 15px; border: 1px solid #e2dcef; border-radius: 11px; }
 .rl-quiz-question legend { padding: 0 5px; font-weight: 700; color: #21165c; }
-.rl-certificate { display: grid; justify-items: center; gap: 10px; padding: clamp(24px, 5vw, 64px) 16px; border: 3px double #7255ca; color: #21165c; text-align: center; background: #fcfbff; }
-.rl-certificate p, .rl-certificate h2 { margin: 0; }
-.rl-certificate strong { font-size: clamp(24px, 5vw, 42px); }
-.rl-certificate small { overflow-wrap: anywhere; }
-.rl-print-action { margin-top: 14px; }
-@media print {
-  .ryst-sidebar, .ryst-topbar, .ryst-footer, .rl-student-heading, .rl-print-action,
-  .rl-student-tasks > .rl-task-panel:not(.rl-print-certificate) { display: none !important; }
-  .ryst-dashboard, .ryst-main, .ryst-content, .rl-print-certificate { display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
-  .rl-print-certificate { break-after: page; border: 0 !important; }
-}

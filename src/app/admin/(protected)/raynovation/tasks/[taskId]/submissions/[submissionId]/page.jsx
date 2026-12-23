@@ -9,11 +9,11 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Review Student Work | Wemray Admin' };
 
 export default async function ReviewSubmissionPage({ params, searchParams }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { taskId, submissionId } = await params;
   if (!isCalendarId(taskId) || !isCalendarId(submissionId)) notFound();
   const [task, submission, search] = await Promise.all([
-    getAdminLearningTask(taskId), getAdminTaskSubmission(taskId, submissionId), searchParams,
+    getAdminLearningTask(taskId), getAdminTaskSubmission(taskId, submissionId, admin.user.id), searchParams,
   ]);
   if (!task || !submission) notFound();
   const snapshot = submission.task_snapshot;

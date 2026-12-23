@@ -8,6 +8,7 @@ import { getCollaborationTeam } from '@/lib/raynovation/collaboration';
 import { pool } from '@/lib/db';
 import StudentDashboardShell from '../../StudentDashboardShell';
 import { CompletionForm, SubmissionForm } from '../StudentTaskForms';
+import TaskTime from '../TaskTime';
 import LearningQuizForm from '../LearningQuizForm';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export default async function StudentActivityPage({ params, searchParams }) {
     ? await getCollaborationTeam(pool, taskId, student.user_id) : [];
   const history = task.submission_mode === 'submit' ? await getStudentTaskHistory(taskId, student.user_id) : [];
   const latest = history[0] || null;
-  const questions = task.kind === 'quiz' && task.is_open && !task.completed_at
+  const questions = task.kind === 'quiz' && task.is_open && !task.is_submission_closed && !task.completed_at
     ? await getLearningQuizQuestions(taskId) : [];
   const state = learningTaskState(task);
   return <StudentDashboardShell student={student} activeSection="tasks">
@@ -38,9 +39,8 @@ export default async function StudentActivityPage({ params, searchParams }) {
       {search?.updated === '1' ? <p className="rl-task-success" role="status">Activity status updated.</p> : null}
       <section className="rl-task-panel">
         <h2>Activity details</h2>
-        <p className="rl-calendar-muted">Opens {formatTaskMoment(task.release_at, task.time_zone)} · {task.time_zone}</p>
-        {task.due_at ? <p className="rl-calendar-muted">Due {formatTaskMoment(task.due_at, task.time_zone)}
-          {task.is_submission_closed ? ' · Submission deadline passed.' : task.is_overdue ? ' · Late submissions are accepted.' : ''}</p> : null}
+        <p className="rl-calendar-muted">Opens <TaskTime value={task.release_at} /></p>
+        {task.due_at ? <p className="rl-calendar-muted">Due <TaskTime value={task.due_at} /></p> : null}
         {task.status === 'cancelled' ? <p className="rl-task-notice">This activity has been cancelled.</p>
           : !task.is_open ? <p className="rl-task-notice">This activity will be available when it opens.</p> : <>
           <p className="rl-task-text">{task.instructions}</p>
@@ -56,18 +56,18 @@ export default async function StudentActivityPage({ params, searchParams }) {
             <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label} ↗</a>)}</div> : null}
           {task.text_alternative ? <details className="rl-task-feedback"><summary>Text alternative</summary><p className="rl-task-text">{task.text_alternative}</p></details> : null}
           {task.reflection ? <div className="rl-task-feedback"><strong>Your reflection</strong><p className="rl-task-text">{task.reflection}</p></div> : null}
-          {task.completed_at && task.kind !== 'quiz' ? <div className="rl-task-feedback">
-            <strong>{task.review_state === 'reviewed' ? 'Trainer review' : 'Waiting for trainer review'}</strong>
+          {task.completed_at && task.submission_mode === 'complete' ? <div className="rl-task-feedback">
+            <strong>{task.review_state === 'reviewed' ? (task.completion_reviewer ? 'Marked by ' + task.completion_reviewer : 'Review') : 'Awaiting review'}</strong>
             {task.review_state === 'reviewed' ? <>
-              {task.completion_score != null ? <p className="rl-task-text"><strong>Score: {task.completion_score} / 100</strong></p> : null}
+              {task.completion_score != null ? <p className="rl-task-text"><strong>Mark · {Number(task.completion_score)}%</strong></p> : null}
               {task.completion_feedback ? <p className="rl-task-text">{task.completion_feedback}</p> : null}
               {task.completion_reviewed_at ? <small>Reviewed {formatTaskMoment(task.completion_reviewed_at, task.time_zone)}</small> : null}
-            </> : <p className="rl-task-text">Your trainer will review this activity and share a score and feedback here.</p>}
+            </> : <p className="rl-task-text">Your mark and feedback will appear here after review.</p>}
           </div> : null}
-          {task.kind === 'quiz' ? task.completed_at
-            ? <p className="rl-task-success">Quiz completed · {task.quiz_score} / 100</p>
-            : questions.length ? <LearningQuizForm taskId={taskId} questions={questions} /> : <p className="rl-task-notice">Quiz questions are being prepared.</p>
-            : task.submission_mode === 'complete' ? <CompletionForm taskId={taskId} completed={Boolean(task.completed_at)} video={task.kind === 'video'} /> : null}
+          {!task.is_submission_closed && task.kind === 'quiz' && !task.completed_at
+            ? questions.length ? <LearningQuizForm taskId={taskId} questions={questions} /> : <p className="rl-task-notice">Quiz questions are being prepared.</p>
+            : !task.is_submission_closed && task.kind !== 'quiz' && task.submission_mode === 'complete' && !task.review_started && state !== 'reviewed'
+              ? <CompletionForm taskId={taskId} completed={Boolean(task.completed_at)} video={task.kind === 'video'} /> : null}
         </>}
       </section>
       {history.length ? <section className="rl-task-panel"><h2>Submission history</h2>
@@ -76,8 +76,8 @@ export default async function StudentActivityPage({ params, searchParams }) {
           <small>{formatTaskMoment(item.submitted_at, task.time_zone)}</small>
           {item.response_text ? <p className="rl-task-text">{item.response_text}</p> : null}
           {item.response_url ? <a href={item.response_url} target="_blank" rel="noopener noreferrer">Open submitted link ↗</a> : null}
-          {item.feedback ? <div className="rl-task-feedback"><strong>Team feedback</strong><p className="rl-task-text">{item.feedback}</p>
-            {item.score != null ? <p>Score: {item.score} / 100</p> : null}</div> : null}
+          {item.feedback ? <div className="rl-task-feedback"><strong>{item.reviewer_name ? (item.review_state === 'returned' ? 'Returned by ' : 'Marked by ') + item.reviewer_name : 'Feedback'}</strong><p className="rl-task-text">{item.feedback}</p>
+            {item.score != null ? <p>Mark · {Number(item.score)}%</p> : null}</div> : null}
         </article>)}
       </section> : null}
       {task.is_open && !task.is_submission_closed && task.submission_mode === 'submit' && (task.kind !== 'collaboration' || team.length >= 2)

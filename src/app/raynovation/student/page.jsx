@@ -5,7 +5,8 @@ import StudentDashboardShell from './StudentDashboardShell';
 import { requireRaynovationStudent } from '@/lib/raynovation/student-auth';
 import { getRaynovationQuizAlert, getRaynovationStudentQuiz } from '@/lib/raynovation/student-quiz';
 import { getStudentCalendar } from '@/lib/raynovation/learning-calendar-data';
-import { listStudentLearningTasks, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
+import TaskTime from './tasks/TaskTime';
+import { listStudentLearningTasks } from '@/lib/raynovation/learning-tasks-data';
 import { formatCalendarDate, formatCalendarTime } from '@/lib/raynovation/learning-calendar';
 import { getTrackSwitchingState } from '@/lib/raynovation/track-switching';
 import { listRaynovationTracks } from '@/lib/raynovation/tracks';
@@ -61,7 +62,7 @@ export default async function RaynovationStudentDashboardPage() {
           <span className="rl-overview-icon" aria-hidden="true"><ListChecks size={22} /></span>
           <div><span className="ryst-eyebrow">LEARNING TASKS</span>
             <h2>{tasks[0]?.title || 'Your learning tasks'}</h2>
-            <p>{tasks[0] ? (tasks[0].due_at ? 'Due ' : 'Opens ') + formatTaskMoment(tasks[0].due_at || tasks[0].release_at, tasks[0].time_zone)
+            <p>{tasks[0] ? <>Due <TaskTime value={tasks[0].due_at} /></>
               : 'Find published videos, practice and projects for your cohort.'}</p>
           </div>
           <Link href="/student/tasks">View tasks →</Link>

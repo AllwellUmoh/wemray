@@ -24,7 +24,8 @@
 .ryst-alert{margin:0;padding:12px 13px;border:1px solid #f0d6d2;border-radius:9px;background:#fff8f7;color:#a33129;font-size:12px;line-height:1.55}
 .ryst-alert-success{border-color:#cbe9dc;background:#f3fbf7;color:#176746}
 .ryst-dashboard{display:grid;min-height:100svh;grid-template-columns:248px minmax(0,1fr)}
-.ryst-sidebar{position:sticky;top:0;display:flex;height:100svh;min-height:580px;flex-direction:column;padding:25px 17px 17px;border-right:1px solid #e8e7f0;background:#fff}
+.ryst-sidebar{position:sticky;top:0;display:flex;height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c4b6f2 transparent;flex-direction:column;padding:25px 17px 17px;border-right:1px solid #e8e7f0;background:#fff}
+.ryst-sidebar > * { flex-shrink:0; }
 .ryst-sidebar-brand{gap:8px;font-size:11px;letter-spacing:.09em}
 .ryst-sidebar-brand>span{width:32px;height:32px}
 .ryst-sidebar-brand small{font-size:7px}

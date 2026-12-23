@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { deadlineWindow } from '@/lib/raynovation/task-deadlines';
 import { CAPSTONE_RUBRIC } from '@/lib/raynovation/learning-tasks';
 import { generateTrackActivitiesAction, reviewLearningCompletionAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
 import { hasTrackCurriculum } from '@/lib/raynovation/track-curriculum';
@@ -28,12 +29,13 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
   const [state, action, pending] = useActionState(saveLearningTaskAction, null);
   const firstCohort = task?.cohort_id || initialCohort || cohorts[0]?.id || '';
   const firstDate = task?.release_date || initialDate || cohorts.find((c) => c.id === firstCohort)?.start_date || '';
+  const initialDeadline = deadlineWindow(firstDate);
   const [fields, setFields] = useState({
     cohort_id: firstCohort, kind: task?.kind || 'practice', title: task?.title || '',
     instructions: task?.instructions || '', submission_mode: task?.submission_mode || 'complete',
     graded: task?.graded || false, status: task?.status || 'draft',
     release_date: firstDate, release_time: task?.release_time || '09:00',
-    due_date: task?.due_date || '', due_time: task?.due_time || '',
+    due_date: task?.due_date || initialDeadline?.end || '', due_time: task?.due_time || '00:00',
     suggested_minutes: task?.suggested_minutes == null ? '' : String(task.suggested_minutes),
     text_alternative: task?.text_alternative || '',
     rubric: (task?.rubric || []).map((item) => item.label + ' = ' + item.weight).join('\n'),
@@ -45,6 +47,7 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
   function change(event) {
     const { name, value, type, checked } = event.target;
     setFields((old) => ({ ...old, [name]: type === 'checkbox' ? checked : value,
+      ...(name === 'release_date' && deadlineWindow(value) ? { due_date: deadlineWindow(value).end, due_time: '00:00' } : {}),
       ...(name === 'kind' && value === 'quiz' ? { submission_mode: 'complete', graded: false } : {}) }));
   }
   function resourceChange(index, key, value) {
@@ -56,7 +59,7 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
   function select(name, children, props = {}) {
     return <select name={name} value={fields[name]} onChange={change} {...props}>{children}</select>;
   }
-  const cohort = cohorts.find((item) => item.id === fields.cohort_id);
+  const deadline = deadlineWindow(fields.release_date);
   return (
     <form className="rl-form" action={action}>
       {task ? <input type="hidden" name="task_id" value={task.id} /> : null}
@@ -81,10 +84,10 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
           {task && task.status !== 'draft' ? <option value="cancelled">Cancelled</option> : null}</>)}</Field>
         <Field label="Opens on">{input('release_date', { type: 'date', required: true })}</Field>
         <Field label="Opens at">{input('release_time', { type: 'time', required: true })}</Field>
-        <Field label="Due date" hint="Required for submitted work.">{input('due_date', { type: 'date', required: fields.submission_mode === 'submit' })}</Field>
-        <Field label="Due time">{input('due_time', { type: 'time', required: fields.submission_mode === 'submit' || Boolean(fields.due_date) })}</Field>
+        <Field label="Due date">{input('due_date', { type: 'date', required: true, readOnly: deadline?.fixed, min: fields.release_date, max: deadline?.capped ? deadline.end : undefined })}</Field>
+        <Field label="Due time">{input('due_time', { type: 'time', required: true, readOnly: deadline?.fixed, max: deadline?.capped && fields.due_date === deadline.end ? '00:00' : undefined })}</Field>
       </div>
-      <p className="rl-muted">Dates and times use {cohort?.time_zone || 'the cohort timezone'}. Published activities open at the selected time.</p>
+      <p className="rl-muted">All task times use Lagos time (WAT). {deadline?.fixed ? 'Tuesday tasks close at midnight after Wednesday.' : deadline?.capped ? 'Friday tasks must close by Sunday at 12:00 AM.' : 'Every activity needs a deadline.'}</p>
       {fields.kind === 'quiz' ? <fieldset className="rl-form-section">
         <legend>Quiz questions</legend>
         {questions.map((question, index) => <div className="rl-form-section" key={index}>
@@ -124,7 +127,7 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
       <fieldset className="rl-form-section">
         <legend>Grading</legend>
         <label className="rl-check"><input type="checkbox" name="graded" checked={fields.graded && fields.submission_mode === 'submit'}
-          disabled={fields.submission_mode !== 'submit'} onChange={change} /> Grade submitted work</label>
+          disabled={fields.submission_mode !== 'submit'} onChange={change} /> Add a rubric to guide the manual review</label>
         {fields.graded && fields.submission_mode === 'submit' ? <>
           <Field label="Rubric criteria" hint="Optional. Enter one criterion and weight per line. Weights must total 100." wide>
             <textarea name="rubric" value={fields.rubric} onChange={change} rows={5} placeholder="Copywriting = 20" />
@@ -141,66 +144,55 @@ export function TaskForm({ cohorts, task = null, initialCohort = '', initialDate
 }
 
 export function ReviewForm({ submission }) {
-  const [state, action, pending] = useActionState(reviewLearningSubmissionAction, null);
-  const snapshot = submission.task_snapshot;
-  const [outcome, setOutcome] = useState(submission.review_state === 'returned' ? 'returned' : 'reviewed');
-  const [feedback, setFeedback] = useState(submission.feedback || '');
-  const [score, setScore] = useState(submission.score == null ? '' : String(submission.score));
-  const [scores, setScores] = useState((snapshot.rubric || []).map((_, index) => String(submission.criterion_scores?.[index] ?? '')));
-  return (
-    <form className="rl-form" action={action}>
-      <input type="hidden" name="task_id" value={submission.task_id} />
-      <input type="hidden" name="submission_id" value={submission.id} />
-      <input type="hidden" name="criterion_scores" value={JSON.stringify(scores.map((s) => s === '' ? null : Number(s)))} />
-      <Field label="Review outcome">
-        <select name="review_state" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
-          <option value="reviewed">Review and complete</option><option value="returned">Return for revision</option>
-        </select>
-      </Field>
-      {outcome === 'returned' ? <div className="rl-field-grid">
-        <Field label="Revised due date" hint="Optional, in the cohort timezone."><input name="revised_due_date" type="date" defaultValue={submission.revised_due_date || ''} /></Field>
-        <Field label="Revised due time"><input name="revised_due_time" type="time" defaultValue={submission.revised_due_time || ''} /></Field>
-      </div> : null}
-      {outcome === 'reviewed' ? snapshot.graded && snapshot.rubric?.length ? <>
-        <div className="rl-field-grid">
-          {snapshot.rubric.map((item, index) => <Field key={index} label={item.label + ' (' + item.weight + '%)'}>
-            <input type="number" min="0" max="100" step="0.01" required value={scores[index]}
-              onChange={(e) => setScores((old) => old.map((s, i) => i === index ? e.target.value : s))} />
-          </Field>)}
-        </div>
-        <button className="rl-text-button" type="button" onClick={() => setScores(snapshot.rubric.map(() => '100'))}>Give full marks</button>
-      </> : <Field label="Score (0–100%)" hint="100% gives full marks.">
-        <input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(e) => setScore(e.target.value)} />
-        <button className="rl-text-button" type="button" onClick={() => setScore('100')}>Give full marks</button>
-      </Field> : null}
-      <Field label="Feedback for the student" wide>
-        <textarea name="feedback" required maxLength={10000} rows={5} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
-      </Field>
-      {state?.error ? <p className="rl-error" role="alert">{state.error}</p> : null}
-      <div><button className="rl-button" disabled={pending}>{pending ? 'Saving…' : 'Save review'}</button></div>
-    </form>
-  );
+  return <ManualReview item={submission} taskId={submission.task_id} submission />;
 }
 
 export function CompletionReviewForm({ taskId, completion }) {
-  const [state, action, pending] = useActionState(reviewLearningCompletionAction, null);
-  const [score, setScore] = useState(completion.score == null ? '' : String(completion.score));
-  const [feedback, setFeedback] = useState(completion.feedback || '');
-  return <form className="rl-form rl-completion-review" action={action}>
+  return <ManualReview item={completion} taskId={taskId} />;
+}
+
+function ManualReview({ taskId, item, submission = false }) {
+  const [state, action, pending] = useActionState(async (previous, data) => {
+    const save = submission ? reviewLearningSubmissionAction : reviewLearningCompletionAction;
+    const result = await save(previous, data);
+    if (result?.draft) { setEditing(false); setScore(''); }
+    return result;
+  }, item.draft ? { draft: item.draft } : null);
+  const [feedback, setFeedback] = useState(item.draft || item.feedback || '');
+  const [score, setScore] = useState('');
+  const [returning, setReturning] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const marking = !editing && !returning && state?.draft === feedback.trim();
+  const rubric = item.task_snapshot?.rubric;
+  return <form className="rl-form rl-manual-review" action={action}>
     <input type="hidden" name="task_id" value={taskId} />
-    <input type="hidden" name="student_user_id" value={completion.student_user_id} />
-    <div className="rl-field-grid">
-      <Field label="Score (0–100%)" hint="100% gives full marks.">
-        <input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(event) => setScore(event.target.value)} />
-        <button className="rl-text-button" type="button" onClick={() => setScore('100')}>Give full marks</button>
-      </Field>
-      <Field label="Review status"><input value={completion.review_state === 'reviewed' ? 'Reviewed' : 'Waiting for review'} readOnly /></Field>
-    </div>
-    <Field label="Feedback for the student" wide>
-      <textarea name="feedback" required maxLength={10000} rows={4} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
+    {submission ? <input type="hidden" name="submission_id" value={item.id} />
+      : <input type="hidden" name="student_user_id" value={item.student_user_id} />}
+    <input type="hidden" name="step" value={returning ? 'return' : marking ? 'mark' : 'review'} />
+    <input type="hidden" name="review_state" value={returning ? 'returned' : 'reviewed'} />
+    {item.score != null ? <strong>Published mark · {Number(item.score)}%</strong> : null}
+    {rubric?.length ? <div className="rl-muted">Review criteria
+      <ul>{rubric.map((entry, i) => <li key={i}>{entry.label} · {entry.weight}%</li>)}</ul></div> : null}
+    <Field label="1. Review the work and write feedback" wide>
+      <textarea name="feedback" required maxLength={10000} rows={4} value={feedback} readOnly={marking || pending}
+        onChange={(e) => { setEditing(true); setFeedback(e.target.value); }} />
     </Field>
+    {submission && !marking ? <label className="rl-check"><input type="checkbox" checked={returning}
+      disabled={pending} onChange={(e) => setReturning(e.target.checked)} /> Return for revision without a mark</label> : null}
+    {returning ? <div className="rl-field-grid">
+      <Field label="Revised due date" hint="Optional, in Lagos time."><input name="revised_due_date" type="date" defaultValue={item.revised_due_date || ''} /></Field>
+      <Field label="Revised due time"><input name="revised_due_time" type="time" defaultValue={item.revised_due_time || ''} /></Field>
+    </div> : null}
+    {marking ? <>
+      <Field label="2. Assign a mark (%)"><input name="score" type="number" min="0" max="100" step="0.01"
+        required value={score} onChange={(e) => setScore(e.target.value)} /></Field>
+      <div className="rl-form-actions">
+        <button type="button" className="rl-outline-button" disabled={pending} onClick={() => setScore('100')}>Give full marks</button>
+        <button type="button" className="rl-text-button" disabled={pending} onClick={() => { setEditing(true); setScore(''); }}>Edit feedback</button>
+      </div>
+    </> : null}
     {state?.error ? <p className="rl-error" role="alert">{state.error}</p> : null}
-    {state?.success ? <p className="rl-success" role="status">Score and feedback saved for the student.</p> : null}
-    <button className="rl-outline-button" type="submit" disabled={pending}>{pending ? 'Saving…' : completion.review_state === 'reviewed' ? 'Update review' : 'Save score and feedback'}</button>
+    {state?.success && !editing ? <p className="rl-success" role="status">Feedback and mark published.</p> : null}
+    <div><button className="rl-button" disabled={pending}>{pending ? 'Saving…' : returning ? 'Return with feedback' : marking ? 'Publish feedback and mark' : 'Save review and continue to marks'}</button></div>
   </form>;
 }

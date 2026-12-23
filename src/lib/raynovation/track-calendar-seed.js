@@ -22,7 +22,7 @@ export async function insertTrackActivities(client, cohort, status = 'draft', { 
       from jsonb_to_recordset($4::jsonb) as x(key text, kind text, title text, instructions text, mode text,
         rubric jsonb, "releaseDate" date, "releaseTime" time, "dueDate" date, "dueTime" time)
       on conflict (cohort_id, template_key) do nothing returning id
-    `, [cohort.id, cohort.time_zone, status, JSON.stringify(original)]);
+    `, [cohort.id, 'Africa/Lagos', status, JSON.stringify(original)]);
     digitalCount = inserted.rowCount;
     items = items.filter((item) => item.kind === 'quiz');
   }
@@ -34,7 +34,7 @@ export async function insertTrackActivities(client, cohort, status = 'draft', { 
     from jsonb_to_recordset($4::jsonb)
       as x(key text, kind text, title text, instructions text, date date, questions jsonb)
     on conflict (cohort_id, template_key) do nothing returning id
-  `, [cohort.id, cohort.time_zone, status, JSON.stringify(items)]);
+  `, [cohort.id, 'Africa/Lagos', status, JSON.stringify(items)]);
   const materials = weekly ? await insertWeeklyMaterials(client, cohort, status) : 0;
   return result.rowCount + digitalCount + materials;
 }
@@ -84,19 +84,15 @@ export async function seedTrackCalendarsInTransaction(client) {
       with moved as (
         select t.id,
           case
-            when extract(isodow from t.release_at at time zone c.time_zone) > 5 then
-              ((t.release_at at time zone c.time_zone)::date
-                - (extract(isodow from t.release_at at time zone c.time_zone)::int - 5)
-                + (t.release_at at time zone c.time_zone)::time) at time zone c.time_zone
+            when extract(isodow from t.release_at at time zone 'Africa/Lagos') > 5 then
+              ((t.release_at at time zone 'Africa/Lagos')::date
+                - (extract(isodow from t.release_at at time zone 'Africa/Lagos')::int - 5)
+                + (t.release_at at time zone 'Africa/Lagos')::time) at time zone 'Africa/Lagos'
             when t.template_key ~ '^week-[0-9]+-wednesday$'
-              and extract(isodow from t.release_at at time zone c.time_zone) = 3
-              then ((t.release_at at time zone c.time_zone) - interval '1 day') at time zone c.time_zone
+              and extract(isodow from t.release_at at time zone 'Africa/Lagos') = 3
+              then ((t.release_at at time zone 'Africa/Lagos') - interval '1 day') at time zone 'Africa/Lagos'
             else t.release_at end as release_at,
-          case when extract(isodow from t.due_at at time zone c.time_zone) > 5 then
-            ((t.due_at at time zone c.time_zone)::date
-              - (extract(isodow from t.due_at at time zone c.time_zone)::int - 5)
-              + (t.due_at at time zone c.time_zone)::time) at time zone c.time_zone
-            else t.due_at end as due_at
+          t.due_at
         from raynovation_learning_tasks t join raynovation_cohorts c on c.id = t.cohort_id
         where c.track_key = 'digital-marketing' and t.template_key ~ '^week-[0-9]+-(wednesday|saturday|project)$'
           and t.release_at > now()
@@ -118,7 +114,7 @@ export async function seedTrackCalendarsInTransaction(client) {
       from jsonb_to_recordset($3::jsonb)
         as x(key text, kind text, title text, instructions text, date date, questions jsonb)
       on conflict (cohort_id, template_key) do nothing returning id
-    `, [referenceCohort.id, referenceCohort.time_zone, JSON.stringify(quizzes)]);
+    `, [referenceCohort.id, 'Africa/Lagos', JSON.stringify(quizzes)]);
     activities += inserted.rowCount;
     return { created, activities };
 }

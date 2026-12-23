@@ -230,11 +230,11 @@ export async function updateCohortAction(_state, data) {
           and status in ('draft', 'published') and archived_at is null
           and not exists (select 1 from raynovation_learning_completions p where p.task_id = t.id)
           and not exists (select 1 from raynovation_learning_submissions s where s.task_id = t.id)
-      `, [id, cohort.time_zone]);
+      `, [id, 'Africa/Lagos']);
       for (const task of tasks.rows) {
         if (task.template_key === 'track-collaboration-weeks-4-6') {
-          const releaseAt = await calendarStart(client, addCalendarDays(startDate, 21), task.release_time, cohort.time_zone);
-          const dueAt = await calendarStart(client, addCalendarDays(startDate, 39), task.due_time || '18:00', cohort.time_zone);
+          const releaseAt = await calendarStart(client, addCalendarDays(startDate, 21), task.release_time, 'Africa/Lagos');
+          const dueAt = await calendarStart(client, addCalendarDays(startDate, 39), task.due_time || '18:00', 'Africa/Lagos');
           await client.query('update raynovation_learning_tasks set release_at = $2, due_at = $3, updated_at = now() where id = $1',
             [task.id, releaseAt, dueAt]);
           continue;
@@ -243,9 +243,9 @@ export async function updateCohortAction(_state, data) {
         const weekOffset = (Number(match[1]) - 1) * 7;
         const isFridayTask = match[2] === 'friday-task';
         const releaseDate = addCalendarDays(startDate, weekOffset + (isFridayTask ? 4 : 1));
-        const releaseAt = await calendarStart(client, releaseDate, task.release_time, cohort.time_zone);
+        const releaseAt = await calendarStart(client, releaseDate, task.release_time, 'Africa/Lagos');
         const dueAt = isFridayTask
-          ? await calendarStart(client, addCalendarDays(startDate, weekOffset + 6), '00:00', cohort.time_zone) : null;
+          ? await calendarStart(client, addCalendarDays(startDate, weekOffset + 6), '00:00', 'Africa/Lagos') : null;
         await client.query('update raynovation_learning_tasks set release_at = $2, due_at = $3, updated_at = now() where id = $1',
           [task.id, releaseAt, dueAt]);
       }

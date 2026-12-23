@@ -55,7 +55,7 @@ export async function createOrPairCollaboration(client, cohortId) {
       returning id::text
     `, [cohortId, 'Collaboration project · Weeks 4–6',
       BRIEFS[cohort.track_key] + ' Submit one shared response or link for your team by Friday of week 6.',
-      release, due, cohort.time_zone])).rows[0];
+      release, due, 'Africa/Lagos'])).rows[0];
   }
   const students = await listTrackStudents(client, cohortId);
   const members = (await client.query(

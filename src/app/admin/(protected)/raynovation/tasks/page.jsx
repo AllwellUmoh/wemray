@@ -1,9 +1,10 @@
+import TaskTime from '@/app/raynovation/student/tasks/TaskTime';
 import Link from 'next/link';
 import { ListChecks, Plus } from 'lucide-react';
 import { requireAdmin } from '@/lib/admin-auth';
 import { listCalendarCohorts } from '@/lib/raynovation/learning-calendar-data';
 import { isCalendarId, isDateOnly } from '@/lib/raynovation/learning-calendar';
-import { listAdminLearningTasks, formatTaskMoment, validLearningKind } from '@/lib/raynovation/learning-tasks-data';
+import { listAdminLearningTasks, validLearningKind } from '@/lib/raynovation/learning-tasks-data';
 import { GenerateTrackActivitiesForm } from './TaskForms';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +38,7 @@ export default async function LearningTasksPage({ searchParams }) {
       </details>
       <section className="rl-panel">
         <div className="rl-panel-heading">
-          <div><h2>Activity library</h2><p className="rl-muted">{tasks.length} activities · {tasks.reduce((n, t) => n + t.pending_count, 0)} awaiting review</p></div>
+          <div><h2>Activity library</h2><p className="rl-muted">{tasks.length} activities · {tasks.reduce((n, t) => n + t.pending_count + t.pending_completion_count, 0)} awaiting review</p></div>
           <Link className="rl-button" href={'/admin/raynovation/tasks/new' + (cohortId ? '?cohort=' + cohortId : '')}><Plus size={16} aria-hidden="true" /> Add activity</Link>
         </div>
         <form className="rl-task-filters" method="get">
@@ -52,16 +53,16 @@ export default async function LearningTasksPage({ searchParams }) {
           </select></label>
           <label className="rl-field"><span>Due from</span><input name="dueFrom" type="date" defaultValue={dueFrom || ''} /></label>
           <label className="rl-field"><span>Due to</span><input name="dueTo" type="date" defaultValue={dueTo || ''} /></label>
-          <label className="rl-field"><span>Submission status</span><select name="reviewState" defaultValue={reviewState || ''}>
+          <label className="rl-field"><span>Review status</span><select name="reviewState" defaultValue={reviewState || ''}>
             <option value="">Any status</option>{['submitted', 'returned', 'reviewed'].map((s) => <option key={s} value={s}>{s}</option>)}
           </select></label>
           <button className="rl-outline-button" type="submit">Filter</button>
         </form>
         {tasks.length ? <div className="rl-list">{tasks.map((task) => (
           <Link className="rl-list-link" key={task.id} href={'/admin/raynovation/tasks/' + task.id}>
-            <span><strong>{task.title}</strong><small>{task.cohort_name} · {task.kind} · {formatTaskMoment(task.due_at || task.release_at, task.time_zone)}</small></span>
+            <span><strong>{task.title}</strong><small>{task.cohort_name} · {task.kind} · Due <TaskTime value={task.due_at} /></small></span>
             <span className="rl-list-meta"><span className={'rl-pill rl-' + task.status}>{task.status}</span>
-              {task.pending_count ? <small>{task.pending_count} to review</small> : null}</span>
+              {task.pending_count + task.pending_completion_count ? <small>{task.pending_count + task.pending_completion_count} to review</small> : null}</span>
           </Link>
         ))}</div> : <p className="rl-muted">No activities match these filters. Add an activity or generate the starter set.</p>}
       </section>
