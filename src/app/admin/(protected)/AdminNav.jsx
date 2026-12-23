@@ -34,6 +34,7 @@ const RAYNOVATION_LINKS = [
   { href: '/admin/raynovation', label: 'Overview', Icon: LayoutDashboard, exact: true },
   { href: '/admin/raynovation-applications', label: 'Applications', Icon: GraduationCap },
   { href: '/admin/raynovation-tracks', label: 'Tracks', Icon: Tags },
+  { href: '/admin/raynovation/trainers', label: 'Trainers', Icon: UsersRound },
   { href: '/admin/raynovation-quizzes', label: 'Quizzes', Icon: ClipboardCheck },
   { href: '/admin/raynovation-community', label: 'Community', Icon: MessageCircle },
   { href: '/admin/raynovation/calendar', label: 'Calendars', Icon: CalendarDays },

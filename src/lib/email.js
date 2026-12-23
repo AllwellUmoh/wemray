@@ -372,6 +372,44 @@ export async function sendEnrolmentReceipt({ enrolment, course, payment }) {
   });
 }
 
+export async function sendRaynovationTrainerInvitationEmail({ email, inviterName, inviteUrl, trackLabel }) {
+  const safeInviter = escapeHtml(inviterName || 'A Raynovation administrator');
+  const safeEmail = escapeHtml(email);
+  const safeUrl = escapeHtml(inviteUrl);
+  const safeTrack = escapeHtml(trackLabel);
+
+  return sendEmail({
+    to: email,
+    subject: `You’re invited to train Raynovation ${safeTrack}`,
+    text: [
+      'Hello,',
+      '',
+      `${inviterName || 'A Raynovation administrator'} has invited you to train the ${trackLabel} track in the Raynovation student programme.`,
+      `Your access is limited to the ${trackLabel} track.`,
+      'Use this secure link to set your password and activate your trainer dashboard:',
+      inviteUrl,
+      '',
+      'This invitation expires in 7 days and can only be used once. If you were not expecting it, you can ignore this email.',
+      '',
+      'Wemray Technology',
+    ].join('\n'),
+    html: emailShell(
+      'Raynovation trainer invitation',
+      `You’re invited to support ${safeTrack}.`,
+      `
+        <p style="margin:0 0 16px;line-height:1.65;color:#656590">
+          ${safeInviter} has invited <strong>${safeEmail}</strong> to train the <strong>${safeTrack}</strong> track in Raynovation.
+          Your dashboard will show the students, calendar and learning activities for this track.
+        </p>
+        <p style="margin:0 0 20px">
+          <a href="${safeUrl}" style="display:inline-block;background:#5125d2;color:#fff;text-decoration:none;padding:13px 21px;border-radius:10px;font-weight:700">Set up trainer access</a>
+        </p>
+        <p style="margin:0;line-height:1.6;color:#656590">This secure invitation expires in <strong>7 days</strong> and can only be used once. If you weren’t expecting it, you can ignore this email.</p>
+      `,
+    ),
+  });
+}
+
 /** Admin notification for a new paid enrolment. */
 export async function sendEnrolmentNotification({ enrolment, course, balanceKobo = 0 }) {
   const adminLink = `${siteUrl()}/admin/enrolments/${enrolment.id}`;

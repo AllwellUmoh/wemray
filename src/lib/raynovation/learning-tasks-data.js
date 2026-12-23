@@ -23,14 +23,16 @@ export function validLearningKind(kind) {
   return LEARNING_KINDS.includes(kind);
 }
 
-export async function listAdminLearningTasks({ cohortId = null, kind = null, status = null, dueFrom = null, dueTo = null, reviewState = null } = {}) {
+export async function listAdminLearningTasks({ cohortId = null, kind = null, status = null, dueFrom = null, dueTo = null, reviewState = null, trackKeys = null } = {}) {
   const result = await query(`
     select ${TASK_FIELDS}, t.quiz_questions,
       (select count(*)::int from raynovation_learning_submissions s
         where s.task_id = t.id and s.review_state = 'submitted'
           and not exists (select 1 from raynovation_learning_submissions newer
             where newer.task_id = s.task_id and newer.student_user_id = s.student_user_id and newer.version > s.version)) as pending_count,
-      (select count(*)::int from raynovation_learning_completions p where p.task_id = t.id) as completion_count
+      (select count(*)::int from raynovation_learning_completions p where p.task_id = t.id) as completion_count,
+      (select count(*)::int from raynovation_learning_completions p
+        where p.task_id = t.id and p.review_state = 'pending' and t.submission_mode = 'complete' and t.kind <> 'quiz') as pending_completion_count
     from raynovation_learning_tasks t join raynovation_cohorts c on c.id = t.cohort_id
     where t.archived_at is null and ($1::bigint is null or t.cohort_id = $1)
       and ($2::text is null or t.kind = $2) and ($3::text is null or t.status = $3)
@@ -41,8 +43,9 @@ export async function listAdminLearningTasks({ cohortId = null, kind = null, sta
         and not exists (select 1 from raynovation_learning_submissions newer
           where newer.task_id = s.task_id and newer.student_user_id = s.student_user_id and newer.version > s.version)
       ))
+      and ($7::text[] is null or c.track_key = any($7::text[]))
     order by t.release_at desc, t.id desc
-  `, [cohortId, kind, status, dueFrom, dueTo, reviewState]);
+  `, [cohortId, kind, status, dueFrom, dueTo, reviewState, Array.isArray(trackKeys) && trackKeys.length ? trackKeys : null]);
   return result.rows;
 }
 
@@ -60,7 +63,11 @@ export async function listStudentLearningTasks(student, taskId = null, { highlig
   if (!['accepted', 'selected'].includes(student.status)) return [];
   try {
     const result = await query(`
-      select ${TASK_FIELDS}, p.completed_at, p.reflection, latest.review_state, latest.score, latest.submitted_at,
+      select ${TASK_FIELDS}, p.completed_at, p.reflection,
+        coalesce(latest.review_state, case when p.completed_at is not null and t.kind <> 'quiz'
+          then case when p.review_state = 'pending' then 'submitted' else p.review_state end end) as review_state,
+        latest.score, latest.submitted_at,
+        p.score as completion_score, p.feedback as completion_feedback, p.reviewed_at as completion_reviewed_at,
         quiz_attempt.score as quiz_score,
         coalesce(latest.revised_due_at, t.due_at) as effective_due_at,
         to_char((case when t.submission_mode = 'submit' and coalesce(latest.revised_due_at, t.due_at) is not null
@@ -133,7 +140,7 @@ export async function listAdminTaskSubmissions(taskId, state = null, search = ''
 
 export async function listAdminTaskCompletions(taskId) {
   const result = await query(`
-    select p.student_user_id, p.reflection, p.completed_at, u.name, st.email
+    select p.student_user_id, p.reflection, p.completed_at, p.review_state, p.score, p.feedback, p.reviewed_at, u.name, st.email
     from raynovation_learning_completions p
     join raynovation_students st on st.user_id = p.student_user_id join "user" u on u.id = st.user_id
     where p.task_id = $1 order by p.completed_at desc

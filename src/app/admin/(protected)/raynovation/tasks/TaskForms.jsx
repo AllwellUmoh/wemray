@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { CAPSTONE_RUBRIC } from '@/lib/raynovation/learning-tasks';
-import { generateTrackActivitiesAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
+import { generateTrackActivitiesAction, reviewLearningCompletionAction, reviewLearningSubmissionAction, saveLearningTaskAction } from './actions';
 import { hasTrackCurriculum } from '@/lib/raynovation/track-curriculum';
 
 function Field({ label, children, wide = false, hint }) {
@@ -176,4 +176,24 @@ export function ReviewForm({ submission }) {
       <div><button className="rl-button" disabled={pending}>{pending ? 'Saving…' : 'Save review'}</button></div>
     </form>
   );
+}
+
+export function CompletionReviewForm({ taskId, completion }) {
+  const [state, action, pending] = useActionState(reviewLearningCompletionAction, null);
+  const [score, setScore] = useState(completion.score == null ? '' : String(completion.score));
+  const [feedback, setFeedback] = useState(completion.feedback || '');
+  return <form className="rl-form rl-completion-review" action={action}>
+    <input type="hidden" name="task_id" value={taskId} />
+    <input type="hidden" name="student_user_id" value={completion.student_user_id} />
+    <div className="rl-field-grid">
+      <Field label="Score out of 100"><input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(event) => setScore(event.target.value)} /></Field>
+      <Field label="Review status"><input value={completion.review_state === 'reviewed' ? 'Reviewed' : 'Waiting for review'} readOnly /></Field>
+    </div>
+    <Field label="Feedback for the student" wide>
+      <textarea name="feedback" required maxLength={10000} rows={4} value={feedback} onChange={(event) => setFeedback(event.target.value)} />
+    </Field>
+    {state?.error ? <p className="rl-error" role="alert">{state.error}</p> : null}
+    {state?.success ? <p className="rl-success" role="status">Score and feedback saved for the student.</p> : null}
+    <button className="rl-outline-button" type="submit" disabled={pending}>{pending ? 'Saving…' : completion.review_state === 'reviewed' ? 'Update review' : 'Save score and feedback'}</button>
+  </form>;
 }

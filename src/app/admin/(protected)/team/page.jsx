@@ -30,6 +30,7 @@ export default async function AdminTeamPage({ searchParams }) {
       `select email, invited_by_email, expires_at
        from admin_invitations
        where accepted_at is null and revoked_at is null and expires_at > now()
+         and access_type = 'admin'
          and invited_by_email = $1
        order by created_at desc`,
       [SUPER_ADMIN_EMAIL],
@@ -54,7 +55,7 @@ export default async function AdminTeamPage({ searchParams }) {
       </div>
 
       {status === 'invited' ? <p className="admin-notice ok">Invitation sent. It expires in 7 days.</p> : null}
-      {status === 'already-admin' ? <p className="admin-notice bad">That email already has administrator access.</p> : null}
+      {status === 'already-admin' ? <p className="admin-notice bad">That email already has administrator or Raynovation trainer access.</p> : null}
       {status === 'invalid-email' ? <p className="admin-notice bad">Enter a valid email address.</p> : null}
       {status === 'email-failed' ? <p className="admin-notice bad">We could not deliver that invitation. Please check the email settings and try again.</p> : null}
       {status === 'invite-failed' ? <p className="admin-notice bad">We could not create the invitation. Please try again.</p> : null}

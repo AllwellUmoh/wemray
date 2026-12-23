@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin-auth';
+import { canManageRaynovationTrack, requireRaynovationStaff, trainerPath } from '@/lib/raynovation/trainer-auth';
 import {
   addCalendarDays, calendarWeekStart, isCalendarTime, isCalendarTimeZone, isDateOnly, makeCalendarSessions,
 } from '@/lib/raynovation/learning-calendar';
@@ -79,6 +80,8 @@ async function refresh(id) {
   revalidatePath('/admin/raynovation');
   revalidatePath('/admin/raynovation/calendar');
   revalidatePath(await getCalendarCohortPath(id));
+  revalidatePath('/trainer');
+  revalidatePath('/trainer/calendar');
   revalidatePath('/raynovation/student', 'layout');
 }
 
@@ -114,7 +117,7 @@ async function validateLocalSlots(client, dates, times, zone, futureOnly = false
 }
 
 export async function createCohortAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const name = textValue(data, 'name', 'Cohort name', 120, true);
     const track = value(data, 'track_key');
@@ -133,6 +136,7 @@ export async function createCohortAction(_state, data) {
     }
     const trackResult = await client.query('select key from raynovation_tracks where key = $1 and is_active', [track]);
     if (!trackResult.rows.length) throw new CalendarInputError('Choose an active Raynovation track.');
+    if (!canManageRaynovationTrack(staff, track)) throw new CalendarInputError('You do not have access to this track.');
     const slug = await uniqueCalendarSlug(client, track, start);
     const sessions = makeCalendarSessions({
       startDate: start, weeks, mondayTime: monday, thursdayTime: thursday,
@@ -163,14 +167,15 @@ export async function createCohortAction(_state, data) {
   });
   if (response.error) return response;
   await refresh(response.result);
-  redirect(await getCalendarCohortPath(response.result) + '?notice=created');
+  redirect(trainerPath(staff, await getCalendarCohortPath(response.result)) + '?notice=created');
 }
 
 export async function updateCohortAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const id = idValue(data, 'cohort_id');
     const cohort = await lockCalendarCohort(client, id);
+    if (!canManageRaynovationTrack(staff, cohort.track_key)) throw new CalendarInputError('You do not have access to this track.');
     const name = textValue(data, 'name', 'Cohort name', 120, true);
     const startDate = dateValue(data, 'start_date');
     if (calendarWeekStart(startDate) !== startDate) throw new CalendarInputError('Choose a Monday for the cohort start date.');
@@ -251,14 +256,15 @@ export async function updateCohortAction(_state, data) {
   });
   if (response.error) return response;
   await refresh(response.result);
-  redirect(await getCalendarCohortPath(response.result) + '?notice=updated');
+  redirect(trainerPath(staff, await getCalendarCohortPath(response.result)) + '?notice=updated');
 }
 
 export async function saveSessionAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const cohortId = idValue(data, 'cohort_id');
     const cohort = await lockCalendarCohort(client, cohortId);
+    if (!canManageRaynovationTrack(staff, cohort.track_key)) throw new CalendarInputError('You do not have access to this track.');
     const sessionId = value(data, 'session_id') ? idValue(data, 'session_id') : null;
     if (sessionId) {
       const exists = await client.query('select 1 from raynovation_calendar_sessions where id = $1 and cohort_id = $2', [sessionId, cohortId]);
@@ -290,14 +296,15 @@ export async function saveSessionAction(_state, data) {
   });
   if (response.error) return response;
   await refresh(response.result);
-  redirect(await getCalendarCohortPath(response.result) + '?notice=session');
+  redirect(trainerPath(staff, await getCalendarCohortPath(response.result)) + '?notice=session');
 }
 
 export async function updateSeriesAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const id = idValue(data, 'cohort_id');
     const cohort = await lockCalendarCohort(client, id);
+    if (!canManageRaynovationTrack(staff, cohort.track_key)) throw new CalendarInputError('You do not have access to this track.');
     const monday = timeValue(data, 'monday_time');
     const thursday = timeValue(data, 'thursday_time');
     const minutes = numberValue(data, 'duration_minutes', 'Class length', 15, 720);
@@ -339,7 +346,7 @@ export async function updateSeriesAction(_state, data) {
   });
   if (response.error) return response;
   await refresh(response.result);
-  redirect(await getCalendarCohortPath(response.result) + '?notice=series');
+  redirect(trainerPath(staff, await getCalendarCohortPath(response.result)) + '?notice=series');
 }
 
 export async function assignStudentAction(_state, data) {

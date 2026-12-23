@@ -7,7 +7,8 @@ import {
   formatCalendarTime, moveCalendarMonth, todayInTimeZone,
 } from '@/lib/raynovation/learning-calendar';
 
-export default function AdminCalendarBoard({ cohortId, cohortSlug, sessions, activities = [], initialDate, timeZone }) {
+export default function AdminCalendarBoard({ cohortId, cohortSlug, sessions, activities = [], initialDate, timeZone,
+  calendarPath = '/admin/raynovation/calendar', tasksPath = '/admin/raynovation/tasks' }) {
   const [selected, setSelected] = useState(initialDate);
   const [month, setMonth] = useState(calendarMonthStart(initialDate));
   const byDate = useMemo(() => {
@@ -27,7 +28,7 @@ export default function AdminCalendarBoard({ cohortId, cohortSlug, sessions, act
   const dayCount = Math.ceil((Math.round((new Date(lastDay + 'T00:00:00Z') - new Date(firstDay + 'T00:00:00Z')) / 86400000) + 1) / 7) * 7;
   const days = Array.from({ length: dayCount }, (_, index) => addCalendarDays(firstDay, index));
   const selectedItems = byDate.get(selected) || [];
-  const base = '/admin/raynovation/calendar/' + cohortSlug + '/sessions/';
+  const base = calendarPath + '/' + cohortSlug + '/sessions/';
 
   function goTo(day) {
     setSelected(day);
@@ -59,7 +60,7 @@ export default function AdminCalendarBoard({ cohortId, cohortSlug, sessions, act
               </button>
               <div className="rl-admin-day-events">
                 {items.map((item) => item.itemType === 'activity'
-                  ? <Link key={'activity-' + item.id} className="is-activity" href={'/admin/raynovation/tasks/' + item.id}>{item.kind} · {item.title}{item.status === 'draft' ? ' (draft)' : ''}</Link>
+                  ? <Link key={'activity-' + item.id} className="is-activity" href={tasksPath + '/' + item.id}>{item.kind} · {item.title}{item.status === 'draft' ? ' (draft)' : ''}</Link>
                   : <Link key={'class-' + item.id} className={item.status === 'cancelled' ? 'is-cancelled' : ''}
                     href={base + item.id}>{formatCalendarTime(item.start_time)} · {item.title}</Link>)}
               </div>
@@ -71,13 +72,13 @@ export default function AdminCalendarBoard({ cohortId, cohortSlug, sessions, act
         <strong>{formatCalendarDate(selected)}</strong>
         <div className="rl-form-actions">
           <Link className="rl-button" href={base + 'new?date=' + selected}>Add class</Link>
-          <Link className="rl-outline-button" href={'/admin/raynovation/tasks/new?cohort=' + cohortId + '&date=' + selected}>Add activity</Link>
+          <Link className="rl-outline-button" href={tasksPath + '/new?cohort=' + cohortId + '&date=' + selected}>Add activity</Link>
         </div>
       </div>
       {selectedItems.length ? <div className="rl-list">
         {selectedItems.map((item) => (
           <Link className="rl-list-link" key={item.itemType + '-' + item.id}
-            href={item.itemType === 'activity' ? '/admin/raynovation/tasks/' + item.id : base + item.id}>
+            href={item.itemType === 'activity' ? tasksPath + '/' + item.id : base + item.id}>
             <span><strong>{item.title}</strong><small>{item.itemType === 'activity' ? item.kind : formatCalendarTime(item.start_time) + ' · ' + item.duration_minutes + ' min'}</small></span>
             <span className={'rl-pill rl-' + item.status}>{item.status}</span>
           </Link>

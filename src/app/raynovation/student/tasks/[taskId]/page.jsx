@@ -56,6 +56,14 @@ export default async function StudentActivityPage({ params, searchParams }) {
             <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label} ↗</a>)}</div> : null}
           {task.text_alternative ? <details className="rl-task-feedback"><summary>Text alternative</summary><p className="rl-task-text">{task.text_alternative}</p></details> : null}
           {task.reflection ? <div className="rl-task-feedback"><strong>Your reflection</strong><p className="rl-task-text">{task.reflection}</p></div> : null}
+          {task.completed_at && task.kind !== 'quiz' ? <div className="rl-task-feedback">
+            <strong>{task.review_state === 'reviewed' ? 'Trainer review' : 'Waiting for trainer review'}</strong>
+            {task.review_state === 'reviewed' ? <>
+              {task.completion_score != null ? <p className="rl-task-text"><strong>Score: {task.completion_score} / 100</strong></p> : null}
+              {task.completion_feedback ? <p className="rl-task-text">{task.completion_feedback}</p> : null}
+              {task.completion_reviewed_at ? <small>Reviewed {formatTaskMoment(task.completion_reviewed_at, task.time_zone)}</small> : null}
+            </> : <p className="rl-task-text">Your trainer will review this activity and share a score and feedback here.</p>}
+          </div> : null}
           {task.kind === 'quiz' ? task.completed_at
             ? <p className="rl-task-success">Quiz completed · {task.quiz_score} / 100</p>
             : questions.length ? <LearningQuizForm taskId={taskId} questions={questions} /> : <p className="rl-task-notice">Quiz questions are being prepared.</p>

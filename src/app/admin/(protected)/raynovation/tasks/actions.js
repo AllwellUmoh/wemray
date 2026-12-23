@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { requireAdmin } from '@/lib/admin-auth';
+import { canManageRaynovationTrack, requireRaynovationStaff, trainerPath } from '@/lib/raynovation/trainer-auth';
 import { isCalendarId, isDateOnly, isCalendarTime } from '@/lib/raynovation/learning-calendar';
 import { calendarStart, calendarTransaction, CalendarInputError, lockCalendarCohort } from '@/lib/raynovation/learning-calendar-data';
 import { LEARNING_KINDS } from '@/lib/raynovation/learning-tasks';
@@ -81,16 +81,20 @@ async function perform(work) {
 function refresh(taskId = null) {
   revalidatePath('/admin/raynovation/tasks');
   if (taskId) revalidatePath('/admin/raynovation/tasks/' + taskId);
+  revalidatePath('/trainer/tasks');
+  if (taskId) revalidatePath('/trainer/tasks/' + taskId);
   revalidatePath('/admin/raynovation/calendar', 'layout');
+  revalidatePath('/trainer/calendar', 'layout');
   revalidatePath('/raynovation/student', 'layout');
 }
 
 export async function saveLearningTaskAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const taskId = field(data, 'task_id') ? idField(data, 'task_id') : null;
     const cohortId = idField(data, 'cohort_id');
     const cohort = await lockCalendarCohort(client, cohortId);
+    if (!canManageRaynovationTrack(staff, cohort.track_key)) throw new CalendarInputError('You do not have access to this track.');
     let existing = null;
     if (taskId) {
       const result = await client.query('select * from raynovation_learning_tasks where id = $1 and cohort_id = $2 and archived_at is null for update', [taskId, cohortId]);
@@ -161,28 +165,38 @@ export async function saveLearningTaskAction(_state, data) {
   });
   if (response.error) return response;
   refresh(response.result);
-  redirect('/admin/raynovation/tasks/' + response.result + '?saved=1');
+  redirect(trainerPath(staff, '/admin/raynovation/tasks/' + response.result + '?saved=1'));
 }
 
 export async function archiveCancelledTaskAction(data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const taskId = String(data.get('task_id') || '');
-  if (!isCalendarId(taskId)) redirect('/admin/raynovation/tasks');
-  await calendarTransaction(async (client) => {
-    await client.query(`
-      update raynovation_learning_tasks set archived_at = now(), updated_at = now()
-      where id = $1 and status = 'cancelled' and archived_at is null
-    `, [taskId]);
-  });
+  const destination = trainerPath(staff, '/admin/raynovation/tasks');
+  if (!isCalendarId(taskId)) redirect(destination + '?error=invalid-task');
+  try {
+    await calendarTransaction(async (client) => {
+      const task = await client.query(`select c.track_key from raynovation_learning_tasks t
+        join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t`, [taskId]);
+      if (!task.rows[0] || !canManageRaynovationTrack(staff, task.rows[0].track_key)) throw new CalendarInputError('You do not have access to this task.');
+      await client.query(`
+        update raynovation_learning_tasks set archived_at = now(), updated_at = now()
+        where id = $1 and status = 'cancelled' and archived_at is null
+      `, [taskId]);
+    });
+  } catch (error) {
+    console.error('Cancelled Raynovation task could not be archived', error);
+    redirect(destination + '?error=archive-failed');
+  }
   refresh();
-  redirect('/admin/raynovation/tasks');
+  redirect(destination);
 }
 
 export async function generateTrackActivitiesAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const id = idField(data, 'cohort_id');
     const cohort = await lockCalendarCohort(client, id);
+    if (!canManageRaynovationTrack(staff, cohort.track_key)) throw new CalendarInputError('You do not have access to this track.');
     const settings = (await client.query(
       "select to_char(start_date, 'YYYY-MM-DD') as start_date, duration_weeks from raynovation_cohorts where id = $1", [id],
     )).rows[0];
@@ -193,14 +207,17 @@ export async function generateTrackActivitiesAction(_state, data) {
   });
   if (response.error) return response;
   refresh();
-  redirect('/admin/raynovation/tasks?cohort=' + response.result.id + '&generated=' + response.result.count);
+  redirect(trainerPath(staff, '/admin/raynovation/tasks?cohort=' + response.result.id + '&generated=' + response.result.count));
 }
 
 export async function reviewLearningSubmissionAction(_state, data) {
-  await requireAdmin();
+  const staff = await requireRaynovationStaff();
   const response = await perform(async (client) => {
     const taskId = idField(data, 'task_id');
     const submissionId = idField(data, 'submission_id');
+    const access = await client.query(`select c.track_key from raynovation_learning_tasks t
+      join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t`, [taskId]);
+    if (!access.rows[0] || !canManageRaynovationTrack(staff, access.rows[0].track_key)) throw new CalendarInputError('You do not have access to this task.');
     const state = field(data, 'review_state');
     return reviewLearningWork(client, {
       taskId, submissionId, state, feedback: field(data, 'feedback'),
@@ -210,5 +227,32 @@ export async function reviewLearningSubmissionAction(_state, data) {
   });
   if (response.error) return response;
   refresh(response.result.taskId);
-  redirect('/admin/raynovation/tasks/' + response.result.taskId + '/submissions/' + response.result.submissionId + '?saved=1');
+  redirect(trainerPath(staff, '/admin/raynovation/tasks/' + response.result.taskId + '/submissions/' + response.result.submissionId + '?saved=1'));
+}
+
+export async function reviewLearningCompletionAction(_state, data) {
+  const staff = await requireRaynovationStaff();
+  const response = await perform(async (client) => {
+    const taskId = idField(data, 'task_id');
+    const studentUserId = field(data, 'student_user_id');
+    const scoreText = field(data, 'score');
+    const feedback = field(data, 'feedback');
+    if (!studentUserId || studentUserId.length > 128) throw new CalendarInputError('Choose a valid student completion.');
+    const score = Number(scoreText);
+    if (!scoreText || !Number.isFinite(score) || score < 0 || score > 100) throw new CalendarInputError('Enter a score between 0 and 100.');
+    if (!feedback || feedback.length > 10000) throw new CalendarInputError('Add feedback for the student.');
+    const task = await client.query(`select c.track_key, t.kind, t.submission_mode from raynovation_learning_tasks t
+      join raynovation_cohorts c on c.id = t.cohort_id where t.id = $1 for update of t`, [taskId]);
+    if (!task.rows[0] || !canManageRaynovationTrack(staff, task.rows[0].track_key)) throw new CalendarInputError('You do not have access to this task.');
+    if (task.rows[0].submission_mode !== 'complete' || task.rows[0].kind === 'quiz') throw new CalendarInputError('This activity is not reviewed as a completion.');
+    const updated = await client.query(`update raynovation_learning_completions
+      set review_state = 'reviewed', score = $3, feedback = $4, reviewer_user_id = $5, reviewed_at = now()
+      where task_id = $1 and student_user_id = $2 returning task_id::text`, [taskId, studentUserId, score, feedback, staff.user.id]);
+    if (!updated.rows[0]) throw new CalendarInputError('The student has not marked this task complete.');
+    return taskId;
+  });
+  if (response.error) return response;
+  refresh(response.result);
+  revalidatePath('/raynovation/student/tasks/' + response.result);
+  return { success: true };
 }

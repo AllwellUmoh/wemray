@@ -19,7 +19,7 @@ export async function calendarTransaction(work) {
   }
 }
 
-export async function listCalendarCohorts() {
+export async function listCalendarCohorts({ trackKeys = null } = {}) {
   const result = await query(`
     select c.id::text, c.slug, c.name, c.track_key, t.label as track_label, c.status,
            to_char(c.start_date, 'YYYY-MM-DD') as start_date, c.duration_weeks, c.time_zone,
@@ -30,8 +30,9 @@ export async function listCalendarCohorts() {
            (select count(*)::int from raynovation_calendar_sessions s
              where s.cohort_id = c.id and s.status = 'scheduled') as session_count
     from raynovation_cohorts c join raynovation_tracks t on t.key = c.track_key
+    where ($1::text[] is null or c.track_key = any($1::text[]))
     order by c.start_date desc, c.id desc
-  `);
+  `, [Array.isArray(trackKeys) && trackKeys.length ? trackKeys : null]);
   return result.rows;
 }
 
