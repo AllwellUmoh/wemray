@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/admin-auth';
 import { listCalendarCohorts } from '@/lib/raynovation/learning-calendar-data';
 import { isCalendarId } from '@/lib/raynovation/learning-calendar';
 import { getAdminLearningTask, listAdminTaskSubmissions, listAdminTaskCompletions, formatTaskMoment } from '@/lib/raynovation/learning-tasks-data';
-import { TaskForm } from '../TaskForms';
+import { CompletionReviewForm, TaskForm } from '../TaskForms';
 import { archiveCancelledTaskAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export default async function EditActivityPage({ params, searchParams }) {
   const state = ['submitted', 'returned', 'reviewed'].includes(search?.state) ? search.state : null;
   const query = typeof search?.search === 'string' ? search.search.trim().slice(0, 120) : '';
   const submissions = await listAdminTaskSubmissions(taskId, state, query);
-  const completions = task.submission_mode === 'complete' ? await listAdminTaskCompletions(taskId) : [];
+  const completions = task.submission_mode === 'complete' && task.kind !== 'quiz' ? await listAdminTaskCompletions(taskId) : [];
   return (
     <div className="rl-admin-page">
       <Link className="rl-back" href={'/admin/raynovation/tasks?cohort=' + task.cohort_id}>← Cohort activities</Link>
@@ -51,10 +51,16 @@ export default async function EditActivityPage({ params, searchParams }) {
             <span className="rl-list-meta"><span className="rl-pill">{s.review_state}</span>{!s.is_latest ? <small>Earlier version</small> : null}</span>
           </Link>
         ))}</div> : <p className="rl-muted">No matching submissions yet.</p>}
+      </section> : task.kind === 'quiz' ? <section className="rl-panel"><h2>Quiz scores</h2>
+        <p className="rl-muted">Quiz scores are calculated automatically from each student’s answers.</p>
       </section> : <section className="rl-panel"><h2>Activity completions</h2>
+        <p className="rl-muted">Review each student’s reflection, assign a percentage score and share feedback. This works across all Raynovation tracks.</p>
         {completions.length ? <div className="rl-list">{completions.map((item) => <div className="rl-member-row" key={item.student_user_id}>
           <span><strong>{item.name || item.email}</strong><small>{formatTaskMoment(item.completed_at, task.time_zone)}</small>
-            {item.reflection ? <p className="rl-task-text">{item.reflection}</p> : null}</span>
+            {item.reflection ? <p className="rl-task-text">Student reflection: {item.reflection}</p> : <small>No reflection provided.</small>}
+            {item.review_state === 'reviewed' && item.feedback ? <p className="rl-task-text">Previous feedback: {item.feedback}</p> : null}
+          </span>
+          <CompletionReviewForm key={item.student_user_id + item.review_state + item.score} taskId={taskId} completion={item} />
         </div>)}</div> : <p className="rl-muted">No completions yet.</p>}
       </section>}
     </div>

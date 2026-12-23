@@ -161,14 +161,18 @@ export function ReviewForm({ submission }) {
         <Field label="Revised due date" hint="Optional, in the cohort timezone."><input name="revised_due_date" type="date" defaultValue={submission.revised_due_date || ''} /></Field>
         <Field label="Revised due time"><input name="revised_due_time" type="time" defaultValue={submission.revised_due_time || ''} /></Field>
       </div> : null}
-      {outcome === 'reviewed' && snapshot.graded ? snapshot.rubric?.length ? (
+      {outcome === 'reviewed' ? snapshot.graded && snapshot.rubric?.length ? <>
         <div className="rl-field-grid">
           {snapshot.rubric.map((item, index) => <Field key={index} label={item.label + ' (' + item.weight + '%)'}>
             <input type="number" min="0" max="100" step="0.01" required value={scores[index]}
               onChange={(e) => setScores((old) => old.map((s, i) => i === index ? e.target.value : s))} />
           </Field>)}
         </div>
-      ) : <Field label="Score out of 100"><input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(e) => setScore(e.target.value)} /></Field> : null}
+        <button className="rl-text-button" type="button" onClick={() => setScores(snapshot.rubric.map(() => '100'))}>Give full marks</button>
+      </> : <Field label="Score (0–100%)" hint="100% gives full marks.">
+        <input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(e) => setScore(e.target.value)} />
+        <button className="rl-text-button" type="button" onClick={() => setScore('100')}>Give full marks</button>
+      </Field> : null}
       <Field label="Feedback for the student" wide>
         <textarea name="feedback" required maxLength={10000} rows={5} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
       </Field>
@@ -186,7 +190,10 @@ export function CompletionReviewForm({ taskId, completion }) {
     <input type="hidden" name="task_id" value={taskId} />
     <input type="hidden" name="student_user_id" value={completion.student_user_id} />
     <div className="rl-field-grid">
-      <Field label="Score out of 100"><input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(event) => setScore(event.target.value)} /></Field>
+      <Field label="Score (0–100%)" hint="100% gives full marks.">
+        <input name="score" type="number" min="0" max="100" step="0.01" required value={score} onChange={(event) => setScore(event.target.value)} />
+        <button className="rl-text-button" type="button" onClick={() => setScore('100')}>Give full marks</button>
+      </Field>
       <Field label="Review status"><input value={completion.review_state === 'reviewed' ? 'Reviewed' : 'Waiting for review'} readOnly /></Field>
     </div>
     <Field label="Feedback for the student" wide>

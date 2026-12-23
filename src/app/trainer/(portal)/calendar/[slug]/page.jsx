@@ -44,7 +44,7 @@ export default async function TrainerCohortPage({ params, searchParams }) {
       <SeriesForm key={cohort.monday_time + cohort.thursday_time + cohort.duration_minutes} cohort={cohort} affected={affected} />
     </section>
     <section className="rl-panel">
-      <div className="rl-panel-heading"><div><h2>Classes and activities</h2><p className="rl-muted">Select a date to add a class or learning activity.</p></div>
+      <div className="rl-panel-heading"><div><h2>Classes and activities</h2><p className="rl-muted">Select any class to edit its date, start time, length or join link. Select a date to add a new class or learning activity.</p></div>
         <Link className="rl-button" href={base + '/sessions/new'}>Add class</Link>
       </div>
       <AdminCalendarBoard cohortId={cohort.id} cohortSlug={cohort.slug} sessions={sessions}

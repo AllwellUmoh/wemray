@@ -133,8 +133,8 @@ export async function reviewLearningWork(client, { taskId, submissionId, state, 
     }
   }
   const snapshot = submission.task_snapshot;
-  if (state === 'reviewed' && snapshot.graded) {
-    if (snapshot.rubric?.length) {
+  if (state === 'reviewed') {
+    if (snapshot.graded && snapshot.rubric?.length) {
       try { criterionScores = JSON.parse(rawCriterionScores); } catch { throw new CalendarInputError('Enter a score for each rubric criterion.'); }
       score = calculateRubricScore(snapshot.rubric, criterionScores);
       if (score === null) throw new CalendarInputError('Enter a score between 0 and 100 for every criterion.');
